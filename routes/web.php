@@ -1,0 +1,174 @@
+<?php
+
+use App\Http\Controllers\Account\DeviceSessionController;
+use App\Http\Controllers\Account\PasswordController;
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Api\BudgetScenarioController;
+use App\Http\Controllers\Api\CityController;
+use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\WeddingController;
+use App\Http\Controllers\Api\WeddingResourceController;
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\PlannerController;
+use App\Http\Controllers\PlannerResourceController;
+use App\Http\Controllers\PlaylistSearchController;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => auth()->check()
+    ? redirect()->route('dashboard')
+    : view('landing'))->name('home');
+
+Route::get('/sitemap.xml', function () {
+    $homeUrl = rtrim(config('app.url'), '/').'/';
+
+    return response()->view('sitemap', compact('homeUrl'), 200, [
+        'Content-Type' => 'application/xml; charset=UTF-8',
+    ]);
+})->name('sitemap');
+
+Route::get('/robots.txt', function () {
+    $sitemapUrl = rtrim(config('app.url'), '/').'/sitemap.xml';
+
+    return response("User-agent: *\nAllow: /\nSitemap: {$sitemapUrl}\n")
+        ->header('Content-Type', 'text/plain; charset=UTF-8');
+})->name('robots');
+
+Route::middleware('guest')->group(function (): void {
+    Route::get('/login', fn () => view('auth.login'))->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
+    Route::get('/register', function (Request $request) {
+        if ($request->filled('wedding_date')) {
+            $request->session()->put('registration_wedding_date', $request->query('wedding_date'));
+        }
+
+        return view('auth.register');
+    })->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.store');
+    Route::post('/auth/phone/request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:15,1')->name('otp.request');
+    Route::post('/auth/phone/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:15,1')->name('otp.verify');
+    Route::get('/auth/google/redirect', [AuthController::class, 'googleRedirect'])->name('google.redirect');
+    Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->name('google.callback');
+});
+
+Route::get('/email/verify', fn () => view('auth.verify-email'))
+    ->middleware('auth')
+    ->name('verification.notice');
+
+Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
+    $request->fulfill();
+
+    return redirect()->route('onboarding');
+})->middleware(['auth', 'signed', 'throttle:6,1'])->name('verification.verify');
+
+Route::post('/email/verification-notification', function (Request $request) {
+    $request->user()->sendEmailVerificationNotification();
+
+    return back()->with('status', 'Tautan verifikasi telah dikirim.');
+})->middleware(['auth', 'throttle:6,1'])->name('verification.send');
+
+Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(function (): void {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::middleware('password.change')->group(function (): void {
+        Route::get('/onboarding', [AdminController::class, 'onboarding'])->name('onboarding');
+        Route::post('/onboarding', [WeddingController::class, 'store'])->name('onboarding.store');
+        Route::get('/dashboard', [PlannerController::class, 'show'])->defaults('page', 'dashboard')->name('dashboard');
+    });
+    foreach (['timeline', 'scenarios', 'budget', 'savings', 'gifts', 'documents', 'vendors', 'guests', 'rundown', 'playlist'] as $page) {
+        Route::middleware('password.change')->group(function () use ($page): void {
+            Route::get("/{$page}", [PlannerController::class, 'show'])
+                ->defaults('page', $page)
+                ->name("planner.{$page}");
+        });
+    }
+    Route::get('/account/devices', [DeviceSessionController::class, 'index'])->name('devices.index');
+    Route::delete('/account/devices/{sessionId}', [DeviceSessionController::class, 'destroy'])->name('devices.destroy');
+    Route::get('/account/password', [PasswordController::class, 'edit'])->name('account.password.edit');
+    Route::put('/account/password', [PasswordController::class, 'update'])->name('account.password.update');
+
+    Route::middleware(['password.change', 'wedding'])->group(function (): void {
+        Route::get('/planner/playlist/search', PlaylistSearchController::class)
+            ->middleware('throttle:30,1')
+            ->name('planner.playlist.search');
+        Route::post('/planner/timeline/reschedule', [PlannerResourceController::class, 'rescheduleTimeline'])->name('planner.timeline.reschedule');
+        Route::post('/planner/vendor-recommendations/{vendorCatalogId}', [PlannerResourceController::class, 'addRecommendedVendor'])->whereUuid('vendorCatalogId')->name('planner.vendor-recommendations.store');
+        Route::post('/planner/{resource}', [PlannerResourceController::class, 'store'])->name('planner.resources.store');
+        Route::patch('/planner/{resource}/{id}', [PlannerResourceController::class, 'update'])->whereUuid('id')->name('planner.resources.update');
+        Route::delete('/planner/{resource}/{id}', [PlannerResourceController::class, 'destroy'])->whereUuid('id')->name('planner.resources.destroy');
+        Route::post('/planner/budget-items/{id}/payments', [PlannerResourceController::class, 'addPayment'])->whereUuid('id')->name('planner.payments.store');
+        Route::post('/planner/budget-scenarios/{scenario}', [BudgetScenarioController::class, 'apply'])->whereUuid('scenario')->name('planner.scenarios.apply');
+        Route::post('/planner/guests/import', [WeddingResourceController::class, 'importGuests'])->name('planner.guests.import');
+        Route::patch('/planner/wedding', [PlannerResourceController::class, 'updateWedding'])->name('planner.wedding.update');
+    });
+
+    Route::prefix('admin')->name('admin.')->middleware(['password.change', 'admin'])->group(function (): void {
+        Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+        Route::get('/master-data/{section}', [AdminController::class, 'masterData'])->name('master-data.index');
+        Route::post('/master-data/{section}', [AdminController::class, 'storeMasterData'])->name('master-data.store');
+        Route::put('/master-data/{section}/{id}', [AdminController::class, 'updateMasterData'])->whereUuid('id')->name('master-data.update');
+        Route::delete('/master-data/{section}/{id}', [AdminController::class, 'destroyMasterData'])->whereUuid('id')->name('master-data.destroy');
+        Route::get('/users', [AdminController::class, 'users'])->name('users.index');
+        Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
+        Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
+        Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
+        Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
+        Route::put('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+    });
+});
+
+Route::prefix('api/v1/auth')->middleware('guest')->group(function (): void {
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::post('/phone/request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:15,1');
+    Route::post('/phone/verify', [AuthController::class, 'verifyOtp'])->middleware('throttle:15,1');
+    Route::get('/google/redirect', [AuthController::class, 'googleRedirect']);
+    Route::get('/google/callback', [AuthController::class, 'googleCallback']);
+});
+
+Route::prefix('api/v1/auth')->middleware(['auth', 'absolute.session'])->group(function (): void {
+    Route::post('/logout', [AuthController::class, 'logout']);
+});
+
+Route::prefix('api/v1')->middleware(['auth', 'absolute.session', 'verified.contact'])->group(function (): void {
+    Route::get('/cities', CityController::class);
+    Route::get('/wedding', [WeddingController::class, 'show']);
+    Route::post('/wedding', [WeddingController::class, 'store']);
+    Route::patch('/wedding', [WeddingController::class, 'update'])->middleware('wedding');
+    Route::get('/dashboard/summary', DashboardController::class)->middleware('wedding');
+
+    Route::get('/budget-scenarios', [BudgetScenarioController::class, 'index']);
+    Route::get('/budget-scenarios/{scenario}', [BudgetScenarioController::class, 'show']);
+    Route::post('/budget-scenarios/{scenario}/apply', [BudgetScenarioController::class, 'apply'])->middleware('wedding');
+
+    Route::get('/devices', [DeviceSessionController::class, 'index']);
+    Route::delete('/devices/{sessionId}', [DeviceSessionController::class, 'destroy']);
+
+    Route::middleware('wedding')->group(function (): void {
+        $resources = [
+            'timeline-tasks',
+            'budget-items',
+            'savings-entries',
+            'gift-items',
+            'admin-documents',
+            'vendors',
+            'guests',
+            'rundown-items',
+            'playlist-songs',
+        ];
+
+        foreach ($resources as $resource) {
+            Route::get("/{$resource}", [WeddingResourceController::class, 'index'])->defaults('resource', $resource);
+            Route::post("/{$resource}", [WeddingResourceController::class, 'store'])->defaults('resource', $resource);
+            Route::get("/{$resource}/{id}", [WeddingResourceController::class, 'show'])->whereUuid('id')->defaults('resource', $resource);
+            Route::patch("/{$resource}/{id}", [WeddingResourceController::class, 'update'])->whereUuid('id')->defaults('resource', $resource);
+            Route::delete("/{$resource}/{id}", [WeddingResourceController::class, 'destroy'])->whereUuid('id')->defaults('resource', $resource);
+        }
+
+        Route::post('/budget-items/{id}/payments', [WeddingResourceController::class, 'addPayment'])->whereUuid('id');
+        Route::post('/guests/import', [WeddingResourceController::class, 'importGuests']);
+        Route::get('/guests/export', [WeddingResourceController::class, 'exportGuests']);
+        Route::post('/{resource}/reorder', [WeddingResourceController::class, 'reorder'])
+            ->whereIn('resource', ['rundown-items', 'playlist-songs']);
+    });
+});

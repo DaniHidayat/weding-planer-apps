@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\User;
+use App\Models\Wedding;
+
+class WeddingPolicy
+{
+    public function view(User $user, Wedding $wedding): bool
+    {
+        return $wedding->members()->whereKey($user->getKey())->exists();
+    }
+
+    public function update(User $user, Wedding $wedding): bool
+    {
+        return $wedding->members()
+            ->whereKey($user->getKey())
+            ->wherePivotIn('role', ['owner', 'partner'])
+            ->exists();
+    }
+
+    public function delete(User $user, Wedding $wedding): bool
+    {
+        return $wedding->owner_id === $user->id;
+    }
+}

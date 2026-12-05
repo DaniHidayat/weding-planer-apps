@@ -1,0 +1,210 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BudgetItem;
+use App\Models\City;
+use App\Models\TimelineTask;
+use App\Models\User;
+use App\Models\Wedding;
+use App\Services\TimelineGenerator;
+use Database\Seeders\BudgetScenarioSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class WeddingApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_users_cannot_list_or_read_another_weddings_records(): void
+    {
+        [$firstUser, $firstWedding] = $this->makeWedding('one@example.test');
+        [, $secondWedding] = $this->makeWedding('two@example.test');
+        $visible = BudgetItem::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $firstWedding->id,
+            'event' => 'resepsi',
+            'category' => 'Catering',
+            'name' => 'Catering milik sendiri',
+            'amount_due' => 5_000_000,
+        ]);
+        $private = BudgetItem::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $secondWedding->id,
+            'event' => 'resepsi',
+            'category' => 'Catering',
+            'name' => 'Catering privat',
+            'amount_due' => 9_000_000,
+        ]);
+
+        $response = $this->actingAs($firstUser)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->getJson('/api/v1/budget-items');
+
+        $response->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonFragment(['name' => 'Catering milik sendiri'])
+            ->assertJsonMissing(['name' => 'Catering privat']);
+
+        $this->getJson("/api/v1/budget-items/{$private->id}")->assertNotFound();
+        $this->getJson("/api/v1/budget-items/{$visible->id}")->assertOk();
+    }
+
+    public function test_budget_summary_counts_the_third_and_later_installments(): void
+    {
+        [$user, $wedding] = $this->makeWedding('budget@example.test');
+        $item = BudgetItem::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'event' => 'resepsi',
+            'category' => 'Catering',
+            'name' => 'Catering',
+            'amount_due' => 10_000,
+        ]);
+        foreach ([2_000, 3_000, 1_000] as $amount) {
+            $item->payments()->create([
+                'type' => 'termin',
+                'amount' => $amount,
+                'paid_at' => now()->toDateString(),
+            ]);
+        }
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->getJson('/api/v1/budget-items')
+            ->assertOk()
+            ->assertJsonPath('data.0.total_paid', 6_000)
+            ->assertJsonPath('data.0.remaining', 4_000)
+            ->assertJsonPath('summary.amount_due', 10_000);
+    }
+
+    public function test_absolute_session_expiry_requires_a_new_login(): void
+    {
+        [$user] = $this->makeWedding('expired@example.test');
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->subSecond()->timestamp])
+            ->getJson('/api/v1/dashboard/summary')
+            ->assertUnauthorized()
+            ->assertJsonPath('message', 'Sesi telah berakhir. Silakan masuk kembali.');
+    }
+
+    public function test_timeline_generator_assigns_tasks_to_the_passed_wedding(): void
+    {
+        [, $wedding] = $this->makeWedding('timeline@example.test');
+        $wedding->update([
+            'timeline_start_date' => '2026-02-01',
+            'wedding_date' => '2026-03-01',
+        ]);
+
+        app(TimelineGenerator::class)->generate($wedding, ['Cari vendor', 'Konfirmasi vendor']);
+
+        $tasks = TimelineTask::withoutGlobalScopes()
+            ->where('wedding_id', $wedding->id)
+            ->orderBy('sort_order')
+            ->get();
+
+        $this->assertSame(
+            2,
+            $tasks->count(),
+        );
+        $this->assertSame('2026-02-01', $tasks[0]->start_date->toDateString());
+        $this->assertSame('2026-02-14', $tasks[0]->end_date->toDateString());
+        $this->assertSame('2026-02-15', $tasks[1]->start_date->toDateString());
+        $this->assertSame('2026-03-01', $tasks[1]->end_date->toDateString());
+    }
+
+    public function test_onboarding_uses_the_plan_creation_date_as_timeline_start(): void
+    {
+        $city = City::query()->create(['name' => 'Jakarta']);
+        $user = User::create([
+            'name' => 'Pengantin',
+            'email' => 'timeline-onboarding@example.test',
+            'password' => 'password-123',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $weddingDate = now()->addMonths(6)->toDateString();
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->post('/onboarding', [
+                'bride_name' => 'Naura',
+                'groom_name' => 'Naufal',
+                'wedding_date' => $weddingDate,
+                'venue_city_id' => $city->id,
+                'total_budget' => 10_000_000,
+                'savings_target' => 5_000_000,
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $wedding = $user->fresh()->currentWedding();
+        $tasks = TimelineTask::withoutGlobalScopes()
+            ->where('wedding_id', $wedding->id)
+            ->orderBy('sort_order')
+            ->get();
+
+        $this->assertSame(now()->toDateString(), $wedding->timeline_start_date->toDateString());
+        $this->assertSame(now()->toDateString(), $tasks->first()->start_date->toDateString());
+        $this->assertSame($weddingDate, $tasks->last()->end_date->toDateString());
+    }
+
+    public function test_onboarding_requires_a_venue_city_from_the_master_list(): void
+    {
+        City::query()->create(['name' => 'Jakarta']);
+        $user = User::create([
+            'name' => 'Pengantin',
+            'email' => 'venue-city-required@example.test',
+            'password' => 'password-123',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->post('/onboarding', [
+                'bride_name' => 'Naura',
+                'groom_name' => 'Naufal',
+                'wedding_date' => now()->addMonths(6)->toDateString(),
+                'total_budget' => 10_000_000,
+                'savings_target' => 5_000_000,
+            ])
+            ->assertSessionHasErrors('venue_city_id');
+
+        $this->assertDatabaseCount('weddings', 0);
+    }
+
+    public function test_scenario_templates_sum_exactly_to_their_budget(): void
+    {
+        $this->seed(BudgetScenarioSeeder::class);
+        $this->seed(BudgetScenarioSeeder::class);
+
+        $totals = DB::table('budget_scenarios')
+            ->join('budget_scenario_items', 'budget_scenarios.id', '=', 'budget_scenario_items.scenario_id')
+            ->groupBy('budget_scenarios.id', 'budget_scenarios.amount')
+            ->selectRaw('budget_scenarios.amount, SUM(budget_scenario_items.amount) as items_total')
+            ->get();
+
+        $this->assertCount(6, $totals);
+        foreach ($totals as $scenario) {
+            $this->assertSame((int) $scenario->amount, (int) $scenario->items_total);
+        }
+    }
+
+    private function makeWedding(string $email): array
+    {
+        $user = User::create([
+            'name' => 'Pengantin',
+            'email' => $email,
+            'password' => 'password-123',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $wedding = Wedding::create([
+            'owner_id' => $user->id,
+            'groom_name' => 'Naufal',
+            'bride_name' => 'Naura',
+            'wedding_date' => now()->addMonths(6)->toDateString(),
+            'total_budget' => 75_000_000,
+            'savings_target' => 50_000_000,
+        ]);
+        $user->weddings()->attach($wedding->id, ['role' => 'owner']);
+
+        return [$user, $wedding];
+    }
+}

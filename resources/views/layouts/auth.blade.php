@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ $title ?? 'Bismillah Nikah' }}</title>
+    <style>
+        :root{font-family:Arial,sans-serif;color:#25352e;background:#f7f8f4}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}.panel{width:min(440px,100%);padding:30px;border:1px solid #e8ece5;border-radius:16px;background:#fff;box-shadow:0 12px 40px #25352e0b}.brand{margin-bottom:24px;color:#4b6654;font-size:12px;font-weight:700;letter-spacing:1.4px}.brand strong{display:block;margin-bottom:5px;font:600 25px Georgia,serif;letter-spacing:0}.eyebrow{margin-bottom:8px;color:#718b78;font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}h1{margin:0 0 8px;font:600 26px Georgia,serif}p{color:#829087;font-size:13px;line-height:1.6}.field{display:grid;gap:6px;margin:14px 0}        .field label{font-size:12px;font-weight:600}.field input,.field select{width:100%;height:42px;padding:0 11px;border:1px solid #e4e9e2;border-radius:8px;background:white;font:inherit}.button{display:flex;width:100%;min-height:42px;align-items:center;justify-content:center;margin-top:12px;border:0;border-radius:8px;background:#4b6654;color:white;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}.button.secondary{border:1px solid #e5e9e3;background:white;color:#4b6654}.footer{margin-top:20px;color:#879289;font-size:12px;text-align:center}.footer a{color:#4b6654;font-weight:700}.error{margin:6px 0;color:#a75f59;font-size:12px}.status{padding:10px;border-radius:8px;background:#edf3ed;color:#4b6654;font-size:12px}
+        .password-input{position:relative}.password-input input{padding-right:44px}.password-toggle{position:absolute;top:50%;right:7px;display:grid;width:30px;height:30px;place-items:center;transform:translateY(-50%);border:0;border-radius:6px;background:transparent;color:#718b78;cursor:pointer}.password-toggle:hover{background:#f4f6f1;color:#4b6654}.password-toggle:focus-visible{outline:3px solid rgba(113,139,120,.35);outline-offset:1px}.password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.password-toggle svg[hidden]{display:none}
+        .google-button{gap:10px}.google-mark{width:18px;height:18px;flex:0 0 18px}
+    </style>
+    @if (session('status') || $errors->any())
+        <link rel="stylesheet" href="{{ asset('css/toast-alerts.css') }}?v={{ filemtime(public_path('css/toast-alerts.css')) }}">
+    @endif
+</head>
+<body>
+    <main class="panel">
+        <div class="brand"><strong>Bismillah Nikah</strong>WEDDING PLANNER</div>
+        @yield('content')
+    </main>
+    @include('components.toast-alerts')
+    @stack('scripts')
+    @if (session('status') || $errors->any())
+        <script src="{{ asset('js/toast-alerts.js') }}?v={{ filemtime(public_path('js/toast-alerts.js')) }}"></script>
+    @endif
+</body>
+</html>
