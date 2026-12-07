@@ -12,5 +12,6 @@
         <label style="display:flex;align-items:center;gap:8px;font-size:12px"><input type="checkbox" name="remember"> Ingat perangkat ini</label>
         <button class="button" type="submit">Masuk dengan email</button>
     </form>
+    <div class="footer"><a href="{{ route('password.request') }}">Lupa kata sandi?</a></div>
     <div class="footer">Belum punya akun? <a href="{{ route('register') }}">Daftar sekarang</a></div>
 @endsection

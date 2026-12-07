@@ -12,6 +12,36 @@ class WeddingResourceRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->route('resource') !== 'gift-items') {
+            return;
+        }
+
+        $links = $this->input('purchase_urls');
+        if (is_array($links)) {
+            $links = array_values(array_filter(
+                array_map(static fn ($url) => is_string($url) ? trim($url) : $url, $links),
+                static fn ($url): bool => $url !== null && $url !== '',
+            ));
+            $this->merge([
+                'purchase_urls' => $links,
+                'purchase_url' => $links[0] ?? null,
+            ]);
+
+            return;
+        }
+
+        if ($this->exists('purchase_url')) {
+            $url = $this->input('purchase_url');
+            $url = is_string($url) ? trim($url) : $url;
+            $this->merge([
+                'purchase_urls' => is_string($url) && $url !== '' ? [$url] : [],
+                'purchase_url' => is_string($url) && $url !== '' ? $url : null,
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         $status = ['todo', 'in_progress', 'done'];
@@ -49,6 +79,8 @@ class WeddingResourceRequest extends FormRequest
             'gift-items' => [
                 'name' => [$required, 'string', 'max:255'],
                 'purchase_url' => ['nullable', 'url:http,https', 'max:2048'],
+                'purchase_urls' => ['sometimes', 'array', 'max:10'],
+                'purchase_urls.*' => ['nullable', 'url:http,https', 'max:2048'],
                 'price' => ['sometimes', 'integer', 'min:0'],
                 'category' => [$required, 'string', 'max:80'],
                 'status' => ['sometimes', Rule::in($status)],

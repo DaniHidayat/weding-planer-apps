@@ -10,7 +10,15 @@ class VendorCategory extends Model
 {
     use HasUuids;
 
-    protected $fillable = ['name'];
+    protected $fillable = ['name', 'slug', 'sort_order', 'field_schema'];
+
+    protected function casts(): array
+    {
+        return [
+            'sort_order' => 'integer',
+            'field_schema' => 'array',
+        ];
+    }
 
     public function vendors(): HasMany
     {

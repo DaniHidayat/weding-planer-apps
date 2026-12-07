@@ -3,19 +3,23 @@
 namespace Tests\Feature;
 
 use App\Models\City;
+use App\Models\GiftItemTemplate;
 use App\Models\User;
 use App\Models\VendorCatalog;
 use App\Models\VendorCategory;
 use App\Models\Wedding;
 use Database\Seeders\BudgetScenarioSeeder;
+use Database\Seeders\CityCoordinateSeeder;
 use Database\Seeders\GiftItemTemplateSeeder;
 use Database\Seeders\SuperAdminSeeder;
+use Database\Seeders\VendorCategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -24,12 +28,21 @@ class AdminPanelTest extends TestCase
 
     public function test_registered_accounts_are_customers_and_cannot_access_admin_panel(): void
     {
+        $this->get('/register')->assertOk();
+        $initialSessionId = $this->app['session']->getId();
+
         $this->post('/register', [
             'name' => 'Customer',
             'email' => 'customer@example.test',
             'password' => 'customer-password',
             'password_confirmation' => 'customer-password',
         ])->assertRedirect(route('verification.notice'));
+        $this->assertSame('registration', session('ad_tracking_event'));
+
+        $this->assertNotSame($initialSessionId, $this->app['session']->getId());
+        $sessionExpiresAt = $this->app['session']->get('auth_absolute_expires_at');
+        $this->assertGreaterThanOrEqual(now()->addDays(6)->timestamp, $sessionExpiresAt);
+        $this->assertLessThanOrEqual(now()->addDays(8)->timestamp, $sessionExpiresAt);
 
         $customer = User::query()->where('email', 'customer@example.test')->firstOrFail();
         $customer->forceFill(['email_verified_at' => now()])->save();
@@ -83,10 +96,16 @@ class AdminPanelTest extends TestCase
             'city_id' => $city->id,
             'vendor_category_id' => $category->id,
             'name' => 'Studio Melati',
+            'price_min' => '2500000',
+            'price_max' => '4500000',
+            'price_unit' => 'paket',
             'phone' => '081234567890',
+            'whatsapp' => '628123456789',
+            'pic' => 'Dina',
             'image' => UploadedFile::fake()->image('studio-melati.jpg'),
             'website_url' => 'https://example.test/vendor',
             'is_active' => '1',
+            'is_featured' => '1',
         ])->assertRedirect(route('admin.master-data.index', 'vendors'));
         $recommendation = VendorCatalog::query()->where('name', 'Studio Melati')->firstOrFail();
         Storage::disk('public')->assertExists($recommendation->image_path);
@@ -109,7 +128,7 @@ class AdminPanelTest extends TestCase
         $this->asUser($customer)->get('/vendors')
             ->assertOk()
             ->assertSee('Studio Melati')
-            ->assertSee('https://example.test/vendor')
+            ->assertSee('https://wa.me/628123456789', false)
             ->assertSee('Rekomendasi')
             ->assertSee('Vendor saya')
             ->assertSee('Cari kota rekomendasi')
@@ -118,6 +137,22 @@ class AdminPanelTest extends TestCase
             ->assertSee('aria-controls="vendor-city-options"', false)
             ->assertSee('aria-expanded="false"', false)
             ->assertSee('onchange="this.form.requestSubmit()"', false)
+            ->assertSee('vendor-discovery-hero', false)
+            ->assertSee('vendor-featured-card', false)
+            ->assertSee('data-featured-carousel-track', false)
+            ->assertSee('data-featured-carousel-control="1"', false)
+            ->assertSee('vendor-result-card', false)
+            ->assertSee('<details class="vendor-result-detail-disclosure">', false)
+            ->assertSee('<summary>Lihat detail</summary>', false)
+            ->assertSee('Pilih vendor')
+            ->assertSee('WhatsApp')
+            ->assertSee('PIC: Dina')
+            ->assertDontSee('href="tel:081234567890"', false)
+            ->assertDontSee('href="https://example.test/vendor"', false)
+            ->assertSee('Kisaran harga')
+            ->assertSee('Harga per paket')
+            ->assertSee('Rp2.500.000')
+            ->assertSee('Rp4.500.000')
             ->assertSee('Jakarta')
             ->assertSee($recommendation->image_url, false);
 
@@ -160,6 +195,176 @@ class AdminPanelTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_publish_a_structured_vendor_for_recommendations(): void
+    {
+        $this->seed(VendorCategorySeeder::class);
+        $admin = $this->makeUser('structured-vendor-admin@example.test', 'admin');
+        $city = City::query()->create(['name' => 'Semarang']);
+        $category = VendorCategory::query()->where('slug', 'venue')->firstOrFail();
+
+        $this->asUser($admin)->get('/admin/master-data/vendors')
+            ->assertOk()
+            ->assertSee('Detail Venue')
+            ->assertSee('Tipe tempat')
+            ->assertSee('data-vendor-category-select', false);
+
+        $this->post('/admin/master-data/vendors', [
+            'city_id' => $city->id,
+            'vendor_category_id' => $category->id,
+            'name' => 'Balai Puspa',
+            'tagline' => 'Ballroom hangat untuk hari istimewa.',
+            'price_min' => 25000000,
+            'price_unit' => 'paket',
+            'whatsapp' => '6281234567890',
+            'status' => 'published',
+            'is_verified' => '1',
+            'is_featured' => '1',
+            'attributes' => [
+                'venue_type' => 'Ballroom hotel',
+                'capacity_max' => '500',
+                'in_house_catering' => '1',
+            ],
+        ])->assertRedirect(route('admin.master-data.index', 'vendors'));
+
+        $vendor = VendorCatalog::query()->where('name', 'Balai Puspa')->firstOrFail();
+        $this->assertSame('published', $vendor->status);
+        $this->assertTrue($vendor->is_verified);
+        $this->assertTrue($vendor->is_featured);
+        $this->assertSame('500', (string) $vendor->categoryAttributes()['capacity_max']);
+        VendorCatalog::query()->create([
+            'city_id' => $city->id,
+            'vendor_category_id' => $category->id,
+            'name' => 'Venue Draft',
+            'status' => 'draft',
+            'is_active' => false,
+        ]);
+
+        $customer = $this->makeUser('structured-vendor-customer@example.test');
+        $wedding = Wedding::query()->create([
+            'owner_id' => $customer->id,
+            'groom_name' => 'Arif',
+            'bride_name' => 'Dina',
+            'wedding_date' => now()->addMonths(6)->toDateString(),
+            'venue_city_id' => $city->id,
+        ]);
+        $customer->weddings()->attach($wedding->id, ['role' => 'owner']);
+
+        $this->asUser($customer)->get('/vendors')
+            ->assertOk()
+            ->assertSee('Balai Puspa')
+            ->assertSee('Ballroom hangat untuk hari istimewa.')
+            ->assertSee('Rp25.000.000')
+            ->assertSee('500 tamu')
+            ->assertSee('Terverifikasi')
+            ->assertSee('Unggulan')
+            ->assertDontSee('Venue Draft');
+    }
+
+    public function test_vendor_category_master_data_seeds_the_ten_standard_categories_in_order(): void
+    {
+        $this->seed(VendorCategorySeeder::class);
+        $expectedCategories = [
+            'Venue',
+            'Decoration',
+            'Wedding Organizer',
+            'MUA',
+            'Catering',
+            'Photography',
+            'Attire',
+            'Hand Bouquet',
+            'MC',
+            'Entertainment',
+        ];
+
+        $this->assertSame(
+            $expectedCategories,
+            VendorCategory::query()->orderBy('sort_order')->pluck('name')->all(),
+        );
+
+        $admin = $this->makeUser('vendor-categories-admin@example.test', 'admin');
+        $this->asUser($admin)->get('/admin/master-data/vendor-categories')
+            ->assertOk()
+            ->assertSee('Sepuluh kategori standar')
+            ->assertSee('vendor-categories-table')
+            ->assertSee('wedding-organizer')
+            ->assertSee('hand-bouquet')
+            ->assertSee('Field khusus');
+
+        $venue = VendorCategory::query()->where('slug', 'venue')->firstOrFail();
+        $this->delete("/admin/master-data/vendor-categories/{$venue->id}")
+            ->assertRedirect(route('admin.master-data.index', 'vendor-categories'))
+            ->assertSessionHasErrors();
+
+        $this->assertDatabaseHas('vendor_categories', ['id' => $venue->id, 'name' => 'Venue']);
+    }
+
+    public function test_city_coordinate_seeder_imports_records_without_replacing_existing_city_ids(): void
+    {
+        $existingCity = City::query()->create(['name' => 'Yogyakarta']);
+        $existingId = $existingCity->id;
+
+        $this->seed(CityCoordinateSeeder::class);
+        $importedCity = City::query()->where('name', 'Yogyakarta')->firstOrFail();
+        $this->assertSame($existingId, $importedCity->id);
+        $this->assertNotNull($importedCity->latitude);
+        $this->assertNotNull($importedCity->longitude);
+
+        $cityCount = City::query()->count();
+        $this->seed(CityCoordinateSeeder::class);
+
+        $this->assertSame($cityCount, City::query()->count());
+        $this->assertSame($existingId, City::query()->where('name', 'Yogyakarta')->value('id'));
+    }
+
+    public function test_admin_can_manage_city_coordinates_and_city_api_exposes_them(): void
+    {
+        $admin = $this->makeUser('city-coordinates-admin@example.test', 'admin');
+        $this->asUser($admin)->post('/admin/master-data/cities', [
+            'name' => 'Jakarta',
+            'latitude' => '-6.2',
+            'longitude' => '106.8',
+        ])->assertRedirect(route('admin.master-data.index', 'cities'));
+
+        $city = City::query()->where('name', 'Jakarta')->firstOrFail();
+        $this->assertSame(-6.2, $city->latitude);
+        $this->assertSame(106.8, $city->longitude);
+
+        $this->get('/admin/master-data/cities')
+            ->assertOk()
+            ->assertSee('-6.200000, 106.800000');
+
+        $this->getJson('/api/v1/cities')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Jakarta')
+            ->assertJsonPath('data.0.latitude', -6.2)
+            ->assertJsonPath('data.0.longitude', 106.8);
+
+        $this->put(route('admin.master-data.update', ['cities', $city->id]), [
+            'name' => 'Jakarta',
+            'latitude' => '-6.3',
+            'longitude' => '106.9',
+        ])->assertRedirect(route('admin.master-data.index', 'cities'));
+
+        $this->assertSame(-6.3, $city->fresh()->latitude);
+        $this->assertSame(106.9, $city->fresh()->longitude);
+    }
+
+    public function test_admin_cannot_save_out_of_range_city_coordinates(): void
+    {
+        $admin = $this->makeUser('invalid-city-coordinates-admin@example.test', 'admin');
+
+        $this->asUser($admin)
+            ->from('/admin/master-data/cities')
+            ->post('/admin/master-data/cities', [
+                'name' => 'Invalid Coordinates City',
+                'latitude' => '91',
+                'longitude' => '181',
+            ])
+            ->assertSessionHasErrors(['latitude', 'longitude']);
+
+        $this->assertDatabaseMissing('cities', ['name' => 'Invalid Coordinates City']);
+    }
+
     public function test_admin_cannot_delete_a_city_used_by_a_wedding(): void
     {
         $admin = $this->makeUser('admin-city@example.test', 'admin');
@@ -181,8 +386,12 @@ class AdminPanelTest extends TestCase
 
     public function test_admin_master_data_and_user_pages_render(): void
     {
+        $this->seed(GiftItemTemplateSeeder::class);
         $admin = $this->makeUser('admin-views@example.test', 'admin');
-        $this->asUser($admin)->get('/admin')->assertOk()->assertSee('Panel administrator');
+        $dashboard = $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('Panel administrator');
+        $this->assertSame(6, substr_count($dashboard->getContent(), 'class="admin-stat-icon'));
 
         foreach ([
             '/admin/users',
@@ -192,8 +401,82 @@ class AdminPanelTest extends TestCase
             '/admin/master-data/gift-templates',
             '/admin/master-data/budget-scenarios',
         ] as $path) {
-            $this->get($path)->assertOk();
+            $response = $this->get($path)->assertOk();
+            if (str_starts_with($path, '/admin/master-data/')) {
+                $response->assertSee('data-table-search', false)
+                    ->assertSee('table-empty-state-icon', false);
+            }
+            if ($path === '/admin/master-data/gift-templates') {
+                $response->assertSee('data-add-purchase-link', false)
+                    ->assertSee('purchase_urls[]', false)
+                    ->assertSee('admin-gift-template-dialog', false)
+                    ->assertSee('data-close-dialog', false);
+            }
         }
+
+        $this->get('/admin/master-data/cities')
+            ->assertSee('Belum ada kota venue')
+            ->assertSee('table-empty-state-icon', false);
+    }
+
+    public function test_admin_dashboard_displays_analytics_for_accounts_and_weddings(): void
+    {
+        $admin = $this->makeUser('analytics-admin@example.test', 'admin');
+        $customer = $this->makeUser('analytics-customer@example.test');
+        $city = City::query()->create(['name' => 'Bandung']);
+
+        Wedding::query()->create([
+            'owner_id' => $customer->id,
+            'groom_name' => 'Dani',
+            'bride_name' => 'Alya',
+            'wedding_date' => now()->addDays(30)->toDateString(),
+            'venue_city_id' => $city->id,
+        ]);
+
+        $response = $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertSee('Analitik aplikasi')
+            ->assertSee('Total rencana')
+            ->assertSee('Pernikahan dalam 90 hari')
+            ->assertSee('Pertumbuhan akun & rencana', false)
+            ->assertSee('1 akun baru, 1 rencana baru')
+            ->assertSee('Kota venue populer')
+            ->assertSee('Bandung');
+
+        $this->assertSame(6, substr_count($response->getContent(), 'class="admin-month-column"'));
+        $this->assertSame(1, substr_count($response->getContent(), 'class="admin-analytics-row admin-city-row"'));
+    }
+
+    public function test_admin_can_save_multiple_purchase_links_for_gift_templates(): void
+    {
+        $admin = $this->makeUser('gift-links-admin@example.test', 'admin');
+        $links = [
+            'https://store.example.test/item-one',
+            'https://shop.example.test/item-one',
+        ];
+
+        $this->asUser($admin)->post('/admin/master-data/gift-templates', [
+            'name' => 'Template dengan banyak tautan',
+            'category' => 'Perlengkapan',
+            'price' => 125000,
+            'sort_order' => 0,
+            'purchase_urls' => $links,
+        ])->assertRedirect(route('admin.master-data.index', 'gift-templates'));
+
+        $template = GiftItemTemplate::query()->where('name', 'Template dengan banyak tautan')->firstOrFail();
+        $this->assertSame($links, $template->purchaseLinks());
+        $this->assertSame($links[0], $template->purchase_url);
+
+        $updatedLinks = ['https://market.example.test/updated-item'];
+        $this->asUser($admin)->put("/admin/master-data/gift-templates/{$template->id}", [
+            'name' => $template->name,
+            'category' => $template->category,
+            'price' => $template->price,
+            'sort_order' => $template->sort_order,
+            'purchase_urls' => $updatedLinks,
+        ])->assertRedirect(route('admin.master-data.index', 'gift-templates'));
+
+        $this->assertSame($updatedLinks, $template->fresh()->purchaseLinks());
     }
 
     public function test_admin_can_create_update_and_remove_user_accounts(): void
@@ -235,7 +518,7 @@ class AdminPanelTest extends TestCase
 
         $this->asUser($admin)->get('/admin/settings')
             ->assertOk()
-            ->assertSee('Tautan donasi')
+            ->assertSee('Pengaturan situs')
             ->assertSee('https://www.youtube.com/');
 
         $this->put('/admin/settings', ['donation_url' => $donationUrl])
@@ -272,6 +555,192 @@ class AdminPanelTest extends TestCase
         $this->get('/admin/settings')
             ->assertSee('toast-error', false)
             ->assertSee('role="alert"', false);
+    }
+
+    public function test_admin_can_configure_ad_pixels_and_requires_complete_google_conversion_settings(): void
+    {
+        $admin = $this->makeUser('pixel-admin@example.test', 'admin');
+        $this->asUser($admin)->put('/admin/settings/ad-tracking', [
+            'ad_tracking_enabled' => '1',
+            'meta_pixel_id' => '123456789012345',
+            'tiktok_pixel_id' => 'C1234567890123456789',
+            'google_ads_conversion_id' => 'AW-123456789',
+            'google_ads_conversion_label' => 'AbCdEfGhIjKlMnOp',
+        ])->assertRedirect(route('admin.settings'))
+            ->assertSessionHas('status', 'Pengaturan pixel iklan berhasil disimpan.');
+
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'ad_tracking_enabled',
+            'value' => '1',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'meta_pixel_id',
+            'value' => '123456789012345',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'tiktok_pixel_id',
+            'value' => 'C1234567890123456789',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'google_ads_conversion_id',
+            'value' => 'AW-123456789',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'google_ads_conversion_label',
+            'value' => 'AbCdEfGhIjKlMnOp',
+        ]);
+
+        $this->put('/admin/settings/ad-tracking', [
+            'ad_tracking_enabled' => '1',
+            'meta_pixel_id' => 'not-a-pixel-id',
+            'google_ads_conversion_id' => 'AW-123456789',
+        ])->assertSessionHasErrors(['meta_pixel_id', 'google_ads_conversion_label']);
+
+        $this->put('/admin/settings/ad-tracking', [
+            'ad_tracking_enabled' => '1',
+            'meta_pixel_id' => '',
+            'tiktok_pixel_id' => '',
+            'google_ads_conversion_id' => '',
+            'google_ads_conversion_label' => '',
+        ])->assertSessionHasErrors('ad_tracking_enabled');
+    }
+
+    public function test_ad_pixels_are_not_included_in_admin_pages_and_public_tracking_requires_consent(): void
+    {
+        $now = now();
+        DB::table('app_settings')->insert([
+            [
+                'id' => (string) Str::uuid(),
+                'key' => 'ad_tracking_enabled',
+                'value' => '1',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'id' => (string) Str::uuid(),
+                'key' => 'meta_pixel_id',
+                'value' => '123456789012345',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('id="ad-consent-banner"', false)
+            ->assertSee('data-meta-pixel-id="123456789012345"', false)
+            ->assertSee('js/ad-tracking.js', false)
+            ->assertDontSee('connect.facebook.net', false)
+            ->assertDontSee('analytics.tiktok.com', false)
+            ->assertDontSee('googletagmanager.com/gtag/js', false);
+
+        $admin = $this->makeUser('pixel-settings-admin@example.test', 'admin');
+        $this->asUser($admin)->get('/admin/settings')
+            ->assertOk()
+            ->assertDontSee('id="ad-tracking-root"', false)
+            ->assertDontSee('js/ad-tracking.js', false);
+    }
+
+    public function test_browser_login_sets_the_ad_conversion_event(): void
+    {
+        $user = $this->makeUser('pixel-login@example.test');
+
+        $this->post('/login', [
+            'email' => $user->email,
+            'password' => 'password-123',
+        ])->assertRedirect(route('dashboard'))
+            ->assertSessionHas('ad_tracking_event', 'login');
+    }
+
+    public function test_admin_can_configure_adsense_and_requires_a_publisher_and_ad_slot(): void
+    {
+        $admin = $this->makeUser('adsense-admin@example.test', 'admin');
+        $this->asUser($admin)->put('/admin/settings/adsense', [
+            'adsense_enabled' => '1',
+            'adsense_publisher_id' => 'ca-pub-1234567890123456',
+            'adsense_landing_slot_id' => '1234567890',
+            'adsense_dashboard_slot_id' => '0987654321',
+        ])->assertRedirect(route('admin.settings'))
+            ->assertSessionHas('status', 'Pengaturan Google AdSense berhasil disimpan.');
+
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'adsense_enabled',
+            'value' => '1',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'adsense_publisher_id',
+            'value' => 'ca-pub-1234567890123456',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'adsense_landing_slot_id',
+            'value' => '1234567890',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'adsense_dashboard_slot_id',
+            'value' => '0987654321',
+        ]);
+
+        $this->get('/admin/settings')
+            ->assertOk()
+            ->assertSee('ID slot landing page')
+            ->assertDontSee('data-adsense-slot', false);
+
+        $this->put('/admin/settings/adsense', [
+            'adsense_enabled' => '1',
+            'adsense_publisher_id' => 'invalid',
+            'adsense_landing_slot_id' => '',
+            'adsense_dashboard_slot_id' => '',
+        ])->assertSessionHasErrors('adsense_publisher_id');
+
+        $this->put('/admin/settings/adsense', [
+            'adsense_enabled' => '1',
+            'adsense_publisher_id' => 'ca-pub-1234567890123456',
+            'adsense_landing_slot_id' => '',
+            'adsense_dashboard_slot_id' => '',
+        ])->assertSessionHasErrors('adsense_enabled');
+    }
+
+    public function test_adsense_units_are_only_rendered_at_the_configured_customer_placements(): void
+    {
+        $now = now();
+        $values = [
+            'adsense_enabled' => '1',
+            'adsense_publisher_id' => 'ca-pub-1234567890123456',
+            'adsense_landing_slot_id' => '1234567890',
+            'adsense_dashboard_slot_id' => '0987654321',
+        ];
+        $rows = collect($values)->map(fn (string $value, string $key): array => [
+            'id' => (string) Str::uuid(),
+            'key' => $key,
+            'value' => $value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+        DB::table('app_settings')->insert($rows);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('id="ad-consent-banner"', false)
+            ->assertSee('data-ad-slot="1234567890"', false)
+            ->assertSee('data-adsense-slot', false)
+            ->assertDontSee('pagead2.googlesyndication.com', false);
+
+        $customer = $this->makeUser('adsense-customer@example.test');
+        $wedding = Wedding::query()->create([
+            'owner_id' => $customer->id,
+            'groom_name' => 'Arif',
+            'bride_name' => 'Dina',
+        ]);
+        $customer->weddings()->attach($wedding->id, ['role' => 'owner']);
+
+        $this->asUser($customer)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('data-ad-slot="0987654321"', false)
+            ->assertDontSee('data-ad-slot="1234567890"', false);
+
+        $this->get('/budget')
+            ->assertOk()
+            ->assertDontSee('data-adsense-slot', false);
     }
 
     public function test_default_master_seeders_do_not_overwrite_admin_edits(): void

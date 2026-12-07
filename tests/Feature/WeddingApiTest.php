@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BudgetItem;
 use App\Models\City;
+use App\Models\PlaylistSong;
 use App\Models\TimelineTask;
 use App\Models\User;
 use App\Models\Wedding;
@@ -47,6 +48,96 @@ class WeddingApiTest extends TestCase
 
         $this->getJson("/api/v1/budget-items/{$private->id}")->assertNotFound();
         $this->getJson("/api/v1/budget-items/{$visible->id}")->assertOk();
+    }
+
+    public function test_playlist_songs_can_be_reordered_and_the_order_is_persisted(): void
+    {
+        [$user, $wedding] = $this->makeWedding('playlist-reorder@example.test');
+        $firstSong = PlaylistSong::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'title' => 'Lagu pertama',
+            'artist' => 'Penyanyi',
+            'moment' => 'akad',
+            'sort_order' => 0,
+        ]);
+        $secondSong = PlaylistSong::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'title' => 'Lagu kedua',
+            'artist' => 'Penyanyi',
+            'moment' => 'akad',
+            'sort_order' => 1,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->postJson('/api/v1/playlist-songs/reorder', [
+                'items' => [
+                    ['id' => $secondSong->id, 'sort_order' => 0, 'moment' => 'akad'],
+                    ['id' => $firstSong->id, 'sort_order' => 1, 'moment' => 'akad'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Urutan berhasil diperbarui.');
+
+        $this->assertDatabaseHas('playlist_songs', ['id' => $secondSong->id, 'sort_order' => 0]);
+        $this->assertDatabaseHas('playlist_songs', ['id' => $firstSong->id, 'sort_order' => 1]);
+    }
+
+    public function test_playlist_songs_can_be_moved_to_another_moment(): void
+    {
+        [$user, $wedding] = $this->makeWedding('playlist-move@example.test');
+        $song = PlaylistSong::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'title' => 'Lagu pindah momen',
+            'artist' => 'Penyanyi',
+            'moment' => 'akad',
+            'sort_order' => 0,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->postJson('/api/v1/playlist-songs/reorder', [
+                'items' => [
+                    ['id' => $song->id, 'sort_order' => 0, 'moment' => 'penutup'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Urutan berhasil diperbarui.');
+
+        $this->assertDatabaseHas('playlist_songs', [
+            'id' => $song->id,
+            'moment' => 'penutup',
+            'sort_order' => 0,
+        ]);
+    }
+
+    public function test_new_playlist_songs_are_appended_within_their_moment(): void
+    {
+        [$user, $wedding] = $this->makeWedding('playlist-create@example.test');
+        PlaylistSong::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'title' => 'Lagu yang sudah ada',
+            'artist' => 'Penyanyi',
+            'moment' => 'akad',
+            'sort_order' => 4,
+        ]);
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->post('/planner/playlist-songs', [
+                'title' => 'Lagu tambahan',
+                'artist' => 'Penyanyi',
+                'moment' => 'akad',
+                'url' => 'https://www.youtube.com/watch?v=RO75uUZiAw0',
+            ])
+            ->assertRedirect(route('planner.playlist'));
+
+        $this->assertDatabaseHas('playlist_songs', [
+            'wedding_id' => $wedding->id,
+            'title' => 'Lagu tambahan',
+            'moment' => 'akad',
+            'sort_order' => 5,
+        ]);
     }
 
     public function test_budget_summary_counts_the_third_and_later_installments(): void

@@ -11,7 +11,7 @@ class CityController extends Controller
     public function __invoke(): JsonResponse
     {
         return response()->json([
-            'data' => City::query()->orderBy('name')->get(['id', 'name']),
+            'data' => City::query()->orderBy('name')->get(['id', 'name', 'latitude', 'longitude']),
         ]);
     }
 }

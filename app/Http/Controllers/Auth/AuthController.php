@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\SendOtp;
+use App\Mail\PasswordResetOtpMail;
 use App\Models\AuthIdentity;
 use App\Models\OtpCode;
+use App\Models\PasswordResetOtp;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -14,14 +16,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
-    private const SESSION_SECONDS = 2592000;
+    private const SESSION_SECONDS = 604800;
 
     public function register(Request $request): JsonResponse|RedirectResponse
     {
@@ -42,12 +46,15 @@ class AuthController extends Controller
         });
 
         Auth::login($user);
+        $request->session()->regenerate();
         $this->startAbsoluteSession($request);
         event(new Registered($user));
 
         if ($request->expectsJson()) {
             return response()->json(['data' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email]], 201);
         }
+
+        $request->session()->flash('ad_tracking_event', 'registration');
 
         return redirect()->route('verification.notice');
     }
@@ -81,6 +88,8 @@ class AuthController extends Controller
             return response()->json(['data' => ['id' => $request->user()->id, 'name' => $request->user()->name]]);
         }
 
+        $request->session()->flash('ad_tracking_event', 'login');
+
         return redirect()->intended(route('dashboard'));
     }
 
@@ -92,7 +101,136 @@ class AuthController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Berhasil keluar.'])
-            : redirect()->route('login');
+            : redirect()->route('home');
+    }
+
+    public function showForgotPassword(): View
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendPasswordResetOtp(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc', 'max:190'],
+        ]);
+        $email = trim($validated['email']);
+        $emailKey = 'password-reset:email:'.hash('sha256', Str::lower($email));
+        $ipKey = 'password-reset:ip:'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($emailKey, 3) || RateLimiter::tooManyAttempts($ipKey, 10)) {
+            return back()->withInput()->withErrors([
+                'email' => 'Terlalu banyak permintaan OTP. Coba lagi dalam beberapa menit.',
+            ]);
+        }
+
+        RateLimiter::hit($emailKey, 300);
+        RateLimiter::hit($ipKey, 300);
+        $user = User::query()->where('email', $email)->first();
+
+        if ($user) {
+            $code = (string) random_int(100000, 999999);
+
+            DB::transaction(function () use ($user, $code): void {
+                PasswordResetOtp::query()
+                    ->where('user_id', $user->id)
+                    ->whereNull('consumed_at')
+                    ->update(['consumed_at' => now()]);
+
+                PasswordResetOtp::query()->create([
+                    'user_id' => $user->id,
+                    'code_hash' => Hash::make($code),
+                    'expires_at' => now()->addMinutes(10),
+                    'attempts' => 0,
+                ]);
+            });
+
+            Mail::to($user->email)->send(new PasswordResetOtpMail($code));
+        }
+
+        $request->session()->put('password_reset_email', $email);
+
+        return redirect()->route('password.reset')
+            ->with('status', 'Jika email terdaftar, kode OTP telah dikirim. Masukkan kode untuk mengatur ulang kata sandi.');
+    }
+
+    public function showPasswordReset(Request $request): View|RedirectResponse
+    {
+        $email = $request->session()->get('password_reset_email');
+
+        if (! is_string($email) || $email === '') {
+            return redirect()->route('password.request');
+        }
+
+        return view('auth.reset-password', ['email' => $email]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $email = $request->session()->get('password_reset_email');
+
+        if (! is_string($email) || $email === '') {
+            return redirect()->route('password.request');
+        }
+
+        $validated = $request->validate([
+            'code' => ['required', 'digits:6'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+        $attemptKey = 'password-reset:verify:'.hash('sha256', Str::lower($email));
+
+        if (RateLimiter::tooManyAttempts($attemptKey, 10)) {
+            return redirect()->route('password.reset')->withErrors([
+                'code' => 'Terlalu banyak percobaan. Minta kode OTP baru untuk melanjutkan.',
+            ]);
+        }
+
+        $user = User::query()->where('email', $email)->first();
+        $verified = $user && DB::transaction(function () use ($user, $validated): bool {
+            $otp = PasswordResetOtp::query()
+                ->where('user_id', $user->id)
+                ->whereNull('consumed_at')
+                ->latest('created_at')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $otp || $otp->expires_at->isPast() || $otp->attempts >= 5) {
+                return false;
+            }
+
+            if (! Hash::check($validated['code'], $otp->code_hash)) {
+                $otp->increment('attempts');
+
+                return false;
+            }
+
+            $now = now();
+            PasswordResetOtp::query()
+                ->where('user_id', $user->id)
+                ->whereNull('consumed_at')
+                ->update(['consumed_at' => $now]);
+
+            $user->forceFill([
+                'password' => Hash::make($validated['password']),
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            return true;
+        });
+
+        if (! $verified) {
+            RateLimiter::hit($attemptKey, 300);
+
+            return redirect()->route('password.reset')->withErrors([
+                'code' => 'Kode OTP tidak valid atau kedaluwarsa. Periksa kode atau kirim ulang OTP.',
+            ]);
+        }
+
+        RateLimiter::clear($attemptKey);
+        $request->session()->forget('password_reset_email');
+
+        return redirect()->route('login')
+            ->with('status', 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.');
     }
 
     public function requestOtp(Request $request): JsonResponse
@@ -225,6 +363,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $this->startAbsoluteSession($request);
+        $request->session()->flash('ad_tracking_event', $user->wasRecentlyCreated ? 'registration' : 'login');
 
         return redirect()->intended(route('dashboard'));
     }

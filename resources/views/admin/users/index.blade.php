@@ -33,7 +33,13 @@
                     <form class="inline-delete" method="POST" action="{{ route('admin.users.destroy', $user) }}">@csrf @method('DELETE')<button class="button button-danger button-small" type="submit">Hapus</button></form>
                 @endif
             </td></tr>
-        @empty<tr><td colspan="5" class="empty-state">Belum ada user yang cocok.</td></tr>@endforelse</tbody>
+        @empty
+            <x-table-empty-state
+                :colspan="5"
+                title="Data tidak ada"
+                description="Belum ada user yang cocok dengan pencarian atau filter ini."
+            />
+        @endforelse</tbody>
     </table></div></div>
     <div class="admin-pagination">{{ $users->links() }}</div>
 @endsection

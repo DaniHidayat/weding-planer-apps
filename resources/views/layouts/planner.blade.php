@@ -7,14 +7,17 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="Rencanakan hari istimewamu dengan tenang bersama Bismillah Nikah.">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <title>{{ $pageTitle }} — Bismillah Nikah</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/wedding-planner.css') }}?v={{ filemtime(public_path('css/wedding-planner.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/toast-alerts.css') }}?v={{ filemtime(public_path('css/toast-alerts.css')) }}">
+    @include('components.ad-tracking-head')
 </head>
-<body class="{{ $page === 'rundown' ? 'rundown-print-mode' : '' }}">
+<body class="{{ $page === 'rundown' ? 'rundown-print-mode' : ($page === 'playlist' ? 'playlist-print-mode' : '') }}">
     @php
         $navigation = [
             ['page' => 'dashboard', 'name' => 'Dashboard', 'icon' => '⌂', 'group' => 'WORKSPACE'],
@@ -84,15 +87,16 @@
         </main>
     </div>
 
+    @php($mobileMorePages = ['savings', 'scenarios', 'gifts', 'documents', 'vendors', 'guests', 'rundown', 'playlist'])
     <nav class="mobile-nav" id="planner-mobile-nav" aria-label="Navigasi mobile">
-        @foreach (['dashboard' => ['⌂', 'Beranda'], 'timeline' => ['◷', 'Timeline'], 'budget' => ['▤', 'Anggaran'], 'savings' => ['◉', 'Tabungan']] as $mobilePage => $mobileItem)
+        @foreach (['dashboard' => ['⌂', 'Beranda'], 'timeline' => ['◷', 'Timeline'], 'budget' => ['▤', 'Anggaran']] as $mobilePage => $mobileItem)
             <a class="mobile-nav-link {{ $page === $mobilePage ? 'active' : '' }}" href="{{ $mobilePage === 'dashboard' ? route('dashboard') : route('planner.'.$mobilePage) }}"><span>{{ $mobileItem[0] }}</span>{{ $mobileItem[1] }}</a>
         @endforeach
         <details class="mobile-more">
-            <summary class="mobile-nav-link"><span>•••</span>Lainnya</summary>
+            <summary class="mobile-nav-link {{ in_array($page, $mobileMorePages, true) ? 'active' : '' }}"><span>•••</span>Lainnya</summary>
             <div class="mobile-more-panel">
-                @foreach (['scenarios', 'gifts', 'documents', 'vendors', 'guests', 'rundown', 'playlist'] as $mobilePage)
-                    <a href="{{ route('planner.'.$mobilePage) }}">{{ $navigation[array_search($mobilePage, array_column($navigation, 'page'))]['name'] }}</a>
+                @foreach ($mobileMorePages as $mobilePage)
+                    <a class="{{ $page === $mobilePage ? 'active' : '' }}" href="{{ route('planner.'.$mobilePage) }}">{{ $navigation[array_search($mobilePage, array_column($navigation, 'page'))]['name'] }}</a>
                 @endforeach
                 <form class="mobile-logout-form" method="POST" action="{{ route('logout') }}" data-native-navigation data-reset-donation-prompt>
                     @csrf
@@ -122,6 +126,8 @@
 
     <script src="{{ asset('js/rupiah-input.js') }}?v={{ filemtime(public_path('js/rupiah-input.js')) }}"></script>
     <script src="{{ asset('js/toast-alerts.js') }}?v={{ filemtime(public_path('js/toast-alerts.js')) }}"></script>
+    <script src="{{ asset('js/purchase-links-editor.js') }}?v={{ filemtime(public_path('js/purchase-links-editor.js')) }}"></script>
+    <script src="{{ asset('js/table-search.js') }}?v={{ filemtime(public_path('js/table-search.js')) }}"></script>
     <script id="planner-async-navigation">
         (() => {
             const loader = document.getElementById('page-transition-loader');
@@ -283,13 +289,48 @@
                 }
             };
 
+            const updateFeaturedCarousel = (track) => {
+                const carousel = track.closest('[data-featured-carousel]');
+                const cards = [...track.querySelectorAll('.vendor-featured-card')];
+                const previous = carousel.querySelector('[data-featured-carousel-control="-1"]');
+                const next = carousel.querySelector('[data-featured-carousel-control="1"]');
+                const current = carousel.querySelector('[data-featured-carousel-current]');
+                const progress = carousel.querySelector('[data-featured-carousel-progress]');
+                const firstCard = cards[0];
+
+                if (!firstCard || !current || !progress) {
+                    return;
+                }
+
+                const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+                const step = firstCard.getBoundingClientRect().width + gap;
+                const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+                const atEnd = track.scrollLeft >= maxScroll - 2;
+                const index = maxScroll <= 2
+                    ? 1
+                    : atEnd
+                        ? cards.length
+                        : Math.min(cards.length, Math.floor(track.scrollLeft / step) + 1);
+
+                current.textContent = String(index);
+                progress.style.width = `${100 / cards.length}%`;
+                progress.style.transform = `translateX(${(index - 1) * 100}%)`;
+                if (previous) previous.disabled = track.scrollLeft <= 1;
+                if (next) next.disabled = track.scrollLeft >= maxScroll - 1;
+            };
+
             const updatePage = async (url, options = {}) => {
                 if (requestInProgress) {
                     return;
                 }
 
                 requestInProgress = true;
-                showLoader(options.message || 'Memuat halaman...');
+                loader.hidden = true;
+                window.clearTimeout(loaderTimeout);
+                const delayedLoader = window.setTimeout(
+                    () => showLoader(options.message || 'Memuat halaman...'),
+                    250,
+                );
 
                 try {
                     const response = await fetch(url, {
@@ -319,10 +360,12 @@
                         return;
                     }
 
+                    nextShell.querySelector('.page-content')?.classList.add('is-page-entering');
                     const currentShell = document.getElementById('planner-shell');
                     const currentMobileNav = document.getElementById('planner-mobile-nav');
                     currentShell.replaceWith(nextShell);
                     currentMobileNav.replaceWith(nextMobileNav);
+                    nextShell.querySelectorAll('[data-featured-carousel-track]').forEach(updateFeaturedCarousel);
                     document.body.className = nextDocument.body.className;
                     document.title = nextDocument.title;
                     window.initializeToastAlerts(nextShell);
@@ -340,12 +383,54 @@
                     console.error('Navigasi planner gagal:', error);
                     showError();
                 } finally {
+                    window.clearTimeout(delayedLoader);
+                    if (
+                        options.submitter instanceof HTMLButtonElement
+                        && options.submitter.isConnected
+                        && options.submitter.dataset.savingOriginalHtml !== undefined
+                    ) {
+                        options.submitter.innerHTML = options.submitter.dataset.savingOriginalHtml;
+                        delete options.submitter.dataset.savingOriginalHtml;
+                        options.submitter.disabled = false;
+                        options.submitter.removeAttribute('aria-busy');
+                    }
                     requestInProgress = false;
                 }
             };
 
+            document.querySelectorAll('[data-featured-carousel-track]').forEach(updateFeaturedCarousel);
+            document.addEventListener('scroll', (event) => {
+                if (!(event.target instanceof Element)) {
+                    return;
+                }
+
+                const track = event.target.closest('[data-featured-carousel-track]');
+                if (track) updateFeaturedCarousel(track);
+            }, true);
+            window.addEventListener('resize', () => {
+                document.querySelectorAll('[data-featured-carousel-track]').forEach(updateFeaturedCarousel);
+            });
+
             document.addEventListener('click', (event) => {
                 if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                    return;
+                }
+
+                const carouselControl = event.target.closest('[data-featured-carousel-control]');
+                if (carouselControl) {
+                    const carousel = carouselControl.closest('[data-featured-carousel]');
+                    const track = carousel.querySelector('[data-featured-carousel-track]');
+                    const firstCard = track.querySelector('.vendor-featured-card');
+                    if (!firstCard) {
+                        return;
+                    }
+
+                    const gap = Number.parseFloat(getComputedStyle(track).columnGap) || 0;
+                    const distance = firstCard.getBoundingClientRect().width + gap;
+                    track.scrollBy({
+                        left: Number(carouselControl.dataset.featuredCarouselControl) * distance,
+                        behavior: 'smooth',
+                    });
                     return;
                 }
 
@@ -380,6 +465,11 @@
                     const dialog = cancelButton.closest('dialog');
                     if (form) {
                         form.reset();
+                        const citySearch = form.querySelector('[data-city-combobox-input]');
+                        if (citySearch) {
+                            citySearch.setCustomValidity('');
+                            closeCityCombobox(citySearch);
+                        }
                         if (form.matches('[data-playlist-search-form]')) {
                             form.querySelector('[data-youtube-search-results]').replaceChildren();
                             form.querySelector('[data-youtube-search-status]').textContent = '';
@@ -408,6 +498,18 @@
                     const dialog = document.getElementById(dialogTrigger.dataset.openDialog);
                     if (dialog instanceof HTMLDialogElement) {
                         dialog.showModal();
+                        const citySearch = dialog.querySelector('[data-city-combobox-input]');
+                        if (citySearch) {
+                            citySearch.setCustomValidity('');
+                            closeCityCombobox(citySearch);
+                            if (dialog.dataset.cityComboboxCloseListener !== 'true') {
+                                dialog.addEventListener('close', () => {
+                                    citySearch.setCustomValidity('');
+                                    closeCityCombobox(citySearch);
+                                });
+                                dialog.dataset.cityComboboxCloseListener = 'true';
+                            }
+                        }
                     }
                     return;
                 }
@@ -497,8 +599,23 @@
                     delete form.dataset.deleteConfirmed;
                 }
 
+                const citySearch = form.querySelector('[data-city-combobox-input]');
+                const cityValue = form.querySelector('[data-city-combobox-value]');
+                if (citySearch && (!cityValue || !cityValue.value)) {
+                    event.preventDefault();
+                    citySearch.setCustomValidity('Pilih kota dari hasil pencarian.');
+                    citySearch.reportValidity();
+                    citySearch.focus();
+                    return;
+                }
+
                 const url = new URL(form.action, window.location.href);
                 if (!canHandleUrl(url)) {
+                    return;
+                }
+
+                if (requestInProgress) {
+                    event.preventDefault();
                     return;
                 }
 
@@ -519,11 +636,27 @@
                     return;
                 }
 
+                const methodOverride = form.querySelector('input[name="_method"]')?.value.toUpperCase();
+                const loadingButton = method !== 'GET'
+                    && methodOverride !== 'DELETE'
+                    && !form.matches('.inline-delete')
+                    && url.pathname !== '/logout'
+                    ? (submitter instanceof HTMLButtonElement ? submitter : form.querySelector('button[type="submit"]:not(:disabled)'))
+                    : null;
+
+                if (loadingButton && !loadingButton.disabled) {
+                    loadingButton.dataset.savingOriginalHtml = loadingButton.innerHTML;
+                    loadingButton.disabled = true;
+                    loadingButton.setAttribute('aria-busy', 'true');
+                    loadingButton.innerHTML = '<span class="button-saving-state"><span class="button-saving-spinner" aria-hidden="true"></span><span>Menyimpan...</span></span>';
+                }
+
                 updatePage(url.href, {
                     method,
                     body: data,
                     history: 'replace',
                     message: 'Menyimpan perubahan...',
+                    submitter: loadingButton,
                 });
             });
 
@@ -531,7 +664,55 @@
                 updatePage(window.location.href);
             });
 
+            const updateCityCombobox = (input, open = true) => {
+                const combobox = input.closest('[data-city-combobox]');
+                const list = combobox.querySelector('[data-city-combobox-options]');
+                const selectedValue = combobox.querySelector('[data-city-combobox-value]');
+                const options = [...list.querySelectorAll('[data-city-combobox-option]')];
+                const query = input.value.trim().toLocaleLowerCase();
+                const canSearch = query.length >= 2;
+                let visibleOptions = 0;
+
+                options.forEach((option) => {
+                    const matches = canSearch && option.dataset.label.toLocaleLowerCase().includes(query);
+                    option.hidden = !matches;
+                    option.setAttribute('aria-selected', String(option.dataset.value === selectedValue.value));
+                    if (matches) visibleOptions += 1;
+                });
+
+                list.hidden = !open;
+                input.setAttribute('aria-expanded', String(open));
+                list.querySelector('[data-city-combobox-prompt]').hidden = !open || canSearch;
+                list.querySelector('[data-city-combobox-empty]').hidden = !open || !canSearch || visibleOptions > 0;
+            };
+
+            const closeCityCombobox = (input) => {
+                const combobox = input.closest('[data-city-combobox]');
+                combobox.querySelector('[data-city-combobox-options]').hidden = true;
+                input.setAttribute('aria-expanded', 'false');
+            };
+
+            const selectCityComboboxOption = (input, option) => {
+                const combobox = input.closest('[data-city-combobox]');
+                const selectedValue = combobox.querySelector('[data-city-combobox-value]');
+
+                input.value = option.dataset.label;
+                selectedValue.value = option.dataset.value;
+                input.setCustomValidity('');
+                input.dataset.skipCityComboboxOpen = 'true';
+                updateCityCombobox(input, false);
+                input.focus();
+            };
+
             document.addEventListener('input', (event) => {
+                const citySearch = event.target.closest('[data-city-combobox-input]');
+                if (citySearch) {
+                    citySearch.closest('[data-city-combobox]').querySelector('[data-city-combobox-value]').value = '';
+                    citySearch.setCustomValidity('');
+                    updateCityCombobox(citySearch);
+                    return;
+                }
+
                 const search = event.target.closest('[data-city-list-search]');
                 if (!search) {
                     return;
@@ -554,6 +735,50 @@
             });
 
             document.addEventListener('keydown', (event) => {
+                const citySearch = event.target.closest('[data-city-combobox-input]');
+                if (citySearch) {
+                    const list = citySearch.closest('[data-city-combobox]').querySelector('[data-city-combobox-options]');
+                    const options = [...list.querySelectorAll('[data-city-combobox-option]:not([hidden])')];
+
+                    if (event.key === 'Escape' && !list.hidden) {
+                        event.preventDefault();
+                        closeCityCombobox(citySearch);
+                    } else if (event.key === 'ArrowDown' && !list.hidden && options.length > 0) {
+                        event.preventDefault();
+                        options[0].focus();
+                    } else if (event.key === 'Enter' && !list.hidden && options.length > 0) {
+                        event.preventDefault();
+                        selectCityComboboxOption(citySearch, options[0]);
+                    }
+
+                    return;
+                }
+
+                const cityOption = event.target.closest('[data-city-combobox-option]');
+                if (cityOption && (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Escape')) {
+                    const combobox = cityOption.closest('[data-city-combobox]');
+                    const input = combobox.querySelector('[data-city-combobox-input]');
+                    const options = [...combobox.querySelectorAll('[data-city-combobox-option]:not([hidden])')];
+                    const index = options.indexOf(cityOption);
+
+                    event.preventDefault();
+                    if (event.key === 'Escape') {
+                        closeCityCombobox(input);
+                        input.dataset.skipCityComboboxOpen = 'true';
+                        input.focus();
+                    } else {
+                        const nextOption = options[index + (event.key === 'ArrowDown' ? 1 : -1)];
+                        if (nextOption) {
+                            nextOption.focus();
+                        } else if (event.key === 'ArrowUp') {
+                            input.dataset.skipCityComboboxOpen = 'true';
+                            input.focus();
+                        }
+                    }
+
+                    return;
+                }
+
                 const search = event.target.closest('[data-city-list-search]');
                 if (!search || event.key !== 'Escape') {
                     return;
@@ -565,6 +790,18 @@
             });
 
             document.addEventListener('focusin', (event) => {
+                const citySearch = event.target.closest('[data-city-combobox-input]');
+                if (citySearch) {
+                    if (citySearch.dataset.skipCityComboboxOpen === 'true') {
+                        delete citySearch.dataset.skipCityComboboxOpen;
+                        return;
+                    }
+
+                    citySearch.select();
+                    updateCityCombobox(citySearch);
+                    return;
+                }
+
                 const search = event.target.closest('[data-city-list-search]');
                 if (!search) {
                     return;
@@ -577,6 +814,21 @@
             });
 
             document.addEventListener('click', (event) => {
+                const cityOption = event.target.closest('[data-city-combobox-option]');
+                if (cityOption) {
+                    const combobox = cityOption.closest('[data-city-combobox]');
+                    selectCityComboboxOption(combobox.querySelector('[data-city-combobox-input]'), cityOption);
+                    return;
+                }
+
+                const cityCombobox = event.target.closest('[data-city-combobox]');
+                if (!cityCombobox) {
+                    document.querySelectorAll('[data-city-combobox]').forEach((combobox) => {
+                        const input = combobox.querySelector('[data-city-combobox-input]');
+                        closeCityCombobox(input);
+                    });
+                }
+
                 const picker = event.target.closest('.vendor-city-picker');
                 if (picker) {
                     return;
@@ -591,5 +843,7 @@
             });
         })();
     </script>
+    @yield('page-scripts')
+    @include('components.ad-tracking', ['trackPageView' => false])
 </body>
 </html>

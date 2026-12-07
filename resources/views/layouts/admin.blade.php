@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <title>{{ $pageTitle }} — Admin Bismillah Nikah</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +35,7 @@
                 @endforeach
                 <p>AKUN</p>
                 <a class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">Manajemen user</a>
-                <a class="{{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings') }}">Tautan donasi</a>
+                <a class="{{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings') }}">Pengaturan situs</a>
             </nav>
             <div class="admin-sidebar-bottom">
                 <div><strong>{{ auth()->user()->name }}</strong><small>Administrator</small></div>
@@ -61,6 +63,9 @@
     </dialog>
     <script src="{{ asset('js/rupiah-input.js') }}?v={{ filemtime(public_path('js/rupiah-input.js')) }}"></script>
     <script src="{{ asset('js/toast-alerts.js') }}?v={{ filemtime(public_path('js/toast-alerts.js')) }}"></script>
+    <script src="{{ asset('js/purchase-links-editor.js') }}?v={{ filemtime(public_path('js/purchase-links-editor.js')) }}"></script>
+    <script src="{{ asset('js/table-search.js') }}?v={{ filemtime(public_path('js/table-search.js')) }}"></script>
+    <script src="{{ asset('js/vendor-admin-form.js') }}?v={{ filemtime(public_path('js/vendor-admin-form.js')) }}"></script>
     <script>
         const deleteDialog = document.getElementById('delete-confirm-dialog');
         let pendingDeleteForm = null;

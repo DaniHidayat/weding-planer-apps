@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Rencanakan pernikahan lebih tenang dengan wedding planner online. Atur budget, timeline, rundown, dan vendor lokal dalam satu dashboard. Gratis saat launching.">
     <meta name="robots" content="{{ app()->environment('production') ? 'index, follow, max-image-preview:large' : 'noindex, nofollow' }}">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <title>Bismillah Wedding Planner | Atur Budget &amp; Timeline Nikah</title>
     @if (app()->environment('production'))
         <link rel="canonical" href="{{ rtrim(config('app.url'), '/') }}/">
@@ -36,6 +38,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    @include('components.ad-tracking-head')
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -310,6 +313,8 @@
         </section>
     </main>
 
+    @include('components.adsense-unit', ['placement' => 'landing'])
+
     <footer class="border-t border-charcoal/5 bg-white">
         <div class="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-xs text-charcoal/50 sm:flex-row sm:items-center sm:justify-between lg:px-8">
             <a href="{{ route('home') }}" class="font-display text-lg font-semibold text-charcoal">Bismillah Wedding Planner</a>
@@ -358,5 +363,6 @@
         });
 
     </script>
+    @include('components.ad-tracking', ['trackPageView' => true])
 </body>
 </html>

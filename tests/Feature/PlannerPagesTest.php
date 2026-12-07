@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\BudgetItem;
+use App\Models\City;
 use App\Models\GiftItem;
+use App\Models\GiftItemTemplate;
+use App\Models\PlaylistSong;
+use App\Models\SavingsEntry;
 use App\Models\TimelineTask;
 use App\Models\User;
 use App\Models\Wedding;
@@ -80,6 +84,20 @@ class PlannerPagesTest extends TestCase
             'savings_target' => 50_000_000,
         ]);
         $user->weddings()->attach($wedding->id, ['role' => 'owner']);
+        GiftItem::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'name' => 'Seserahan selesai',
+            'category' => 'Perlengkapan',
+            'price' => 100_000,
+            'status' => 'done',
+        ]);
+        GiftItem::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'name' => 'Seserahan berikutnya',
+            'category' => 'Perlengkapan',
+            'price' => 200_000,
+            'status' => 'todo',
+        ]);
         $budgetItem = BudgetItem::withoutGlobalScopes()->forceCreate([
             'wedding_id' => $wedding->id,
             'event' => 'akad',
@@ -91,6 +109,13 @@ class PlannerPagesTest extends TestCase
             'type' => 'lunas',
             'amount' => 2_850_000,
             'paid_at' => now()->toDateString(),
+        ]);
+        PlaylistSong::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'title' => 'Lagu pembuka',
+            'artist' => 'Penyanyi',
+            'moment' => 'akad',
+            'sort_order' => 0,
         ]);
         $this->actingAs($user)->withSession([
             'auth_absolute_expires_at' => now()->addDay()->timestamp,
@@ -123,11 +148,44 @@ class PlannerPagesTest extends TestCase
 
             if ($path === '/budget') {
                 $response->assertSee('data-open-dialog="payment-history-'.$budgetItem->id.'"', false)
+                    ->assertSee('class="currency-input-prefix"', false)
                     ->assertSee('class="app-dialog payment-history-dialog"', false)
+                    ->assertSee('data-table-search', false)
+                    ->assertSee('table-empty-state-icon', false)
                     ->assertSee('Riwayat pembayaran')
                     ->assertSee('LUNAS')
                     ->assertSee('Mahar dan cincin')
-                    ->assertSee('<strong class="completed-item-title is-completed">Mahar dan cincin</strong>', false);
+                    ->assertSee('<strong class="completed-item-title is-completed">Mahar dan cincin</strong>', false)
+                    ->assertSee('1 item pengeluaran di semua acara')
+                    ->assertSee('100% terbayar · 1 item lunas')
+                    ->assertSee('0 item belum lunas')
+                    ->assertSee('Terpakai 4%');
+            }
+
+            if ($path === '/dashboard') {
+                $response->assertSee('class="currency-input-prefix"', false)
+                    ->assertSee('class="stat-value">Rp2.850.000</div>', false)
+                    ->assertSee('Target Rp50.000.000');
+            }
+
+            if ($path === '/playlist') {
+                $response->assertSee('Ekspor PDF')
+                    ->assertSee('Playlist Pernikahan')
+                    ->assertSee('summary-item-with-icon', false)
+                    ->assertSee('data-playlist-order-root', false)
+                    ->assertSee('data-playlist-drag-handle', false)
+                    ->assertSee('data-playlist-empty-drop', false)
+                    ->assertSee('data-playlist-moment="penutup"', false);
+
+                $this->assertSame(4, substr_count($response->getContent(), 'class="summary-item-icon"'));
+            }
+
+            if ($path === '/documents') {
+                $response->assertSee('Dokumen siap')
+                    ->assertSee('Belum selesai')
+                    ->assertSee('Estimasi biaya');
+
+                $this->assertSame(4, substr_count($response->getContent(), 'class="summary-item-icon'));
             }
 
             if ($path === '/dashboard') {
@@ -146,7 +204,48 @@ class PlannerPagesTest extends TestCase
                 $response->assertSee('guest-list', false)
                     ->assertSee('guest-search-form', false);
             }
+
+            if ($path === '/savings') {
+                $response->assertSee('class="active" href="'.route('planner.savings').'"', false);
+                $response->assertSee('<summary class="mobile-nav-link active"><span>•••</span>Lainnya</summary>', false);
+                $this->assertStringNotContainsString('<details class="mobile-more" open', $response->getContent());
+                $this->assertSame(3, substr_count($response->getContent(), '<a class="mobile-nav-link '));
+            }
+
+            if ($path === '/rundown') {
+                $response->assertSee('Jumlah susunan')
+                    ->assertSee('Selesai')
+                    ->assertSee('Belum dimulai')
+                    ->assertSee('PIC terlibat');
+                $this->assertSame(4, substr_count($response->getContent(), 'class="summary-item-icon"'));
+            }
+
+            if ($path === '/gifts') {
+                $response->assertSee('class="app-dialog resource-edit-dialog"', false)
+                    ->assertSee('data-open-dialog="edit-resource-gift-items-', false)
+                    ->assertSee('data-table-search', false)
+                    ->assertSee('table-empty-state-icon', false)
+                    ->assertSee('Ubah barang seserahan')
+                    ->assertSee('aria-label="Progres seserahan"', false)
+                    ->assertSee('aria-label="Barang selesai"', false)
+                    ->assertSee('aria-valuenow="50"', false)
+                    ->assertSee('1 / 2')
+                    ->assertSee('1 barang perlu disiapkan')
+                    ->assertSee('dari 2 barang selesai');
+            }
+
+            if ($path === '/timeline') {
+                $response->assertSee('summary-item-icon completed', false)
+                    ->assertSee('summary-item-icon progress', false)
+                    ->assertSee('summary-item-icon next', false)
+                    ->assertSee('summary-item-icon displayed', false);
+            }
         }
+
+        $this->get('/timeline?status=done&q=')
+            ->assertOk()
+            ->assertDontSee('The q field must be a string.')
+            ->assertSee('FILTER STATUS');
 
         $this->get('/rundown?event=akad_resepsi')
             ->assertOk()
@@ -172,12 +271,61 @@ class PlannerPagesTest extends TestCase
         $this->get('/savings')
             ->assertOk()
             ->assertSee('Nominal (Rupiah)')
-            ->assertSee('data-currency-input', false);
+            ->assertSee('data-currency-input', false)
+            ->assertSee('data-table-search', false)
+            ->assertSee('table-empty-state-icon', false);
+
+        $this->get('/vendors?tab=mine')
+            ->assertOk()
+            ->assertSee('data-table-search', false)
+            ->assertSee('table-empty-state-icon', false);
 
         $this->get('/account/devices')
             ->assertOk()
             ->assertSee('Perangkat yang login')
             ->assertDontSee('<script', false);
+    }
+
+    public function test_savings_page_explains_unset_target_and_calculates_progress_when_configured(): void
+    {
+        $user = User::create([
+            'name' => 'Dina',
+            'email' => 'savings-target@example.test',
+            'password' => 'password-123',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $wedding = Wedding::create([
+            'owner_id' => $user->id,
+            'groom_name' => 'Arif',
+            'bride_name' => 'Dina',
+            'wedding_date' => now()->addMonths(6)->toDateString(),
+            'total_budget' => 75_000_000,
+            'savings_target' => 0,
+        ]);
+        $user->weddings()->attach($wedding->id, ['role' => 'owner']);
+        SavingsEntry::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'owner_side' => 'groom',
+            'month' => now()->toDateString(),
+            'amount' => 5_000_000,
+        ]);
+        $this->actingAs($user)->withSession([
+            'auth_absolute_expires_at' => now()->addDay()->timestamp,
+        ]);
+
+        $this->get('/savings')
+            ->assertOk()
+            ->assertSee('Target tabungan belum diatur')
+            ->assertSee('Belum bisa dihitung')
+            ->assertSee('Atur target lewat Edit detail di Dashboard')
+            ->assertDontSee('Target tabungan tercapai.');
+
+        $wedding->update(['savings_target' => 10_000_000]);
+
+        $this->get('/savings')
+            ->assertOk()
+            ->assertSee('--progress:180deg', false)
+            ->assertSee('Masih perlu Rp5.000.000.');
     }
 
     public function test_weekly_timeline_completion_toggle_preserves_the_selected_week(): void
@@ -313,6 +461,7 @@ class PlannerPagesTest extends TestCase
 
     public function test_wedding_details_can_be_updated_from_the_dashboard_form(): void
     {
+        $city = City::query()->create(['name' => 'Boalemo']);
         $user = User::create([
             'name' => 'Dina',
             'email' => 'dina-wedding-update@example.test',
@@ -324,6 +473,7 @@ class PlannerPagesTest extends TestCase
             'groom_name' => 'Arif',
             'bride_name' => 'Dina',
             'wedding_date' => '2027-01-01',
+            'venue_city_id' => $city->id,
             'total_budget' => 75_000_000,
             'savings_target' => 50_000_000,
         ]);
@@ -334,6 +484,10 @@ class PlannerPagesTest extends TestCase
 
         $this->get('/dashboard')
             ->assertOk()
+            ->assertSee('wedding-edit-dialog', false)
+            ->assertSee('data-city-combobox-input', false)
+            ->assertSee('data-city-combobox-option', false)
+            ->assertSee('Boalemo')
             ->assertSee('data-cancel-details', false)
             ->assertSee('data-currency-input', false)
             ->assertSee('value="75.000.000"', false)
@@ -344,6 +498,7 @@ class PlannerPagesTest extends TestCase
             'bride_name' => 'Nina',
             'groom_name' => 'Alex',
             'wedding_date' => '2027-06-05',
+            'venue_city_id' => $city->id,
             'total_budget' => '10000000',
             'savings_target' => '8000000',
         ])->assertRedirect(route('dashboard'))
@@ -354,6 +509,7 @@ class PlannerPagesTest extends TestCase
             'bride_name' => 'Nina',
             'groom_name' => 'Alex',
             'wedding_date' => '2027-06-05',
+            'venue_city_id' => $city->id,
             'total_budget' => 10_000_000,
             'savings_target' => 8_000_000,
         ]);
@@ -441,7 +597,7 @@ class PlannerPagesTest extends TestCase
 
         $this->actingAs($user)->withSession([
             'auth_absolute_expires_at' => now()->addDay()->timestamp,
-        ])->post('/logout')->assertRedirect(route('login'));
+        ])->post('/logout')->assertRedirect(route('home'));
 
         $this->assertGuest();
     }
@@ -486,6 +642,13 @@ class PlannerPagesTest extends TestCase
             BudgetScenarioSeeder::class,
             GiftItemTemplateSeeder::class,
         ]);
+        $template = GiftItemTemplate::query()->where('name', 'Mukena')->firstOrFail();
+        $template->update([
+            'purchase_urls' => [
+                'https://s.shopee.co.id/20rSqHEgLI',
+                'https://shop.example.test/mukena',
+            ],
+        ]);
         $user = User::create([
             'name' => 'Dina',
             'email' => 'dina-scenario@example.test',
@@ -528,17 +691,31 @@ class PlannerPagesTest extends TestCase
             'category' => 'Perangkat Alat Solat',
             'status' => 'todo',
         ]);
+        $mukena = GiftItem::query()->where('wedding_id', $wedding->id)->where('name', 'Mukena')->firstOrFail();
+        $this->assertSame($template->purchaseLinks(), $mukena->purchaseLinks());
         $this->get('/gifts')
             ->assertOk()
             ->assertSee('data-cancel-details', false)
             ->assertSee('<th>Rekomendasi Pembelian</th>', false)
+            ->assertSee('data-table-search', false)
+            ->assertSee('table-empty-state-icon', false)
+            ->assertSee('id="add-gift-item-dialog"', false)
+            ->assertSee('class="app-dialog resource-edit-dialog"', false)
+            ->assertSee('data-add-purchase-link', false)
+            ->assertSee('name="purchase_urls[]"', false)
             ->assertSee('href="https://s.shopee.co.id/20rSqHEgLI"', false)
-            ->assertSee('>Link pembelian ↗</a>', false)
+            ->assertSee('href="https://shop.example.test/mukena"', false)
+            ->assertSee('data-open-dialog="gift-purchase-links-'.$mukena->id.'"', false)
+            ->assertSee('Link pembelian (2) ↗')
             ->assertSee('class="inline-delete"', false)
             ->assertSee('Hapus data ini?')
             ->assertSee('data-confirm-delete', false)
             ->assertDontSee('window.confirm', false);
-        $this->get('/budget')->assertOk()->assertSee('data-cancel-details', false);
+        $this->get('/budget')
+            ->assertOk()
+            ->assertSee('data-cancel-details', false)
+            ->assertSee('data-table-search', false)
+            ->assertSee('table-empty-state-icon', false);
         $this->get('/guests')->assertOk()->assertSee('data-cancel-details', false);
         $this->assertNotNull($wedding->fresh()->gift_template_applied_at);
 
@@ -552,5 +729,31 @@ class PlannerPagesTest extends TestCase
             'name' => 'Mukena',
             'note' => 'Sudah dipilih',
         ]);
+
+        $links = [
+            'https://store.example.test/perawatan',
+            'https://shop.example.test/perawatan',
+        ];
+        $this->post(route('planner.resources.store', ['resource' => 'gift-items']), [
+            'name' => 'Paket perawatan',
+            'category' => 'Perawatan',
+            'price' => 99000,
+            'status' => 'todo',
+            'purchase_urls' => $links,
+        ])->assertRedirect(route('planner.gifts'));
+
+        $customGift = GiftItem::query()->where('wedding_id', $wedding->id)->where('name', 'Paket perawatan')->firstOrFail();
+        $this->assertSame($links, $customGift->purchaseLinks());
+        $this->assertSame($links[0], $customGift->purchase_url);
+
+        $updatedLinks = ['https://market.example.test/perawatan'];
+        $this->patch(route('planner.resources.update', ['resource' => 'gift-items', 'id' => $customGift->id]), [
+            'name' => $customGift->name,
+            'category' => $customGift->category,
+            'price' => $customGift->price,
+            'status' => 'in_progress',
+            'purchase_urls' => $updatedLinks,
+        ])->assertRedirect(route('planner.gifts'));
+        $this->assertSame($updatedLinks, $customGift->fresh()->purchaseLinks());
     }
 }

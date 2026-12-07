@@ -2,12 +2,16 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPurchaseLinks;
+
 class GiftItem extends WeddingOwnedModel
 {
-    protected $fillable = ['name', 'purchase_url', 'price', 'category', 'status', 'note'];
+    use HasPurchaseLinks;
+
+    protected $fillable = ['name', 'purchase_url', 'purchase_urls', 'price', 'category', 'status', 'note'];
 
     protected function casts(): array
     {
-        return ['price' => 'integer'];
+        return ['price' => 'integer', 'purchase_urls' => 'array'];
     }
 }

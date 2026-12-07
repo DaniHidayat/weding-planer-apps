@@ -48,7 +48,7 @@ class PlannerController extends Controller
                 'status' => ['sometimes', 'in:all,todo,in_progress,done'],
                 'week' => ['sometimes', 'integer', 'between:1,520'],
                 'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
-                'q' => ['sometimes', 'string', 'max:100'],
+                'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             ]);
         }
         if ($page === 'vendors') {
@@ -86,15 +86,18 @@ class PlannerController extends Controller
         $recommendationCity = $recommendationCityId
             ? $cities->firstWhere('id', (string) $recommendationCityId)
             : null;
-        $scenarios = DB::table('budget_scenarios')->orderBy('amount')->get()->map(
+        $scenarios = DB::table('budget_scenarios')->orderBy('amount')->get();
+        $scenarioItems = DB::table('budget_scenario_items')
+            ->whereIn('scenario_id', $scenarios->pluck('id'))
+            ->orderBy('sort_order')
+            ->get()
+            ->groupBy('scenario_id');
+        $scenarios = $scenarios->map(
             fn (object $scenario): array => [
                 'id' => $scenario->id,
                 'name' => $scenario->name,
                 'amount' => (int) $scenario->amount,
-                'items' => DB::table('budget_scenario_items')
-                    ->where('scenario_id', $scenario->id)
-                    ->orderBy('sort_order')
-                    ->get(),
+                'items' => $scenarioItems->get($scenario->id, collect()),
             ],
         );
 
@@ -121,11 +124,14 @@ class PlannerController extends Controller
                     ->with(['category', 'city'])
                     ->where('city_id', $recommendationCity->id)
                     ->where('is_active', true)
+                    ->where('status', 'published')
                     ->when($request->query('category'), fn ($query, $categoryId) => $query->where('vendor_category_id', $categoryId))
+                    ->orderByDesc('is_featured')
+                    ->orderByDesc('is_verified')
                     ->orderBy('name')
                     ->get()
                 : collect(),
-            'vendorCategories' => VendorCategory::query()->orderBy('name')->get(),
+            'vendorCategories' => VendorCategory::query()->orderBy('sort_order')->orderBy('name')->get(),
             'cities' => $cities,
             'timelineTasks' => TimelineTask::query()->orderBy('end_date')->get(),
             'budgetItems' => $budgetItems,
@@ -218,7 +224,7 @@ class PlannerController extends Controller
                 ['name' => 'category', 'label' => 'Kategori'],
                 ['name' => 'price', 'label' => 'Harga (Rupiah)', 'type' => 'number', 'min' => 0, 'required' => false, 'currency' => true],
                 ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => $status],
-                ['name' => 'purchase_url', 'label' => 'Tautan pembelian', 'type' => 'url', 'required' => false],
+                ['name' => 'purchase_urls', 'label' => 'Tautan pembelian', 'type' => 'purchase-links', 'required' => false],
                 ['name' => 'note', 'label' => 'Catatan', 'type' => 'textarea', 'required' => false],
             ],
             'admin-documents' => [

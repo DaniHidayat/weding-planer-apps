@@ -82,6 +82,6 @@ class User extends Authenticatable implements MustVerifyEmailContract
 
     public function currentWedding(): ?Wedding
     {
-        return $this->weddings()->first();
+        return $this->weddings()->with('venueCity')->first();
     }
 }

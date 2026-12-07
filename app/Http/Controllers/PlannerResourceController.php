@@ -49,7 +49,14 @@ class PlannerResourceController extends Controller
     public function store(WeddingResourceRequest $request, string $resource): RedirectResponse
     {
         $class = $this->modelClass($resource);
-        $class::create($request->validated());
+        $validated = $request->validated();
+        if ($resource === 'playlist-songs' && ! array_key_exists('sort_order', $validated)) {
+            $maxOrder = PlaylistSong::query()
+                ->where('moment', $validated['moment'])
+                ->max('sort_order');
+            $validated['sort_order'] = $maxOrder === null ? 0 : (int) $maxOrder + 1;
+        }
+        $class::create($validated);
 
         return $this->backTo($resource, 'Data berhasil ditambahkan.');
     }
@@ -100,6 +107,7 @@ class PlannerResourceController extends Controller
         $catalogVendor = VendorCatalog::query()
             ->with('category')
             ->where('is_active', true)
+            ->where('status', 'published')
             ->findOrFail($vendorCatalogId);
         $alreadyAdded = Vendor::query()
             ->whereRaw('LOWER(name) = ?', [mb_strtolower($catalogVendor->name)])
@@ -120,7 +128,7 @@ class PlannerResourceController extends Controller
             'pic' => $catalogVendor->pic,
             'website_url' => $catalogVendor->website_url,
             'status' => 'candidate',
-            'note' => $catalogVendor->note,
+            'note' => $catalogVendor->note ?: $catalogVendor->description,
         ]);
 
         return redirect()->route('planner.vendors', [

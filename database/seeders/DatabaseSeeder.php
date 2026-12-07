@@ -14,6 +14,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             BudgetScenarioSeeder::class,
             GiftItemTemplateSeeder::class,
+            CityCoordinateSeeder::class,
+            VendorCategorySeeder::class,
         ]);
     }
 }

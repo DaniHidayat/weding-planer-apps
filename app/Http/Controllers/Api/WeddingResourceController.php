@@ -171,18 +171,26 @@ class WeddingResourceController extends Controller
     {
         $resource = $request->route('resource');
         abort_unless(in_array($resource, ['rundown-items', 'playlist-songs'], true), 404);
-        $validated = $request->validate([
+        $rules = [
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'uuid', 'distinct'],
             'items.*.sort_order' => ['required', 'integer', 'min:0'],
-        ]);
+        ];
+        if ($resource === 'playlist-songs') {
+            $rules['items.*.moment'] = ['required', 'string', 'in:akad,masuk,makan,penutup'];
+        }
+        $validated = $request->validate($rules);
 
         $modelClass = $this->modelClass($resource);
-        DB::transaction(function () use ($validated, $modelClass): void {
+        DB::transaction(function () use ($validated, $modelClass, $resource): void {
             foreach ($validated['items'] as $entry) {
-                $modelClass::query()->findOrFail($entry['id'])->update([
+                $attributes = [
                     'sort_order' => $entry['sort_order'],
-                ]);
+                ];
+                if ($resource === 'playlist-songs') {
+                    $attributes['moment'] = $entry['moment'];
+                }
+                $modelClass::query()->findOrFail($entry['id'])->update($attributes);
             }
         });
 

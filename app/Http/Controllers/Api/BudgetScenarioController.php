@@ -17,18 +17,19 @@ class BudgetScenarioController extends Controller
 {
     public function index(): JsonResponse
     {
-        $scenarios = DB::table('budget_scenarios')
-            ->orderBy('amount')
+        $scenarios = DB::table('budget_scenarios')->orderBy('amount')->get();
+        $scenarioItems = DB::table('budget_scenario_items')
+            ->whereIn('scenario_id', $scenarios->pluck('id'))
+            ->orderBy('sort_order')
             ->get()
-            ->map(function (object $scenario): array {
+            ->groupBy('scenario_id');
+        $scenarios = $scenarios
+            ->map(function (object $scenario) use ($scenarioItems): array {
                 return [
                     'id' => $scenario->id,
                     'amount' => (int) $scenario->amount,
                     'name' => $scenario->name,
-                    'items' => DB::table('budget_scenario_items')
-                        ->where('scenario_id', $scenario->id)
-                        ->orderBy('sort_order')
-                        ->get()
+                    'items' => $scenarioItems->get($scenario->id, collect())
                         ->map(fn (object $item): array => [
                             'id' => $item->id,
                             'label' => $item->label,
@@ -102,7 +103,8 @@ class BudgetScenarioController extends Controller
                     'id' => (string) Str::uuid(),
                     'wedding_id' => $wedding->id,
                     'name' => $template->name,
-                    'purchase_url' => $template->purchase_url,
+                    'purchase_url' => $template->purchaseLinks()[0] ?? null,
+                    'purchase_urls' => json_encode($template->purchaseLinks(), JSON_THROW_ON_ERROR),
                     'price' => (int) $template->price,
                     'category' => $template->category,
                     'status' => 'todo',

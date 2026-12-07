@@ -7,23 +7,67 @@
         $budgetProgress = $metrics['budget_due'] ? (int) round($metrics['budget_paid'] / $metrics['budget_due'] * 100) : 0;
         $savingsProgress = $wedding->savings_target ? min(100, (int) round($metrics['savings'] / $wedding->savings_target * 100)) : 0;
         $documentProgress = $metrics['documents_total'] ? (int) round($metrics['documents_done'] / $metrics['documents_total'] * 100) : 0;
+        $selectedCityId = old('venue_city_id', $wedding->venue_city_id);
+        $selectedCity = $cities->firstWhere('id', (string) $selectedCityId);
+        $selectedCityName = $selectedCity?->name ?? '';
     @endphp
     <x-page-heading title="Ruang persiapanmu" subtitle="Sedikit demi sedikit, menuju hari yang paling berarti.">
         <x-slot:action>
             @can('update', $wedding)
-                <details class="inline-form">
-                    <summary class="button button-quiet">✎ Edit detail</summary>
-                    <div class="form-popover">
-                        <form method="POST" action="{{ route('planner.wedding.update') }}">
+                <button class="button button-quiet" type="button" data-open-dialog="wedding-edit-dialog">✎ Edit detail</button>
+                <dialog id="wedding-edit-dialog" class="app-dialog resource-edit-dialog wedding-edit-dialog" aria-labelledby="wedding-edit-title">
+                    <form method="dialog" class="dialog-close-form" data-native-navigation>
+                        <button class="icon-button dialog-close" type="submit" aria-label="Tutup form edit detail">×</button>
+                    </form>
+                    <div class="dialog-body">
+                        <p class="dialog-eyebrow">DETAIL RENCANA PERNIKAHAN</p>
+                        <h2 id="wedding-edit-title" class="dialog-title">Edit detail pernikahan</h2>
+                        <p class="dialog-desc">Pastikan informasi pasangan, kota venue, dan target persiapan sudah sesuai.</p>
+                        <form method="POST" action="{{ route('planner.wedding.update') }}" data-city-combobox-form>
                             @csrf
                             @method('PATCH')
                             <div class="form-grid">
                                 <div class="form-field"><label for="bride_name">Nama calon pengantin wanita</label><input id="bride_name" name="bride_name" value="{{ old('bride_name', $wedding->bride_name) }}" required></div>
                                 <div class="form-field"><label for="groom_name">Nama calon pengantin pria</label><input id="groom_name" name="groom_name" value="{{ old('groom_name', $wedding->groom_name) }}" required></div>
                                 <div class="form-field"><label for="wedding_date">Tanggal pernikahan</label><input id="wedding_date" name="wedding_date" type="date" value="{{ old('wedding_date', $wedding->wedding_date?->format('Y-m-d')) }}"></div>
-                                <div class="form-field"><label for="venue_city_id">Kota venue</label><select id="venue_city_id" name="venue_city_id" required><option value="">Pilih kota</option>@foreach ($cities as $city)<option value="{{ $city->id }}" @selected((string) old('venue_city_id', $wedding->venue_city_id) === (string) $city->id)>{{ $city->name }}</option>@endforeach</select></div>
-                                <div class="form-field"><label for="total_budget">Target anggaran</label><input id="total_budget" name="total_budget" type="text" inputmode="numeric" autocomplete="off" data-currency-input data-currency-min="0" value="{{ number_format((int) old('total_budget', $wedding->total_budget), 0, ',', '.') }}" required></div>
-                                <div class="form-field"><label for="savings_target">Target tabungan</label><input id="savings_target" name="savings_target" type="text" inputmode="numeric" autocomplete="off" data-currency-input data-currency-min="0" value="{{ number_format((int) old('savings_target', $wedding->savings_target), 0, ',', '.') }}" required></div>
+                                <div class="form-field city-search-field">
+                                    <label for="venue-city-search">Kota venue</label>
+                                    <div class="city-combobox" data-city-combobox>
+                                        <input
+                                            id="venue-city-search"
+                                            type="search"
+                                            value="{{ $selectedCityName }}"
+                                            placeholder="Cari nama kota..."
+                                            autocomplete="off"
+                                            role="combobox"
+                                            aria-autocomplete="list"
+                                            aria-haspopup="listbox"
+                                            aria-expanded="false"
+                                            aria-controls="venue-city-options"
+                                            data-city-combobox-input
+                                            required
+                                        >
+                                        <input type="hidden" name="venue_city_id" value="{{ $selectedCityId }}" data-city-combobox-value>
+                                        <div id="venue-city-options" class="city-combobox-options" role="listbox" aria-label="Hasil pencarian kota" data-city-combobox-options hidden>
+                                            <p class="city-combobox-message" data-city-combobox-prompt hidden>Ketik minimal 2 karakter untuk mencari kota.</p>
+                                            @foreach ($cities as $city)
+                                                <button
+                                                    class="city-combobox-option"
+                                                    type="button"
+                                                    role="option"
+                                                    aria-selected="{{ (string) $selectedCityId === (string) $city->id ? 'true' : 'false' }}"
+                                                    data-city-combobox-option
+                                                    data-value="{{ $city->id }}"
+                                                    data-label="{{ $city->name }}"
+                                                >{{ $city->name }}</button>
+                                            @endforeach
+                                            <p class="city-combobox-message" data-city-combobox-empty hidden>Tidak ada kota yang cocok.</p>
+                                        </div>
+                                    </div>
+                                    @error('venue_city_id')<small class="form-field-error">{{ $message }}</small>@enderror
+                                </div>
+                                <div class="form-field"><label for="total_budget">Target anggaran</label><span class="currency-input-wrap"><span class="currency-input-prefix" aria-hidden="true">Rp</span><input id="total_budget" name="total_budget" type="text" inputmode="numeric" autocomplete="off" data-currency-input data-currency-min="0" value="{{ number_format((int) old('total_budget', $wedding->total_budget), 0, ',', '.') }}" required></span></div>
+                                <div class="form-field"><label for="savings_target">Target tabungan</label><span class="currency-input-wrap"><span class="currency-input-prefix" aria-hidden="true">Rp</span><input id="savings_target" name="savings_target" type="text" inputmode="numeric" autocomplete="off" data-currency-input data-currency-min="0" value="{{ number_format((int) old('savings_target', $wedding->savings_target), 0, ',', '.') }}" required></span></div>
                             </div>
                             <div class="dialog-actions">
                                 <button class="button button-quiet" type="button" data-cancel-details>Batal</button>
@@ -31,7 +75,12 @@
                             </div>
                         </form>
                     </div>
-                </details>
+                </dialog>
+                @if ($errors->hasAny(['bride_name', 'groom_name', 'wedding_date', 'venue_city_id', 'total_budget', 'savings_target']))
+                    <script>
+                        document.getElementById('wedding-edit-dialog')?.showModal();
+                    </script>
+                @endif
             @endcan
         </x-slot:action>
     </x-page-heading>
@@ -67,8 +116,8 @@
     </section>
 
     <div class="stats-grid">
-        <x-stat-card label="Anggaran terpakai" :value="number_format($metrics['budget_paid'], 0, ',', '.')" :hint="number_format(max(0, $metrics['budget_due'] - $metrics['budget_paid']), 0, ',', '.').' tersisa'" :percent="$budgetProgress" icon="▤" />
-        <x-stat-card label="Tabungan terkumpul" :value="number_format($metrics['savings'], 0, ',', '.')" :hint="'Target '.number_format($wedding->savings_target, 0, ',', '.')" :percent="$savingsProgress" tone="gold" icon="◉" />
+        <x-stat-card label="Anggaran terpakai" :value="'Rp'.number_format($metrics['budget_paid'], 0, ',', '.')" :hint="'Rp'.number_format(max(0, $metrics['budget_due'] - $metrics['budget_paid']), 0, ',', '.').' tersisa'" :percent="$budgetProgress" icon="▤" />
+        <x-stat-card label="Tabungan terkumpul" :value="'Rp'.number_format($metrics['savings'], 0, ',', '.')" :hint="'Target Rp'.number_format($wedding->savings_target, 0, ',', '.')" :percent="$savingsProgress" tone="gold" icon="◉" />
         <x-stat-card label="Persiapan selesai" :value="$metrics['tasks_done'].' / '.$metrics['tasks_total']" :hint="($metrics['tasks_total'] - $metrics['tasks_done']).' tugas tersisa'" :percent="$taskProgress" tone="blue" icon="◷" />
         <x-stat-card label="Dokumen siap" :value="$metrics['documents_done'].' / '.$metrics['documents_total']" :hint="($metrics['documents_total'] - $metrics['documents_done']).' dokumen tersisa'" :percent="$documentProgress" tone="rose" icon="▧" />
     </div>
@@ -106,6 +155,7 @@
     </div>
 
     <div class="welcome-note"><div><strong>Tarik napas, kamu sudah melangkah jauh.</strong><p>{{ $metrics['gifts_done'] }} dari {{ $metrics['gifts_total'] }} seserahan siap · {{ $metrics['guests_total'] }} tamu sudah masuk daftar.</p></div><span>✳</span></div>
+    @include('components.adsense-unit', ['placement' => 'dashboard'])
     <dialog id="dashboard-donation-prompt" class="app-dialog donation-dialog" aria-labelledby="donation-title" aria-describedby="donation-copy">
         <div class="donation-card">
             <form method="dialog" class="donation-close-form" data-native-navigation>

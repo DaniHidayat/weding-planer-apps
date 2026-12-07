@@ -50,10 +50,45 @@
     @endphp
 
     <div class="summary-strip">
-        <div class="card summary-item"><small>Tugas selesai</small><strong>{{ $items->where('status', 'done')->count() }} / {{ $items->count() }}</strong></div>
-        <div class="card summary-item"><small>Progres keseluruhan</small><strong>{{ $progress }}%</strong></div>
-        <div class="card summary-item"><small>Tugas berikutnya</small><strong>{{ $items->where('status', '!=', 'done')->count() }}</strong></div>
-        <div class="card summary-item"><small>Tugas ditampilkan</small><strong>{{ $filteredTasks->count() }}</strong></div>
+        <div class="card summary-item summary-item-with-icon">
+            <span class="summary-item-icon completed" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="m8 12 2.5 2.5L16 9"></path>
+                </svg>
+            </span>
+            <div class="summary-item-copy"><small>Tugas selesai</small><strong>{{ $items->where('status', 'done')->count() }} / {{ $items->count() }}</strong></div>
+        </div>
+        <div class="card summary-item summary-item-with-icon">
+            <span class="summary-item-icon progress" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19V5M4 19h17"></path>
+                    <path d="m7 15 4-4 3 2 6-7"></path>
+                    <path d="M16 6h4v4"></path>
+                </svg>
+            </span>
+            <div class="summary-item-copy"><small>Progres keseluruhan</small><strong>{{ $progress }}%</strong></div>
+        </div>
+        <div class="card summary-item summary-item-with-icon">
+            <span class="summary-item-icon next" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 7v5l3 2"></path>
+                </svg>
+            </span>
+            <div class="summary-item-copy"><small>Tugas berikutnya</small><strong>{{ $items->where('status', '!=', 'done')->count() }}</strong></div>
+        </div>
+        <div class="card summary-item summary-item-with-icon">
+            <span class="summary-item-icon displayed" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 5h16M4 12h16M4 19h16"></path>
+                    <circle cx="7" cy="5" r="1"></circle>
+                    <circle cx="7" cy="12" r="1"></circle>
+                    <circle cx="7" cy="19" r="1"></circle>
+                </svg>
+            </span>
+            <div class="summary-item-copy"><small>Tugas ditampilkan</small><strong>{{ $filteredTasks->count() }}</strong></div>
+        </div>
     </div>
     <div class="toolbar timeline-toolbar">
         <form class="toolbar-left timeline-filter-form" method="GET">
@@ -205,13 +240,12 @@
                                 @endforeach
                             </tr>
                         @empty
-                            <tr><td class="weekly-empty-cell" colspan="{{ 6 + $dayCount }}"><div class="empty-state">
-                                @if ($timelineSearch !== '')
-                                    <strong>Tidak ada tugas yang cocok</strong><p>Coba kata kunci lain atau hapus pencarian.</p>
-                                @else
-                                    <strong>Belum ada tugas pada filter ini</strong><p>Tambahkan tugas untuk mulai menyusun timeline.</p>
-                                @endif
-                            </div></td></tr>
+                            <x-table-empty-state
+                                :colspan="6 + $dayCount"
+                                cell-class="weekly-empty-cell"
+                                :title="$timelineSearch !== '' ? 'Data tidak ada' : 'Belum ada tugas pada filter ini'"
+                                :description="$timelineSearch !== '' ? 'Tidak ada tugas yang cocok. Coba kata kunci lain atau hapus pencarian.' : 'Tambahkan tugas untuk mulai menyusun timeline.'"
+                            />
                         @endforelse
                     </tbody>
                 </table>
@@ -230,18 +264,16 @@
                                 <td data-label="Penanggung jawab">{{ ['groom' => 'Calon pengantin pria', 'bride' => 'Calon pengantin wanita', 'family' => 'Keluarga', 'other' => 'Lainnya'][$task->assignee] ?? '—' }}</td>
                                 <td data-label="Status"><x-status-badge :status="$task->status" /></td>
                                 <td data-label="Aksi">
-                                    <details class="inline-form"><summary class="button button-quiet button-small">Ubah</summary><div class="form-popover">@include('planner.partials.resource-form', ['resource' => 'timeline-tasks', 'fields' => $forms['timeline-tasks'], 'item' => $task])</div></details>
+                                    @include('planner.partials.resource-edit-dialog', ['resource' => 'timeline-tasks', 'fields' => $forms['timeline-tasks'], 'item' => $task])
                                     <form class="inline-delete" method="POST" action="{{ route('planner.resources.destroy', ['resource' => 'timeline-tasks', 'id' => $task->id]) }}">@csrf @method('DELETE')<button class="button button-danger button-small" type="submit">Hapus</button></form>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5"><div class="empty-state">
-                                @if ($timelineSearch !== '')
-                                    <strong>Tidak ada tugas yang cocok</strong><p>Coba kata kunci lain atau hapus pencarian.</p>
-                                @else
-                                    <strong>Belum ada tugas pada filter ini</strong><p>Tambahkan tugas untuk mulai menyusun timeline.</p>
-                                @endif
-                            </div></td></tr>
+                            <x-table-empty-state
+                                :colspan="5"
+                                :title="$timelineSearch !== '' ? 'Data tidak ada' : 'Belum ada tugas pada filter ini'"
+                                :description="$timelineSearch !== '' ? 'Tidak ada tugas yang cocok. Coba kata kunci lain atau hapus pencarian.' : 'Tambahkan tugas untuk mulai menyusun timeline.'"
+                            />
                         @endforelse
                     </tbody>
                 </table>

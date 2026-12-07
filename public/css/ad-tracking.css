@@ -1,0 +1,120 @@
+#ad-tracking-root {
+    --ad-consent-bottom: 16px;
+}
+
+.adsense-placement {
+    width: min(100% - 32px, 1100px);
+    min-height: 250px;
+    margin: 24px auto;
+    text-align: center;
+}
+
+.adsense-placement[hidden] {
+    display: none;
+}
+
+.ad-consent-banner,
+.ad-consent-settings {
+    position: fixed;
+    z-index: 10000;
+    right: 16px;
+    bottom: var(--ad-consent-bottom);
+    box-shadow: 0 12px 36px rgba(32, 45, 37, .2);
+}
+
+.ad-consent-banner[hidden],
+.ad-consent-settings[hidden],
+.ad-consent-warning[hidden] {
+    display: none;
+}
+
+.ad-consent-banner {
+    display: grid;
+    width: min(520px, calc(100vw - 32px));
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #e4e9e2;
+    border-radius: 14px;
+    background: #fff;
+    color: #25352e;
+    font-family: Arial, sans-serif;
+}
+
+.ad-consent-copy h2 {
+    margin: 0 0 6px;
+    color: #25352e;
+    font-size: 15px;
+}
+
+.ad-consent-copy p {
+    margin: 0;
+    color: #66746a;
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.ad-consent-copy .ad-consent-warning {
+    margin-top: 8px;
+    color: #a75f59;
+    font-weight: 600;
+}
+
+.ad-consent-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.ad-consent-button,
+.ad-consent-settings {
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid #dfe5dc;
+    border-radius: 9px;
+    background: #fff;
+    color: #4b6654;
+    font: 600 12px Arial, sans-serif;
+    cursor: pointer;
+}
+
+.ad-consent-button:focus-visible,
+.ad-consent-settings:focus-visible {
+    outline: 3px solid rgba(113, 139, 120, .35);
+    outline-offset: 2px;
+}
+
+.ad-consent-button:disabled {
+    cursor: not-allowed;
+    opacity: .5;
+}
+
+.ad-consent-accept {
+    border-color: #4b6654;
+    background: #4b6654;
+    color: #fff;
+}
+
+.ad-consent-settings {
+    right: 16px;
+    bottom: var(--ad-consent-bottom);
+    box-shadow: 0 5px 18px rgba(32, 45, 37, .14);
+}
+
+@media (max-width: 760px) {
+    .mobile-nav ~ #ad-tracking-root {
+        --ad-consent-bottom: calc(86px + env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 520px) {
+    .ad-consent-banner {
+        right: 10px;
+        bottom: var(--ad-consent-bottom);
+        width: calc(100vw - 20px);
+        padding: 14px;
+    }
+
+    .ad-consent-settings {
+        right: 10px;
+    }
+}

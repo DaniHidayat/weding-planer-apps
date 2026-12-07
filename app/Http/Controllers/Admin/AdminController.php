@@ -8,9 +8,11 @@ use App\Models\GiftItemTemplate;
 use App\Models\User;
 use App\Models\VendorCatalog;
 use App\Models\VendorCategory;
+use App\Models\Wedding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -41,17 +43,135 @@ class AdminController extends Controller
                 'gift_templates' => GiftItemTemplate::query()->count(),
                 'budget_scenarios' => DB::table('budget_scenarios')->count(),
             ],
+            'analytics' => $this->dashboardAnalytics(),
         ]);
+    }
+
+    private function dashboardAnalytics(): array
+    {
+        $now = now();
+        $currentMonth = $now->copy()->startOfMonth();
+        $monthNames = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $formatMonth = static fn ($month): string => $monthNames[(int) $month->format('n')].' '.$month->format('Y');
+        $trendStart = $currentMonth->copy()->subMonths(5);
+        $trendMonths = collect(range(5, 0))
+            ->map(fn (int $offset) => $currentMonth->copy()->subMonths($offset));
+
+        $customerRegistrations = User::query()
+            ->where('role', 'customer')
+            ->where('created_at', '>=', $trendStart)
+            ->get(['created_at'])
+            ->countBy(fn (User $user): string => $user->created_at->format('Y-m'));
+        $newWeddingPlans = Wedding::query()
+            ->where('created_at', '>=', $trendStart)
+            ->get(['created_at'])
+            ->countBy(fn (Wedding $wedding): string => $wedding->created_at->format('Y-m'));
+
+        $growth = $trendMonths->map(function ($month) use ($customerRegistrations, $newWeddingPlans, $formatMonth): array {
+            $key = $month->format('Y-m');
+
+            return [
+                'label' => $formatMonth($month),
+                'customers' => $customerRegistrations->get($key, 0),
+                'weddings' => $newWeddingPlans->get($key, 0),
+            ];
+        });
+        $maxGrowth = max(1, (int) $growth->max(fn (array $month): int => max($month['customers'], $month['weddings'])));
+        $growth = $growth->map(function (array $month) use ($maxGrowth): array {
+            $month['customer_height'] = $month['customers'] > 0
+                ? (int) max(5, round($month['customers'] / $maxGrowth * 100))
+                : 0;
+            $month['wedding_height'] = $month['weddings'] > 0
+                ? (int) max(5, round($month['weddings'] / $maxGrowth * 100))
+                : 0;
+
+            return $month;
+        });
+
+        $today = $now->toDateString();
+        $upcomingEnd = $currentMonth->copy()->addMonths(6)->subDay();
+        $upcomingWeddingCounts = Wedding::query()
+            ->whereBetween('wedding_date', [$today, $upcomingEnd->toDateString()])
+            ->get(['wedding_date'])
+            ->countBy(fn (Wedding $wedding): string => $wedding->wedding_date->format('Y-m'));
+        $maxUpcomingWeddings = max(1, (int) $upcomingWeddingCounts->max());
+        $upcomingMonths = collect(range(0, 5))
+            ->map(fn (int $offset) => $currentMonth->copy()->addMonths($offset))
+            ->map(function ($month) use ($upcomingWeddingCounts, $maxUpcomingWeddings, $formatMonth): array {
+                $count = $upcomingWeddingCounts->get($month->format('Y-m'), 0);
+
+                return [
+                    'label' => $formatMonth($month),
+                    'count' => $count,
+                    'width' => $count > 0 ? (int) max(5, round($count / $maxUpcomingWeddings * 100)) : 0,
+                ];
+            });
+
+        $topCities = DB::table('weddings')
+            ->join('cities', 'weddings.venue_city_id', '=', 'cities.id')
+            ->select('cities.id', 'cities.name', DB::raw('COUNT(weddings.id) as wedding_count'))
+            ->groupBy('cities.id', 'cities.name')
+            ->orderByDesc('wedding_count')
+            ->orderBy('cities.name')
+            ->limit(5)
+            ->get();
+        $maxCityWeddings = max(1, (int) $topCities->max('wedding_count'));
+        $topCities = $topCities->map(function (object $city) use ($maxCityWeddings): object {
+            $city->width = (int) max(5, round($city->wedding_count / $maxCityWeddings * 100));
+
+            return $city;
+        });
+
+        return [
+            'stats' => [
+                'weddings' => Wedding::query()->count(),
+                'dated_weddings' => Wedding::query()->whereNotNull('wedding_date')->count(),
+                'upcoming_90_days' => Wedding::query()
+                    ->whereBetween('wedding_date', [$today, $now->copy()->addDays(90)->toDateString()])
+                    ->count(),
+                'cities_in_use' => Wedding::query()->whereNotNull('venue_city_id')->distinct()->count('venue_city_id'),
+            ],
+            'growth' => $growth,
+            'upcoming_months' => $upcomingMonths,
+            'top_cities' => $topCities,
+        ];
     }
 
     public function settings(): View
     {
-        $donationUrl = DB::table('app_settings')
-            ->where('key', 'donation_url')
-            ->value('value');
+        $settings = DB::table('app_settings')
+            ->whereIn('key', [
+                'donation_url',
+                'ad_tracking_enabled',
+                'meta_pixel_id',
+                'tiktok_pixel_id',
+                'google_ads_conversion_id',
+                'google_ads_conversion_label',
+                'adsense_enabled',
+                'adsense_publisher_id',
+                'adsense_landing_slot_id',
+                'adsense_dashboard_slot_id',
+            ])
+            ->pluck('value', 'key');
 
         return view('admin.settings', [
-            'donationUrl' => $donationUrl ?? config('donation.url'),
+            'donationUrl' => $settings->get('donation_url') ?? config('donation.url'),
+            'adTracking' => [
+                'enabled' => $settings->get('ad_tracking_enabled') === '1',
+                'meta_pixel_id' => $settings->get('meta_pixel_id', ''),
+                'tiktok_pixel_id' => $settings->get('tiktok_pixel_id', ''),
+                'google_ads_conversion_id' => $settings->get('google_ads_conversion_id', ''),
+                'google_ads_conversion_label' => $settings->get('google_ads_conversion_label', ''),
+            ],
+            'adSense' => [
+                'enabled' => $settings->get('adsense_enabled') === '1',
+                'publisher_id' => $settings->get('adsense_publisher_id', ''),
+                'landing_slot_id' => $settings->get('adsense_landing_slot_id', ''),
+                'dashboard_slot_id' => $settings->get('adsense_dashboard_slot_id', ''),
+            ],
         ]);
     }
 
@@ -77,6 +197,88 @@ class AdminController extends Controller
         return redirect()->route('admin.settings')->with('status', 'Tautan donasi berhasil diperbarui.');
     }
 
+    public function updateAdTrackingSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ad_tracking_enabled' => ['nullable', 'boolean'],
+            'meta_pixel_id' => ['nullable', 'string', 'regex:/^\d{5,20}$/'],
+            'tiktok_pixel_id' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{6,32}$/'],
+            'google_ads_conversion_id' => ['nullable', 'string', 'regex:/^AW-\d{6,20}$/', 'required_with:google_ads_conversion_label'],
+            'google_ads_conversion_label' => ['nullable', 'string', 'regex:/^[A-Za-z0-9_-]{1,128}$/', 'required_with:google_ads_conversion_id'],
+        ]);
+
+        $enabled = $request->boolean('ad_tracking_enabled');
+        $hasPixel = filled($validated['meta_pixel_id'] ?? null)
+            || filled($validated['tiktok_pixel_id'] ?? null)
+            || filled($validated['google_ads_conversion_id'] ?? null);
+
+        if ($enabled && ! $hasPixel) {
+            throw ValidationException::withMessages([
+                'ad_tracking_enabled' => 'Tambahkan minimal satu ID pixel sebelum mengaktifkan tracking.',
+            ]);
+        }
+
+        $now = now();
+        $settings = [
+            'ad_tracking_enabled' => $enabled ? '1' : '0',
+            'meta_pixel_id' => $validated['meta_pixel_id'] ?? '',
+            'tiktok_pixel_id' => $validated['tiktok_pixel_id'] ?? '',
+            'google_ads_conversion_id' => $validated['google_ads_conversion_id'] ?? '',
+            'google_ads_conversion_label' => $validated['google_ads_conversion_label'] ?? '',
+        ];
+        $rows = collect($settings)->map(fn (string $value, string $key): array => [
+            'id' => (string) Str::uuid(),
+            'key' => $key,
+            'value' => $value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        DB::table('app_settings')->upsert($rows, ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with('status', 'Pengaturan pixel iklan berhasil disimpan.');
+    }
+
+    public function updateAdSenseSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'adsense_enabled' => ['nullable', 'boolean'],
+            'adsense_publisher_id' => ['nullable', 'string', 'regex:/^ca-pub-\d{16}$/'],
+            'adsense_landing_slot_id' => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+            'adsense_dashboard_slot_id' => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+        ]);
+
+        $enabled = $request->boolean('adsense_enabled');
+        $publisherId = $validated['adsense_publisher_id'] ?? '';
+        $landingSlotId = $validated['adsense_landing_slot_id'] ?? '';
+        $dashboardSlotId = $validated['adsense_dashboard_slot_id'] ?? '';
+
+        if ($enabled && (! $publisherId || (! $landingSlotId && ! $dashboardSlotId))) {
+            throw ValidationException::withMessages([
+                'adsense_enabled' => 'Isi Publisher ID dan minimal satu ID slot iklan sebelum mengaktifkan AdSense.',
+            ]);
+        }
+
+        $now = now();
+        $settings = [
+            'adsense_enabled' => $enabled ? '1' : '0',
+            'adsense_publisher_id' => $publisherId,
+            'adsense_landing_slot_id' => $landingSlotId,
+            'adsense_dashboard_slot_id' => $dashboardSlotId,
+        ];
+        $rows = collect($settings)->map(fn (string $value, string $key): array => [
+            'id' => (string) Str::uuid(),
+            'key' => $key,
+            'value' => $value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        DB::table('app_settings')->upsert($rows, ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with('status', 'Pengaturan Google AdSense berhasil disimpan.');
+    }
+
     public function onboarding(Request $request): View|RedirectResponse
     {
         if ($request->user()->isAdmin()) {
@@ -92,18 +294,24 @@ class AdminController extends Controller
 
         $data = match ($section) {
             'cities' => City::query()->withCount(['weddings', 'vendorCatalog'])->orderBy('name')->get(),
-            'vendor-categories' => VendorCategory::query()->withCount('vendors')->orderBy('name')->get(),
+            'vendor-categories' => VendorCategory::query()->withCount('vendors')->orderBy('sort_order')->orderBy('name')->get(),
             'vendors' => VendorCatalog::query()->with(['city', 'category'])->orderBy('name')->get(),
             'gift-templates' => GiftItemTemplate::query()->orderBy('sort_order')->orderBy('name')->get(),
-            'budget-scenarios' => DB::table('budget_scenarios')->orderBy('amount')->get()->map(
-                fn (object $scenario): object => (object) [
-                    ...(array) $scenario,
-                    'items' => DB::table('budget_scenario_items')
-                        ->where('scenario_id', $scenario->id)
-                        ->orderBy('sort_order')
-                        ->get(),
-                ],
-            ),
+            'budget-scenarios' => (function (): Collection {
+                $scenarios = DB::table('budget_scenarios')->orderBy('amount')->get();
+                $scenarioItems = DB::table('budget_scenario_items')
+                    ->whereIn('scenario_id', $scenarios->pluck('id'))
+                    ->orderBy('sort_order')
+                    ->get()
+                    ->groupBy('scenario_id');
+
+                return $scenarios->map(
+                    fn (object $scenario): object => (object) [
+                        ...(array) $scenario,
+                        'items' => $scenarioItems->get($scenario->id, collect()),
+                    ],
+                );
+            })(),
         };
 
         return view('admin.master-data.index', [
@@ -111,7 +319,7 @@ class AdminController extends Controller
             'sections' => self::MASTER_SECTIONS,
             'data' => $data,
             'cities' => City::query()->orderBy('name')->get(),
-            'categories' => VendorCategory::query()->orderBy('name')->get(),
+            'categories' => VendorCategory::query()->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
 
@@ -126,6 +334,12 @@ class AdminController extends Controller
         }
 
         $validated = $this->validateMasterData($request, $section);
+        if ($section === 'vendor-categories') {
+            $this->createVendorCategory($validated['name']);
+
+            return $this->masterDataRedirect($section, 'Kategori vendor berhasil ditambahkan.');
+        }
+
         if ($section === 'vendors') {
             $image = $validated['image'] ?? null;
             unset($validated['image']);
@@ -155,6 +369,20 @@ class AdminController extends Controller
         }
 
         $validated = $this->validateMasterData($request, $section, $id);
+        if ($section === 'vendor-categories') {
+            $category = VendorCategory::query()->findOrFail($id);
+            if ($this->isSystemVendorCategory($category)) {
+                return $this->masterDataRedirect($section, null, 'Kategori standar tidak dapat diubah.');
+            }
+
+            $category->update([
+                'name' => $validated['name'],
+                'slug' => $this->uniqueVendorCategorySlug($validated['name'], $category->id),
+            ]);
+
+            return $this->masterDataRedirect($section, 'Kategori vendor berhasil diperbarui.');
+        }
+
         $model = match ($section) {
             'cities' => City::query()->findOrFail($id),
             'vendor-categories' => VendorCategory::query()->findOrFail($id),
@@ -197,6 +425,10 @@ class AdminController extends Controller
 
             if ($section === 'vendor-categories' && $model->vendors_count > 0) {
                 return $this->masterDataRedirect($section, null, 'Kategori masih dipakai oleh katalog vendor.');
+            }
+
+            if ($section === 'vendor-categories' && $this->isSystemVendorCategory($model)) {
+                return $this->masterDataRedirect($section, null, 'Kategori standar tidak dapat dihapus.');
             }
 
             $imagePath = $section === 'vendors' ? $model->image_path : null;
@@ -340,32 +572,252 @@ class AdminController extends Controller
     {
         $required = $request->isMethod('POST') ? 'required' : 'sometimes';
 
-        return match ($section) {
+        $validated = match ($section) {
             'cities' => $request->validate([
                 'name' => [$required, 'string', 'max:120', Rule::unique('cities', 'name')->ignore($id)],
+                'latitude' => ['sometimes', 'nullable', 'numeric', 'between:-90,90'],
+                'longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             ]),
             'vendor-categories' => $request->validate([
                 'name' => [$required, 'string', 'max:80', Rule::unique('vendor_categories', 'name')->ignore($id)],
             ]),
-            'vendors' => $request->validate([
-                'city_id' => [$required, 'uuid', 'exists:cities,id'],
-                'vendor_category_id' => [$required, 'uuid', 'exists:vendor_categories,id'],
-                'name' => [$required, 'string', 'max:255'],
-                'phone' => ['nullable', 'regex:/^\+?[0-9\s()-]{8,20}$/'],
-                'pic' => ['nullable', 'string', 'max:255'],
-                'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-                'website_url' => ['nullable', 'url:http,https', 'max:2048'],
-                'note' => ['nullable', 'string', 'max:10000'],
-                'is_active' => ['sometimes', 'boolean'],
-            ]),
+            'vendors' => $this->validateVendorCatalog($request, $required, $id),
             'gift-templates' => $request->validate([
                 'name' => [$required, 'string', 'max:255'],
-                'purchase_url' => ['nullable', 'url:http,https', 'max:2048'],
+                'purchase_url' => ['sometimes', 'nullable', 'url:http,https', 'max:2048'],
+                'purchase_urls' => ['sometimes', 'array', 'max:10'],
+                'purchase_urls.*' => ['nullable', 'url:http,https', 'max:2048'],
                 'price' => [$required, 'integer', 'min:0'],
                 'category' => [$required, 'string', 'max:80'],
                 'sort_order' => ['sometimes', 'integer', 'min:0'],
             ]),
         };
+
+        if ($section === 'gift-templates' && (array_key_exists('purchase_urls', $validated) || array_key_exists('purchase_url', $validated))) {
+            $links = $validated['purchase_urls'] ?? [$validated['purchase_url'] ?? null];
+            $links = array_values(array_unique(array_filter(
+                $links,
+                static fn ($url): bool => is_string($url) && trim($url) !== '',
+            )));
+            $validated['purchase_urls'] = $links === [] ? null : $links;
+            $validated['purchase_url'] = $links[0] ?? null;
+        }
+
+        return $validated;
+    }
+
+    private function validateVendorCatalog(Request $request, string $required, ?string $id = null): array
+    {
+        $validated = $request->validate([
+            'city_id' => [$required, 'uuid', 'exists:cities,id'],
+            'vendor_category_id' => [$required, 'uuid', 'exists:vendor_categories,id'],
+            'name' => [$required, 'string', 'max:255'],
+            'tagline' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'price_min' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'price_max' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'price_unit' => ['sometimes', 'nullable', Rule::in(['paket', 'pax', 'jam', 'hari', 'item'])],
+            'phone' => ['sometimes', 'nullable', 'regex:/^\+?[0-9\s()-]{8,20}$/'],
+            'whatsapp' => ['sometimes', 'nullable', 'regex:/^\+?62[0-9]{8,13}$/'],
+            'email' => ['sometimes', 'nullable', 'email:rfc', 'max:255'],
+            'pic' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'instagram' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'image' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'website_url' => ['sometimes', 'nullable', 'url:http,https', 'max:2048'],
+            'video_url' => ['sometimes', 'nullable', 'url:http,https', 'max:2048'],
+            'note' => ['sometimes', 'nullable', 'string', 'max:10000'],
+            'status' => ['sometimes', Rule::in(['draft', 'published', 'archived'])],
+            'is_verified' => ['sometimes', 'boolean'],
+            'is_featured' => ['sometimes', 'boolean'],
+            'is_active' => ['sometimes', 'boolean'],
+            'attributes' => ['sometimes', 'array'],
+            'attributes_list' => ['sometimes', 'array'],
+        ]);
+
+        $categoryId = $validated['vendor_category_id']
+            ?? VendorCatalog::query()->findOrFail($id)->vendor_category_id;
+        $category = VendorCategory::query()->findOrFail($categoryId);
+        $validatesCategoryFields = $required === 'required'
+            || $request->exists('vendor_category_id')
+            || $request->exists('attributes')
+            || $request->exists('attributes_list');
+
+        if (! $validatesCategoryFields) {
+            if (array_key_exists('status', $validated)) {
+                $validated['is_active'] = $validated['status'] === 'published';
+            } elseif (array_key_exists('is_active', $validated)) {
+                $validated['status'] = $validated['is_active'] ? 'published' : 'draft';
+            }
+
+            return $validated;
+        }
+
+        $attributes = $request->input('attributes', []);
+        $listInputs = $request->input('attributes_list', []);
+        $attributeRules = [];
+
+        foreach ($category->field_schema ?? [] as $field) {
+            $key = $field['key'];
+            $isVisible = $this->vendorFieldIsVisible($field, $attributes);
+            $isRequired = ($field['required'] ?? false) && $isVisible;
+            $base = [$isRequired ? 'required' : 'nullable'];
+
+            switch ($field['type']) {
+                case 'text':
+                case 'textarea':
+                    $attributeRules["attributes.{$key}"] = [...$base, 'string', 'max:5000'];
+                    break;
+                case 'number':
+                case 'currency':
+                    $attributeRules["attributes.{$key}"] = [...$base, 'numeric', 'min:0'];
+                    break;
+                case 'select':
+                    $attributeRules["attributes.{$key}"] = [
+                        ...$base,
+                        Rule::in($field['options'] ?? []),
+                    ];
+                    break;
+                case 'multiselect':
+                    $attributeRules["attributes.{$key}"] = [...$base, 'array', 'max:20'];
+                    if (! empty($field['options'])) {
+                        $attributeRules["attributes.{$key}.*"] = [Rule::in($field['options'])];
+                    } else {
+                        $attributeRules["attributes.{$key}.*"] = ['string', 'max:255'];
+                    }
+                    break;
+                case 'boolean':
+                    $attributeRules["attributes.{$key}"] = [...$base, 'boolean'];
+                    break;
+                case 'range':
+                    $attributeRules["attributes.{$key}"] = [...$base, 'array'];
+                    $attributeRules["attributes.{$key}.min"] = ['nullable', 'numeric', 'min:0'];
+                    $attributeRules["attributes.{$key}.max"] = ['nullable', 'numeric', 'min:0'];
+                    break;
+                case 'list':
+                    $attributeRules["attributes_list.{$key}"] = [...$base, 'string', 'max:5000'];
+                    break;
+                case 'url':
+                    $attributeRules["attributes.{$key}"] = [...$base, 'url:http,https', 'max:2048'];
+                    break;
+            }
+        }
+
+        $validated = array_merge($validated, $request->validate($attributeRules));
+        $normalizedAttributes = [];
+        foreach ($category->field_schema ?? [] as $field) {
+            $key = $field['key'];
+            if ($field['type'] === 'list') {
+                $lines = preg_split('/\R/u', trim((string) ($listInputs[$key] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+                if ($lines !== []) {
+                    $normalizedAttributes[$key] = array_values(array_map('trim', $lines));
+                }
+
+                continue;
+            }
+
+            if (! array_key_exists($key, $attributes)) {
+                continue;
+            }
+
+            $value = $attributes[$key];
+            if ($field['type'] === 'boolean') {
+                $normalizedAttributes[$key] = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+            } elseif ($field['type'] === 'range') {
+                $minimum = $value['min'] ?? null;
+                $maximum = $value['max'] ?? null;
+                if ($minimum !== null || $maximum !== null) {
+                    if ($minimum !== null && $maximum !== null && (float) $minimum > (float) $maximum) {
+                        throw ValidationException::withMessages([
+                            "attributes.{$key}.max" => 'Nilai maksimum harus sama atau lebih besar dari nilai minimum.',
+                        ]);
+                    }
+                    $normalizedAttributes[$key] = array_filter(
+                        ['min' => $minimum, 'max' => $maximum],
+                        static fn ($number): bool => $number !== null && $number !== '',
+                    );
+                }
+            } elseif ($value !== null && $value !== '') {
+                $normalizedAttributes[$key] = $value;
+            }
+        }
+
+        if (array_key_exists('price_max', $validated)
+            && $validated['price_max'] !== null
+            && isset($validated['price_min'])
+            && $validated['price_min'] !== null
+            && $validated['price_max'] < $validated['price_min']) {
+            throw ValidationException::withMessages([
+                'price_max' => 'Harga maksimum harus sama atau lebih besar dari harga minimum.',
+            ]);
+        }
+
+        $validated['attributes'] = $normalizedAttributes;
+        unset($validated['attributes_list']);
+
+        if (array_key_exists('status', $validated)) {
+            $validated['is_active'] = $validated['status'] === 'published';
+        } elseif (array_key_exists('is_active', $validated)) {
+            $validated['status'] = $validated['is_active'] ? 'published' : 'draft';
+        }
+
+        return $validated;
+    }
+
+    private function createVendorCategory(string $name): VendorCategory
+    {
+        return VendorCategory::query()->create([
+            'name' => $name,
+            'slug' => $this->uniqueVendorCategorySlug($name),
+            'sort_order' => (int) VendorCategory::query()->max('sort_order') + 1,
+            'field_schema' => [],
+        ]);
+    }
+
+    private function uniqueVendorCategorySlug(string $name, ?string $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'kategori';
+        $slug = $base;
+        $suffix = 2;
+
+        while (VendorCategory::query()
+            ->where('slug', $slug)
+            ->when($ignoreId, fn ($query) => $query->where('id', '!=', $ignoreId))
+            ->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
+    }
+
+    private function isSystemVendorCategory(VendorCategory $category): bool
+    {
+        return collect(config('vendor_categories', []))
+            ->contains(fn (array $systemCategory): bool => $systemCategory['slug'] === $category->slug);
+    }
+
+    private function vendorFieldIsVisible(array $field, array $attributes): bool
+    {
+        $condition = $field['visible_if'] ?? null;
+        if (! $condition) {
+            return true;
+        }
+
+        $value = $attributes[$condition['key']] ?? null;
+        if (array_key_exists('equals', $condition)) {
+            if (is_bool($condition['equals'])) {
+                return filter_var($value, FILTER_VALIDATE_BOOLEAN) === $condition['equals'];
+            }
+
+            return $value === $condition['equals'] || (string) $value === (string) $condition['equals'];
+        }
+
+        if (array_key_exists('contains', $condition)) {
+            return is_array($value) && in_array($condition['contains'], $value, true);
+        }
+
+        return true;
     }
 
     private function storeVendorImage(UploadedFile $image): string
