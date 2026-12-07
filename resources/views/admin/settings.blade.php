@@ -17,6 +17,22 @@
     </section>
 
     <section class="card card-pad admin-form-card">
+        <h2 class="section-title">AI Assistant</h2>
+        <p class="page-subtitle">Izinkan customer memperbarui timeline dan mencatat pembayaran melalui percakapan dengan pratinjau dan konfirmasi.</p>
+        <form method="POST" action="{{ route('admin.settings.ai-assistant.update') }}" class="admin-grid-form ad-tracking-form">
+            @csrf
+            @method('PUT')
+            <label class="admin-checkbox ad-tracking-toggle">
+                <input type="hidden" name="ai_assistant_enabled" value="0">
+                <input type="checkbox" name="ai_assistant_enabled" value="1" @checked(old('ai_assistant_enabled', $aiAssistantEnabled))>
+                <span>Aktifkan AI Assistant untuk customer</span>
+            </label>
+            <p class="ad-tracking-note">Saat dinonaktifkan, tombol AI Assistant tidak ditampilkan dan endpoint preview serta eksekusi menolak permintaan baru.</p>
+            <button class="button button-primary" type="submit">Simpan pengaturan AI Assistant</button>
+        </form>
+    </section>
+
+    <section class="card card-pad admin-form-card">
         <h2 class="section-title">Pixel iklan</h2>
         <p class="page-subtitle">SDK Meta, TikTok, dan Google Ads hanya dimuat setelah pengunjung memberi persetujuan. Halaman admin tidak dilacak; event pendaftaran dan login tidak mengirimkan data pribadi.</p>
         <form method="POST" action="{{ route('admin.settings.ad-tracking.update') }}" class="admin-grid-form ad-tracking-form">

@@ -48,8 +48,15 @@ class AppServiceProvider extends ServiceProvider
                     'adsense_publisher_id',
                     'adsense_landing_slot_id',
                     'adsense_dashboard_slot_id',
+                    'ai_assistant_enabled',
                 ])
                 ->pluck('value', 'key');
+
+            $aiAssistantEnabled = $settings->has('ai_assistant_enabled')
+                ? $settings->get('ai_assistant_enabled') === '1'
+                : true;
+
+            $view->with('aiAssistantEnabled', $aiAssistantEnabled);
 
             $view->with('adTracking', [
                 'enabled' => $settings->get('ad_tracking_enabled') === '1',

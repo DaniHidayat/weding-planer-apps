@@ -124,10 +124,56 @@
         </div>
     </dialog>
 
+    @if ($aiAssistantEnabled)
+        <button type="button" class="ai-assistant-trigger" data-open-ai-assistant aria-label="Buka AI Assistant">
+            <span aria-hidden="true">✦</span>
+            <span>AI Assistant</span>
+        </button>
+    @endif
+
+    @if ($aiAssistantEnabled)
+    <dialog id="ai-assistant-dialog" class="app-dialog ai-assistant-dialog" aria-labelledby="ai-assistant-title" data-ai-assistant-preview-url="{{ route('planner.agent.preview') }}">
+        <div class="ai-assistant-body">
+            <div class="ai-assistant-heading">
+                <div>
+                    <p class="dialog-eyebrow">ASISTEN PERENCANAAN</p>
+                    <h2 id="ai-assistant-title" class="dialog-title">Apa yang sudah selesai?</h2>
+                </div>
+                <button type="button" class="icon-button dialog-close" data-close-ai-assistant aria-label="Tutup AI Assistant">×</button>
+            </div>
+            <p class="dialog-desc">Contoh: <em>“Pembelian cincin sudah selesai”</em> atau <em>“Bayar DP cincin Rp1 juta”</em></p>
+            <div class="ai-assistant-messages" data-ai-assistant-messages>
+                <div class="ai-assistant-message is-assistant">Saya dapat membantu menandai timeline dan mencatat pembayaran. Perubahan selalu menunggu konfirmasi.</div>
+            </div>
+            <form class="ai-assistant-form" data-ai-assistant-form data-native-navigation>
+                <label class="ai-assistant-input">
+                    <span class="sr-only">Perintah untuk AI Assistant</span>
+                    <textarea name="message" rows="2" maxlength="500" required placeholder="Tulis update persiapan..."></textarea>
+                </label>
+                <button type="submit" class="button button-primary" data-ai-assistant-submit>Pratinjau</button>
+            </form>
+            <div class="ai-assistant-preview" data-ai-assistant-preview hidden></div>
+            <form method="POST" action="{{ route('planner.agent.execute') }}" data-ai-assistant-execute data-native-navigation hidden>
+                @csrf
+                <input type="hidden" name="message">
+                <input type="hidden" name="idempotency_key">
+                <input type="hidden" name="timeline_task_id">
+                <input type="hidden" name="timeline_status">
+                <input type="hidden" name="budget_item_id">
+                <input type="hidden" name="payment_amount">
+                <input type="hidden" name="payment_type">
+                <input type="hidden" name="paid_at">
+                <button type="submit" class="button button-primary ai-assistant-confirm">Konfirmasi &amp; terapkan</button>
+            </form>
+        </div>
+    </dialog>
+    @endif
+
     <script src="{{ asset('js/rupiah-input.js') }}?v={{ filemtime(public_path('js/rupiah-input.js')) }}"></script>
     <script src="{{ asset('js/toast-alerts.js') }}?v={{ filemtime(public_path('js/toast-alerts.js')) }}"></script>
     <script src="{{ asset('js/purchase-links-editor.js') }}?v={{ filemtime(public_path('js/purchase-links-editor.js')) }}"></script>
     <script src="{{ asset('js/table-search.js') }}?v={{ filemtime(public_path('js/table-search.js')) }}"></script>
+    <script src="{{ asset('js/ai-assistant.js') }}?v={{ filemtime(public_path('js/ai-assistant.js')) }}"></script>
     <script id="planner-async-navigation">
         (() => {
             const loader = document.getElementById('page-transition-loader');
@@ -573,6 +619,9 @@
                 if (!(form instanceof HTMLFormElement)) {
                     return;
                 }
+                if (event.defaultPrevented) {
+                    return;
+                }
 
                 if (form.hasAttribute('data-reset-donation-prompt')) {
                     localStorage.removeItem(donationPromptStorageKey);
@@ -670,7 +719,7 @@
                 const selectedValue = combobox.querySelector('[data-city-combobox-value]');
                 const options = [...list.querySelectorAll('[data-city-combobox-option]')];
                 const query = input.value.trim().toLocaleLowerCase();
-                const canSearch = query.length >= 2;
+                const canSearch = query.length >= 1;
                 let visibleOptions = 0;
 
                 options.forEach((option) => {

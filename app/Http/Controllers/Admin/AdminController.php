@@ -154,6 +154,7 @@ class AdminController extends Controller
                 'adsense_publisher_id',
                 'adsense_landing_slot_id',
                 'adsense_dashboard_slot_id',
+                'ai_assistant_enabled',
             ])
             ->pluck('value', 'key');
 
@@ -172,7 +173,33 @@ class AdminController extends Controller
                 'landing_slot_id' => $settings->get('adsense_landing_slot_id', ''),
                 'dashboard_slot_id' => $settings->get('adsense_dashboard_slot_id', ''),
             ],
+            'aiAssistantEnabled' => $settings->has('ai_assistant_enabled')
+                ? $settings->get('ai_assistant_enabled') === '1'
+                : true,
         ]);
+    }
+
+    public function updateAiAssistantSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ai_assistant_enabled' => ['nullable', 'boolean'],
+        ]);
+
+        $now = now();
+        DB::table('app_settings')->upsert([[
+            'id' => (string) Str::uuid(),
+            'key' => 'ai_assistant_enabled',
+            'value' => $request->boolean('ai_assistant_enabled') ? '1' : '0',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]], ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with(
+            'status',
+            $request->boolean('ai_assistant_enabled')
+                ? 'AI Assistant berhasil diaktifkan.'
+                : 'AI Assistant berhasil dinonaktifkan.',
+        );
     }
 
     public function updateSettings(Request $request): RedirectResponse

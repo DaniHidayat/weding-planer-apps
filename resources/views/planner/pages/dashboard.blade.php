@@ -49,7 +49,7 @@
                                         >
                                         <input type="hidden" name="venue_city_id" value="{{ $selectedCityId }}" data-city-combobox-value>
                                         <div id="venue-city-options" class="city-combobox-options" role="listbox" aria-label="Hasil pencarian kota" data-city-combobox-options hidden>
-                                            <p class="city-combobox-message" data-city-combobox-prompt hidden>Ketik minimal 2 karakter untuk mencari kota.</p>
+                                            <p class="city-combobox-message" data-city-combobox-prompt hidden>Ketik minimal 1 karakter untuk mencari kota.</p>
                                             @foreach ($cities as $city)
                                                 <button
                                                     class="city-combobox-option"

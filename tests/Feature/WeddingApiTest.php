@@ -261,6 +261,78 @@ class WeddingApiTest extends TestCase
         $this->assertDatabaseCount('weddings', 0);
     }
 
+    public function test_ai_agent_execute_get_route_redirects_without_changes(): void
+    {
+        [$user] = $this->makeWedding('agent-get@example.test');
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->get('/planner/agent/execute')
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('agent_actions', 0);
+    }
+
+    public function test_ai_agent_previews_and_executes_timeline_and_budget_updates_once(): void
+    {
+        [$user, $wedding] = $this->makeWedding('agent@example.test');
+        $task = TimelineTask::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'title' => 'Pembelian cincin akad',
+            'status' => 'todo',
+            'sort_order' => 1,
+        ]);
+        $budget = BudgetItem::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'event' => 'akad',
+            'category' => 'Mahar',
+            'name' => 'Mahar dan cincin',
+            'amount_due' => 2_500_000,
+        ]);
+
+        $session = ['auth_absolute_expires_at' => now()->addDay()->timestamp];
+        $preview = $this->actingAs($user)
+            ->withSession($session)
+            ->postJson('/api/v1/agent/preview', ['message' => 'Pembelian cincin sudah selesai'])
+            ->assertOk()
+            ->assertJsonPath('data.recognized', true)
+            ->assertJsonPath('data.timeline.status', 'done');
+
+        $idempotencyKey = $preview->json('idempotency_key');
+        $execute = [
+            'message' => 'Pembelian cincin sudah selesai',
+            'idempotency_key' => $idempotencyKey,
+            'timeline_task_id' => $task->id,
+            'timeline_status' => 'done',
+            'budget_item_id' => $budget->id,
+            'payment_amount' => 2_500_000,
+            'payment_type' => 'lunas',
+            'paid_at' => now()->toDateString(),
+        ];
+
+        $this->actingAs($user)
+            ->withSession($session)
+            ->postJson('/api/v1/agent/execute', $execute)
+            ->assertOk()
+            ->assertJsonPath('idempotent', false);
+
+        $this->assertDatabaseHas('timeline_tasks', ['id' => $task->id, 'status' => 'done']);
+        $this->assertDatabaseHas('payments', [
+            'budget_item_id' => $budget->id,
+            'amount' => 2_500_000,
+            'type' => 'lunas',
+        ]);
+
+        $this->actingAs($user)
+            ->withSession($session)
+            ->postJson('/api/v1/agent/execute', $execute)
+            ->assertOk()
+            ->assertJsonPath('idempotent', true);
+
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('agent_actions', 1);
+    }
+
     public function test_scenario_templates_sum_exactly_to_their_budget(): void
     {
         $this->seed(BudgetScenarioSeeder::class);

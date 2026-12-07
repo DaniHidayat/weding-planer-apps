@@ -897,6 +897,44 @@ class AdminPanelTest extends TestCase
         Storage::disk('public')->assertMissing($replacementImagePath);
     }
 
+    public function test_admin_can_disable_and_enable_ai_assistant(): void
+    {
+        $admin = $this->makeUser('ai-admin@example.test', 'admin');
+        $customer = $this->makeUser('ai-customer@example.test');
+        $wedding = Wedding::query()->create([
+            'owner_id' => $customer->id,
+            'groom_name' => 'Pengantin Pria',
+            'bride_name' => 'Pengantin Wanita',
+            'wedding_date' => now()->addMonths(6)->toDateString(),
+            'total_budget' => 75_000_000,
+            'savings_target' => 50_000_000,
+        ]);
+        $customer->weddings()->attach($wedding->id, ['role' => 'owner']);
+
+        $this->asUser($admin)
+            ->put('/admin/settings/ai-assistant', ['ai_assistant_enabled' => '0'])
+            ->assertRedirect(route('admin.settings'))
+            ->assertSessionHas('status', 'AI Assistant berhasil dinonaktifkan.');
+
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'ai_assistant_enabled',
+            'value' => '0',
+        ]);
+
+        $this->asUser($customer)
+            ->postJson('/api/v1/agent/preview', ['message' => 'Pembelian cincin sudah selesai'])
+            ->assertStatus(503);
+
+        $this->asUser($admin)
+            ->put('/admin/settings/ai-assistant', ['ai_assistant_enabled' => '1'])
+            ->assertRedirect(route('admin.settings'));
+
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'ai_assistant_enabled',
+            'value' => '1',
+        ]);
+    }
+
     private function makeUser(string $email, string $role = 'customer'): User
     {
         $user = User::query()->create([

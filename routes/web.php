@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
+use App\Http\Controllers\WeddingAgentController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -92,6 +93,9 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
     Route::put('/account/password', [PasswordController::class, 'update'])->name('account.password.update');
 
     Route::middleware(['password.change', 'wedding'])->group(function (): void {
+        Route::post('/planner/agent/preview', [WeddingAgentController::class, 'preview'])->name('planner.agent.preview');
+        Route::post('/planner/agent/execute', [WeddingAgentController::class, 'execute'])->name('planner.agent.execute');
+        Route::get('/planner/agent/execute', fn (Request $request) => redirect()->back()->with('status', 'Konfirmasi AI harus dikirim melalui tombol konfirmasi.'));
         Route::get('/planner/playlist/search', PlaylistSearchController::class)
             ->middleware('throttle:30,1')
             ->name('planner.playlist.search');
@@ -120,6 +124,7 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::put('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
         Route::put('/settings/ad-tracking', [AdminController::class, 'updateAdTrackingSettings'])->name('settings.ad-tracking.update');
         Route::put('/settings/adsense', [AdminController::class, 'updateAdSenseSettings'])->name('settings.adsense.update');
+        Route::put('/settings/ai-assistant', [AdminController::class, 'updateAiAssistantSettings'])->name('settings.ai-assistant.update');
     });
 });
 
@@ -151,6 +156,8 @@ Route::prefix('api/v1')->middleware(['auth', 'absolute.session', 'verified.conta
     Route::delete('/devices/{sessionId}', [DeviceSessionController::class, 'destroy']);
 
     Route::middleware('wedding')->group(function (): void {
+        Route::post('/agent/preview', [WeddingAgentController::class, 'preview']);
+        Route::post('/agent/execute', [WeddingAgentController::class, 'execute']);
         $resources = [
             'timeline-tasks',
             'budget-items',
