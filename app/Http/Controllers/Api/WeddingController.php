@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreWeddingRequest;
 use App\Http\Requests\UpdateWeddingRequest;
 use App\Models\AdminDocument;
+use App\Models\BudgetItem;
 use App\Models\RundownItem;
 use App\Models\Wedding;
 use App\Services\TimelineGenerator;
@@ -67,15 +68,39 @@ class WeddingController extends Controller
     public function store(StoreWeddingRequest $request, TimelineGenerator $timelineGenerator): JsonResponse|RedirectResponse
     {
         $validated = $request->validated();
+        $scenario = isset($validated['budget_scenario_id'])
+            ? DB::table('budget_scenarios')->where('id', $validated['budget_scenario_id'])->first()
+            : null;
+        $scenarioItems = $scenario
+            ? DB::table('budget_scenario_items')->where('scenario_id', $scenario->id)->orderBy('sort_order')->get()
+            : collect();
 
-        $wedding = DB::transaction(function () use ($validated, $request, $timelineGenerator): Wedding {
+        if ($scenario && (int) $scenarioItems->sum('amount') !== (int) $scenario->amount) {
+            return response()->json(['message' => 'Total template skenario tidak valid.'], 409);
+        }
+
+        $wedding = DB::transaction(function () use ($validated, $request, $timelineGenerator, $scenario, $scenarioItems): Wedding {
+            unset($validated['budget_mode'], $validated['budget_scenario_id']);
             $wedding = Wedding::create([
                 ...$validated,
+                'total_budget' => $scenario ? (int) $scenario->amount : $validated['total_budget'],
                 'timeline_start_date' => $validated['timeline_start_date'] ?? now()->toDateString(),
                 'owner_id' => $request->user()->id,
             ]);
             $request->user()->weddings()->attach($wedding->id, ['role' => 'owner']);
             $timelineGenerator->generate($wedding, self::TIMELINE);
+
+            foreach ($scenarioItems as $item) {
+                $isMahar = str_contains(mb_strtolower($item->label), 'mahar')
+                    || str_contains(mb_strtolower($item->label), 'cincin');
+                BudgetItem::withoutGlobalScopes()->forceCreate([
+                    'wedding_id' => $wedding->id,
+                    'event' => $isMahar ? 'akad' : 'resepsi',
+                    'category' => $item->label,
+                    'name' => $item->label,
+                    'amount_due' => (int) $item->amount,
+                ]);
+            }
 
             foreach (self::DOCUMENTS as $index => $name) {
                 AdminDocument::withoutGlobalScopes()->create([

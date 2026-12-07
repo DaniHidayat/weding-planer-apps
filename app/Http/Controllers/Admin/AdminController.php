@@ -312,7 +312,21 @@ class AdminController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        return view('onboarding', ['cities' => City::query()->orderBy('name')->get()]);
+        $scenarios = DB::table('budget_scenarios')->orderBy('amount')->get();
+        $scenarioItems = DB::table('budget_scenario_items')
+            ->whereIn('scenario_id', $scenarios->pluck('id'))
+            ->orderBy('sort_order')
+            ->get()
+            ->groupBy('scenario_id');
+
+        return view('onboarding', [
+            'cities' => City::query()->orderBy('name')->get(),
+            'scenarios' => $scenarios->map(function (object $scenario) use ($scenarioItems): object {
+                $scenario->items = $scenarioItems->get($scenario->id, collect());
+
+                return $scenario;
+            }),
+        ]);
     }
 
     public function masterData(string $section): View

@@ -116,7 +116,15 @@ class AuthController extends Controller
         ]);
         $email = trim($validated['email']);
         $emailKey = 'password-reset:email:'.hash('sha256', Str::lower($email));
+        $cooldownKey = $this->passwordResetOtpCooldownKey($email);
         $ipKey = 'password-reset:ip:'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($cooldownKey, 1)) {
+            $request->session()->put('password_reset_email', $email);
+
+            return redirect()->route('password.reset')
+                ->with('status', 'Jika email terdaftar, kode OTP telah dikirim. Masukkan kode untuk mengatur ulang kata sandi.');
+        }
 
         if (RateLimiter::tooManyAttempts($emailKey, 3) || RateLimiter::tooManyAttempts($ipKey, 10)) {
             return back()->withInput()->withErrors([
@@ -124,6 +132,7 @@ class AuthController extends Controller
             ]);
         }
 
+        RateLimiter::hit($cooldownKey, 300);
         RateLimiter::hit($emailKey, 300);
         RateLimiter::hit($ipKey, 300);
         $user = User::query()->where('email', $email)->first();
@@ -162,7 +171,12 @@ class AuthController extends Controller
             return redirect()->route('password.request');
         }
 
-        return view('auth.reset-password', ['email' => $email]);
+        $cooldownSeconds = RateLimiter::availableIn($this->passwordResetOtpCooldownKey($email));
+
+        return view('auth.reset-password', [
+            'email' => $email,
+            'resendAvailableAt' => now()->addSeconds($cooldownSeconds)->timestamp,
+        ]);
     }
 
     public function resetPassword(Request $request): RedirectResponse
@@ -387,6 +401,11 @@ class AuthController extends Controller
     private function startAbsoluteSession(Request $request): void
     {
         $request->session()->put('auth_absolute_expires_at', now()->addSeconds(self::SESSION_SECONDS)->timestamp);
+    }
+
+    private function passwordResetOtpCooldownKey(string $email): string
+    {
+        return 'password-reset:cooldown:'.hash('sha256', Str::lower(trim($email)));
     }
 
     private function normalizePhone(string $input): string

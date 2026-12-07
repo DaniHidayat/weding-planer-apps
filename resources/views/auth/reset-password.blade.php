@@ -30,7 +30,15 @@
     <form method="POST" action="{{ route('password.email') }}">
         @csrf
         <input type="hidden" name="email" value="{{ $email }}">
-        <button class="button secondary" type="submit">Kirim ulang kode OTP</button>
+        <button class="button secondary" type="submit" data-resend-otp-button data-loading-button data-loading-text="Sedang mengirim...">
+            <span data-loading-label>Kirim ulang kode OTP</span>
+            <span class="button-loading-spinner" aria-hidden="true" hidden></span>
+        </button>
+        <small class="otp-resend-countdown" data-resend-countdown data-available-at="{{ $resendAvailableAt }}" role="timer" aria-live="off"></small>
     </form>
     <div class="footer"><a href="{{ route('password.request') }}">Ganti email</a> · <a href="{{ route('login') }}">Kembali masuk</a></div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/password-reset-resend.js') }}?v={{ filemtime(public_path('js/password-reset-resend.js')) }}"></script>
+@endpush

@@ -13,7 +13,10 @@
         @error('email')
             <div class="error">{{ $message }}</div>
         @enderror
-        <button class="button" type="submit">Kirim kode OTP</button>
+        <button class="button" type="submit" data-loading-button data-loading-text="Sedang mengirim...">
+            <span data-loading-label>Kirim kode OTP</span>
+            <span class="button-loading-spinner" aria-hidden="true" hidden></span>
+        </button>
     </form>
     <div class="footer"><a href="{{ route('login') }}">Kembali ke halaman masuk</a></div>
 @endsection

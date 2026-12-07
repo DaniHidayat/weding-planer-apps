@@ -15,6 +15,8 @@
         .password-input{position:relative}.password-input input{padding-right:44px}.password-toggle{position:absolute;top:50%;right:7px;display:grid;width:30px;height:30px;place-items:center;transform:translateY(-50%);border:0;border-radius:6px;background:transparent;color:#718b78;cursor:pointer}.password-toggle:hover{background:#f4f6f1;color:#4b6654}.password-toggle:focus-visible{outline:3px solid rgba(113,139,120,.35);outline-offset:1px}.password-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.password-toggle svg[hidden]{display:none}
         .google-button{gap:10px}.google-mark{width:18px;height:18px;flex:0 0 18px}
         .city-combobox{position:relative}.city-combobox-options{position:absolute;top:calc(100% + 6px);right:0;left:0;z-index:20;display:grid;max-height:min(250px,36vh);gap:3px;overflow-y:auto;padding:6px;border:1px solid #e4e9e2;border-radius:8px;background:#fff;box-shadow:0 12px 30px rgba(37,53,46,.14)}.city-combobox-options[hidden],.city-combobox-option[hidden],.city-combobox-message[hidden]{display:none}.city-combobox-option{display:flex;width:100%;min-height:38px;align-items:center;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#25352e;cursor:pointer;font-size:12px;text-align:left}.city-combobox-option:hover,.city-combobox-option[aria-selected=true]{background:#edf3ed;color:#4b6654;font-weight:700}.city-combobox-message{margin:0;padding:11px 9px;color:#829087;font-size:11px;text-align:center}
+        .button-loading-spinner{width:15px;height:15px;flex:0 0 15px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:button-loading-spin .7s linear infinite}.button.secondary .button-loading-spinner{border-color:rgba(75,102,84,.25);border-top-color:#4b6654}.button-loading-spinner[hidden]{display:none}@keyframes button-loading-spin{to{transform:rotate(360deg)}}
+        .otp-resend-countdown{display:block;margin-top:8px;color:#829087;font-size:11px;text-align:center}
     </style>
     @if (session('status') || $errors->any())
         <link rel="stylesheet" href="{{ asset('css/toast-alerts.css') }}?v={{ filemtime(public_path('css/toast-alerts.css')) }}">
@@ -30,6 +32,7 @@
     </main>
     @include('components.toast-alerts')
     @stack('scripts')
+    <script src="{{ asset('js/form-loading.js') }}?v={{ filemtime(public_path('js/form-loading.js')) }}"></script>
     @if (session('status') || $errors->any())
         <script src="{{ asset('js/toast-alerts.js') }}?v={{ filemtime(public_path('js/toast-alerts.js')) }}"></script>
     @endif

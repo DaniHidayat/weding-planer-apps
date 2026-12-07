@@ -23,7 +23,9 @@ class PasswordResetOtpTest extends TestCase
         $this->get(route('password.request'))
             ->assertOk()
             ->assertSee('Lupa kata sandi?')
-            ->assertSee('Kirim kode OTP');
+            ->assertSee('Kirim kode OTP')
+            ->assertSee('data-loading-text="Sedang mengirim..."', false)
+            ->assertSee('button-loading-spinner', false);
     }
 
     public function test_password_can_be_reset_with_a_valid_email_otp_once(): void
@@ -76,5 +78,33 @@ class PasswordResetOtpTest extends TestCase
             ->assertSessionHas('status', 'Jika email terdaftar, kode OTP telah dikirim. Masukkan kode untuk mengatur ulang kata sandi.');
 
         Mail::assertNothingSent();
+    }
+
+    public function test_password_reset_otp_resend_is_blocked_for_five_minutes(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create(['email' => 'resend@example.test']);
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect(route('password.reset'));
+
+        $this->get(route('password.reset'))
+            ->assertOk()
+            ->assertSee('data-resend-countdown', false)
+            ->assertSee('data-resend-otp-button', false);
+
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect(route('password.reset'))
+            ->assertSessionHas('status', 'Jika email terdaftar, kode OTP telah dikirim. Masukkan kode untuk mengatur ulang kata sandi.');
+
+        $this->assertDatabaseCount('password_reset_otps', 1);
+        Mail::assertSent(PasswordResetOtpMail::class, 1);
+
+        $this->travel(5)->minutes();
+        $this->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect(route('password.reset'));
+
+        $this->assertDatabaseCount('password_reset_otps', 2);
+        Mail::assertSent(PasswordResetOtpMail::class, 2);
     }
 }

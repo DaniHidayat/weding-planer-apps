@@ -237,6 +237,53 @@ class WeddingApiTest extends TestCase
         $this->assertSame($weddingDate, $tasks->last()->end_date->toDateString());
     }
 
+    public function test_onboarding_can_create_a_wedding_from_a_selected_budget_scenario(): void
+    {
+        $this->seed(BudgetScenarioSeeder::class);
+        $scenario = DB::table('budget_scenarios')->where('amount', 20_000_000)->first();
+        $scenarioItems = DB::table('budget_scenario_items')
+            ->where('scenario_id', $scenario->id)
+            ->orderBy('sort_order')
+            ->get();
+        $city = City::query()->create(['name' => 'Jakarta']);
+        $user = User::create([
+            'name' => 'Pengantin',
+            'email' => 'scenario-onboarding@example.test',
+            'password' => 'password-123',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->get('/onboarding')
+            ->assertOk()
+            ->assertSee('Pilih rencana anggaran')
+            ->assertSee('Atur sendiri')
+            ->assertSee('Nominal dan kategori bisa kamu sesuaikan nanti.')
+            ->assertSee('data-onboarding-submit', false)
+            ->assertSee('data-onboarding-budget-mode', false);
+
+        $this->actingAs($user)
+            ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
+            ->post('/onboarding', [
+                'bride_name' => 'Naura',
+                'groom_name' => 'Naufal',
+                'wedding_date' => now()->addMonths(6)->toDateString(),
+                'venue_city_id' => $city->id,
+                'budget_mode' => 'scenario',
+                'budget_scenario_id' => $scenario->id,
+                'savings_target' => 5_000_000,
+            ])
+            ->assertRedirect(route('dashboard'));
+
+        $wedding = $user->fresh()->currentWedding();
+        $budgetItems = BudgetItem::withoutGlobalScopes()->where('wedding_id', $wedding->id)->get();
+
+        $this->assertSame(20_000_000, $wedding->total_budget);
+        $this->assertCount($scenarioItems->count(), $budgetItems);
+        $this->assertSame(20_000_000, (int) $budgetItems->sum('amount_due'));
+    }
+
     public function test_onboarding_requires_a_venue_city_from_the_master_list(): void
     {
         City::query()->create(['name' => 'Jakarta']);
