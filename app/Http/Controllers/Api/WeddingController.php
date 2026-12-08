@@ -9,6 +9,7 @@ use App\Models\AdminDocument;
 use App\Models\BudgetItem;
 use App\Models\RundownItem;
 use App\Models\Wedding;
+use App\Services\GiftTemplateApplicator;
 use App\Services\TimelineGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -65,8 +66,11 @@ class WeddingController extends Controller
         return response()->json(['data' => $wedding]);
     }
 
-    public function store(StoreWeddingRequest $request, TimelineGenerator $timelineGenerator): JsonResponse|RedirectResponse
-    {
+    public function store(
+        StoreWeddingRequest $request,
+        TimelineGenerator $timelineGenerator,
+        GiftTemplateApplicator $giftTemplateApplicator,
+    ): JsonResponse|RedirectResponse {
         $validated = $request->validated();
         $scenario = isset($validated['budget_scenario_id'])
             ? DB::table('budget_scenarios')->where('id', $validated['budget_scenario_id'])->first()
@@ -79,7 +83,7 @@ class WeddingController extends Controller
             return response()->json(['message' => 'Total template skenario tidak valid.'], 409);
         }
 
-        $wedding = DB::transaction(function () use ($validated, $request, $timelineGenerator, $scenario, $scenarioItems): Wedding {
+        $wedding = DB::transaction(function () use ($validated, $request, $timelineGenerator, $giftTemplateApplicator, $scenario, $scenarioItems): Wedding {
             unset($validated['budget_mode'], $validated['budget_scenario_id']);
             $wedding = Wedding::create([
                 ...$validated,
@@ -89,6 +93,7 @@ class WeddingController extends Controller
             ]);
             $request->user()->weddings()->attach($wedding->id, ['role' => 'owner']);
             $timelineGenerator->generate($wedding, self::TIMELINE);
+            $giftTemplateApplicator->apply($wedding);
 
             foreach ($scenarioItems as $item) {
                 $isMahar = str_contains(mb_strtolower($item->label), 'mahar')

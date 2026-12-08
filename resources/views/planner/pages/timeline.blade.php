@@ -15,12 +15,11 @@
     @php
         $statusFilter = request('status', 'all');
         $timelineSearch = $timelineSearch ?? '';
-        $filteredTasks = $statusFilter === 'all' ? $matchingItems : $matchingItems->where('status', $statusFilter);
-        $progress = $items->count() ? (int) round($items->where('status', 'done')->count() / $items->count() * 100) : 0;
         $timelineView = request('view', 'list');
-        $firstScheduledTask = $items->filter(fn ($task) => $task->start_date !== null)
-            ->sortBy(fn ($task) => $task->start_date)
-            ->first();
+        $filteredTasks = $matchingItems;
+        $progress = $timelineStats['total'] ? (int) round($timelineStats['done'] / $timelineStats['total'] * 100) : 0;
+        $firstScheduledTask = $timelineFirstScheduledTask ?? $items->first(fn ($task) => $task->start_date !== null);
+        $filteredTaskCount = method_exists($filteredTasks, 'total') ? $filteredTasks->total() : $filteredTasks->count();
         $timelineStartDate = request('start_date')
             ? \Illuminate\Support\Carbon::createFromFormat('Y-m-d', request('start_date'))
             : ($firstScheduledTask?->start_date ?? now());
@@ -30,7 +29,9 @@
         $weekStart = $timelineStartDate->copy()->startOfWeek(\Carbon\Carbon::SUNDAY)->addDay()->addWeeks($displayWeek - 1);
         $calendarDays = collect(range(0, $dayCount - 1))->map(fn ($offset) => $weekStart->copy()->addDays($offset));
         $weekdayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Mgg'];
-        $scheduledTasks = $items->filter(fn ($task) => $task->start_date !== null && $task->end_date !== null);
+        $scheduledTasks = $timelineView === 'gantt'
+            ? $items->filter(fn ($task) => $task->start_date !== null && $task->end_date !== null)
+            : collect();
         $durationTotal = $scheduledTasks->isEmpty()
             ? 0
             : (int) $scheduledTasks->sum(fn ($task) => $task->start_date->diffInDays($task->end_date)) + 1;
@@ -57,7 +58,7 @@
                     <path d="m8 12 2.5 2.5L16 9"></path>
                 </svg>
             </span>
-            <div class="summary-item-copy"><small>Tugas selesai</small><strong>{{ $items->where('status', 'done')->count() }} / {{ $items->count() }}</strong></div>
+            <div class="summary-item-copy"><small>Tugas selesai</small><strong>{{ $timelineStats['done'] }} / {{ $timelineStats['total'] }}</strong></div>
         </div>
         <div class="card summary-item summary-item-with-icon">
             <span class="summary-item-icon progress" aria-hidden="true">
@@ -76,7 +77,7 @@
                     <path d="M12 7v5l3 2"></path>
                 </svg>
             </span>
-            <div class="summary-item-copy"><small>Tugas berikutnya</small><strong>{{ $items->where('status', '!=', 'done')->count() }}</strong></div>
+            <div class="summary-item-copy"><small>Tugas berikutnya</small><strong>{{ $timelineStats['total'] - $timelineStats['done'] }}</strong></div>
         </div>
         <div class="card summary-item summary-item-with-icon">
             <span class="summary-item-icon displayed" aria-hidden="true">
@@ -87,7 +88,7 @@
                     <circle cx="7" cy="19" r="1"></circle>
                 </svg>
             </span>
-            <div class="summary-item-copy"><small>Tugas ditampilkan</small><strong>{{ $filteredTasks->count() }}</strong></div>
+            <div class="summary-item-copy"><small>Tugas ditampilkan</small><strong>{{ $filteredTaskCount }}</strong></div>
         </div>
     </div>
     <div class="toolbar timeline-toolbar">
@@ -117,7 +118,7 @@
             @endif
         </form>
         <div class="toolbar-right">
-            <a class="button button-quiet button-small" href="{{ route('planner.timeline', $listViewParams) }}">Daftar</a>
+            <a class="button button-quiet button-small" href="{{ route('planner.timeline', $listViewParams) }}" data-native-navigation>Daftar</a>
             <a class="button button-quiet button-small" href="{{ route('planner.timeline', $ganttViewParams) }}">Mingguan</a>
         </div>
     </div>
@@ -215,7 +216,7 @@
                                 <td>{{ $taskDuration === null ? '—' : $taskDuration.' Hari' }}</td>
                                 <td><x-status-badge :status="$task->status" /></td>
                                 <td class="weekly-completion-cell">
-                                    <form method="POST" action="{{ route('planner.resources.update', array_merge(['resource' => 'timeline-tasks', 'id' => $task->id], $ganttViewParams)) }}">
+                                    <form class="timeline-completion-form" method="POST" action="{{ route('planner.resources.update', array_merge(['resource' => 'timeline-tasks', 'id' => $task->id], $ganttViewParams)) }}">
                                         @csrf
                                         @method('PATCH')
                                         <input type="hidden" name="status" value="{{ $task->status === 'done' ? 'in_progress' : 'done' }}">
@@ -252,14 +253,26 @@
             </div>
         </div>
     @else
-        <div class="card data-list">
+        <div class="card data-list" data-infinite-scroll>
             <div class="table-wrap">
                 <table class="responsive-table">
                     <thead><tr><th>Tugas</th><th>Jadwal</th><th>Penanggung jawab</th><th>Status</th><th>Aksi</th></tr></thead>
-                    <tbody>
+                    <tbody data-infinite-list data-next-page="{{ $filteredTasks->nextPageUrl() }}">
                         @forelse ($filteredTasks as $task)
-                            <tr>
-                                <td data-label="Tugas"><div class="budget-row-title"><i class="budget-color"></i><div><strong class="completed-item-title {{ $task->status === 'done' ? 'is-completed' : '' }}">{{ $task->title }}</strong><small>{{ $task->notes ?: 'Persiapan pernikahan' }}</small></div></div></td>
+                            <tr data-infinite-item>
+                                <td data-label="Tugas">
+                                    <div class="timeline-task-row">
+                                        <form class="timeline-completion-form" method="POST" action="{{ route('planner.resources.update', array_merge(['resource' => 'timeline-tasks', 'id' => $task->id], $listViewParams)) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $task->status === 'done' ? 'in_progress' : 'done' }}">
+                                            <button class="timeline-completion-toggle timeline-list-completion-toggle {{ $task->status === 'done' ? 'is-checked' : '' }}" type="submit" role="checkbox" aria-checked="{{ $task->status === 'done' ? 'true' : 'false' }}" aria-label="{{ $task->status === 'done' ? 'Tandai belum selesai: ' : 'Tandai selesai: ' }}{{ $task->title }}">
+                                                <span aria-hidden="true">{{ $task->status === 'done' ? '✓' : '' }}</span>
+                                            </button>
+                                        </form>
+                                        <div class="budget-row-title"><i class="budget-color"></i><div><strong class="completed-item-title {{ $task->status === 'done' ? 'is-completed' : '' }}">{{ $task->title }}</strong><small>{{ $task->notes ?: 'Persiapan pernikahan' }}</small></div></div>
+                                    </div>
+                                </td>
                                 <td data-label="Jadwal">{{ $task->start_date?->translatedFormat('j M Y') ?? '—' }} – {{ $task->end_date?->translatedFormat('j M Y') ?? '—' }}</td>
                                 <td data-label="Penanggung jawab">{{ ['groom' => 'Calon pengantin pria', 'bride' => 'Calon pengantin wanita', 'family' => 'Keluarga', 'other' => 'Lainnya'][$task->assignee] ?? '—' }}</td>
                                 <td data-label="Status"><x-status-badge :status="$task->status" /></td>
@@ -278,6 +291,7 @@
                     </tbody>
                 </table>
             </div>
+            @include('components.infinite-scroll-sentinel', ['paginator' => $filteredTasks])
         </div>
     @endif
 @endsection

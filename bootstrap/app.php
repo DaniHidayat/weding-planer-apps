@@ -4,6 +4,7 @@ use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureVerifiedContact;
 use App\Http\Middleware\EnsureWeddingExists;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -16,8 +17,12 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withCommands([__DIR__.'/../app/Console/Commands'])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [
+            HandleInertiaRequests::class,
+        ]);
         $middleware->alias([
             'absolute.session' => EnforceAbsoluteSessionLifetime::class,
             'verified.contact' => EnsureVerifiedContact::class,

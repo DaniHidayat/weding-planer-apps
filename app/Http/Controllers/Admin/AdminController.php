@@ -19,6 +19,8 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use RuntimeException;
 
 class AdminController extends Controller
@@ -31,9 +33,9 @@ class AdminController extends Controller
         'budget-scenarios' => 'Skenario anggaran',
     ];
 
-    public function dashboard(): View
+    public function dashboard(): InertiaResponse
     {
-        return view('admin.dashboard', [
+        return Inertia::render('Admin/Dashboard/Index', [
             'counts' => [
                 'users' => User::query()->count(),
                 'customers' => User::query()->where('role', 'customer')->count(),
@@ -44,7 +46,34 @@ class AdminController extends Controller
                 'budget_scenarios' => DB::table('budget_scenarios')->count(),
             ],
             'analytics' => $this->dashboardAnalytics(),
+            'sections' => $this->adminSections(),
+            'urls' => $this->adminUrls(),
+            'userName' => auth()->user()?->name ?? '',
         ]);
+    }
+
+    private function adminSections(): array
+    {
+        return array_map(
+            fn (string $key, string $label): array => [
+                'key' => $key,
+                'label' => $label,
+                'url' => route('admin.master-data.index', $key),
+            ],
+            array_keys(self::MASTER_SECTIONS),
+            array_values(self::MASTER_SECTIONS),
+        );
+    }
+
+    private function adminUrls(): array
+    {
+        return [
+            'dashboard' => route('admin.dashboard'),
+            'users' => route('admin.users.index'),
+            'settings' => route('admin.settings'),
+            'password' => route('account.password.edit'),
+            'logout' => route('logout'),
+        ];
     }
 
     private function dashboardAnalytics(): array
@@ -120,6 +149,7 @@ class AdminController extends Controller
             ->get();
         $maxCityWeddings = max(1, (int) $topCities->max('wedding_count'));
         $topCities = $topCities->map(function (object $city) use ($maxCityWeddings): object {
+            $city->wedding_count = (int) $city->wedding_count;
             $city->width = (int) max(5, round($city->wedding_count / $maxCityWeddings * 100));
 
             return $city;
@@ -306,7 +336,7 @@ class AdminController extends Controller
         return redirect()->route('admin.settings')->with('status', 'Pengaturan Google AdSense berhasil disimpan.');
     }
 
-    public function onboarding(Request $request): View|RedirectResponse
+    public function onboarding(Request $request): InertiaResponse|RedirectResponse
     {
         if ($request->user()->isAdmin()) {
             return redirect()->route('admin.dashboard');
@@ -319,17 +349,38 @@ class AdminController extends Controller
             ->get()
             ->groupBy('scenario_id');
 
-        return view('onboarding', [
-            'cities' => City::query()->orderBy('name')->get(),
-            'scenarios' => $scenarios->map(function (object $scenario) use ($scenarioItems): object {
-                $scenario->items = $scenarioItems->get($scenario->id, collect());
-
-                return $scenario;
-            }),
+        return Inertia::render('Auth/Onboarding', [
+            'cities' => City::query()->orderBy('name')->get(['id', 'name']),
+            'scenarios' => $scenarios->map(fn (object $scenario): array => [
+                'id' => (string) $scenario->id,
+                'name' => $scenario->name,
+                'amount' => (int) $scenario->amount,
+                'items' => $scenarioItems->get($scenario->id, collect())
+                    ->map(fn (object $item): array => [
+                        'label' => $item->label,
+                        'amount' => (int) $item->amount,
+                    ])
+                    ->values(),
+            ])->values(),
+            'minimumWeddingDate' => now()->toDateString(),
+            'initial' => [
+                'bride_name' => old('bride_name', ''),
+                'groom_name' => old('groom_name', ''),
+                'wedding_date' => old('wedding_date', session('registration_wedding_date', '')),
+                'venue_city_id' => old('venue_city_id', ''),
+                'budget_mode' => old('budget_mode', ''),
+                'budget_scenario_id' => old('budget_scenario_id', ''),
+                'total_budget' => old('total_budget', ''),
+                'savings_target' => old('savings_target', 0),
+            ],
+            'urls' => [
+                'home' => route('home'),
+                'store' => route('onboarding.store'),
+            ],
         ]);
     }
 
-    public function masterData(string $section): View
+    public function masterData(string $section): View|InertiaResponse
     {
         abort_unless(isset(self::MASTER_SECTIONS[$section]), 404);
 
@@ -354,6 +405,94 @@ class AdminController extends Controller
                 );
             })(),
         };
+
+        if ($section === 'vendors') {
+            return Inertia::render('Admin/MasterData/Vendors/Index', [
+                'sections' => $this->adminSections(),
+                'cities' => City::query()->orderBy('name')->get(['id', 'name']),
+                'categories' => VendorCategory::query()
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get(['id', 'name', 'field_schema']),
+                'vendors' => $data->map(fn (VendorCatalog $vendor): array => [
+                    'id' => $vendor->id,
+                    'city_id' => $vendor->city_id,
+                    'city_name' => $vendor->city->name,
+                    'vendor_category_id' => $vendor->vendor_category_id,
+                    'category_name' => $vendor->category->name,
+                    'name' => $vendor->name,
+                    'tagline' => $vendor->tagline,
+                    'description' => $vendor->description,
+                    'address' => $vendor->address,
+                    'price_min' => $vendor->price_min,
+                    'price_max' => $vendor->price_max,
+                    'price_unit' => $vendor->price_unit,
+                    'phone' => $vendor->phone,
+                    'whatsapp' => $vendor->whatsapp,
+                    'email' => $vendor->email,
+                    'pic' => $vendor->pic,
+                    'instagram' => $vendor->instagram,
+                    'image_url' => $vendor->image_url,
+                    'website_url' => $vendor->website_url,
+                    'video_url' => $vendor->video_url,
+                    'note' => $vendor->note,
+                    'status' => $vendor->status,
+                    'is_verified' => $vendor->is_verified,
+                    'is_featured' => $vendor->is_featured,
+                    'attributes' => $vendor->categoryAttributes(),
+                ])->values(),
+                'urls' => [
+                    ...$this->adminUrls(),
+                    'store' => route('admin.master-data.store', 'vendors'),
+                    'updateBase' => route('admin.master-data.index', 'vendors').'/',
+                    'destroyBase' => route('admin.master-data.index', 'vendors').'/',
+                ],
+                'userName' => auth()->user()?->name ?? '',
+            ]);
+        }
+
+        if ($section === 'cities') {
+            return Inertia::render('Admin/MasterData/Cities/Index', [
+                'sections' => $this->adminSections(),
+                'cities' => $data->map(fn (City $city): array => [
+                    'id' => $city->id,
+                    'name' => $city->name,
+                    'latitude' => $city->latitude,
+                    'longitude' => $city->longitude,
+                    'weddings_count' => (int) $city->weddings_count,
+                    'vendor_catalog_count' => (int) $city->vendor_catalog_count,
+                ])->values(),
+                'urls' => [
+                    ...$this->adminUrls(),
+                    'store' => route('admin.master-data.store', 'cities'),
+                    'updateBase' => route('admin.master-data.index', 'cities').'/',
+                    'destroyBase' => route('admin.master-data.index', 'cities').'/',
+                ],
+                'userName' => auth()->user()?->name ?? '',
+            ]);
+        }
+
+        if ($section === 'budget-scenarios') {
+            return Inertia::render('Admin/MasterData/BudgetScenarios/Index', [
+                'sections' => $this->adminSections(),
+                'scenarios' => $data->map(fn (object $scenario): array => [
+                    'id' => $scenario->id,
+                    'name' => $scenario->name,
+                    'amount' => (int) $scenario->amount,
+                    'items' => collect($scenario->items)->map(fn ($item): array => [
+                        'label' => $item->label,
+                        'amount' => (int) $item->amount,
+                    ])->values(),
+                ])->values(),
+                'urls' => [
+                    ...$this->adminUrls(),
+                    'store' => route('admin.master-data.store', 'budget-scenarios'),
+                    'updateBase' => route('admin.master-data.index', 'budget-scenarios').'/',
+                    'destroyBase' => route('admin.master-data.index', 'budget-scenarios').'/',
+                ],
+                'userName' => auth()->user()?->name ?? '',
+            ]);
+        }
 
         return view('admin.master-data.index', [
             'section' => $section,
@@ -863,7 +1002,7 @@ class AdminController extends Controller
 
     private function storeVendorImage(UploadedFile $image): string
     {
-        $path = $image->store('vendor-catalog', 'public');
+        $path = $image->store('public/vendors', config('filesystems.vendor_image_disk'));
         if (! $path) {
             throw new RuntimeException('Gambar vendor gagal disimpan.');
         }
@@ -873,7 +1012,7 @@ class AdminController extends Controller
 
     private function deleteVendorImage(string $path): void
     {
-        if (! Storage::disk('public')->delete($path)) {
+        if (! Storage::disk(config('filesystems.vendor_image_disk'))->delete($path)) {
             throw new RuntimeException('Gambar vendor gagal dihapus dari penyimpanan.');
         }
     }

@@ -7,6 +7,7 @@ use App\Models\Wedding;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PlaylistSearchTest extends TestCase
@@ -35,8 +36,10 @@ class PlaylistSearchTest extends TestCase
 
         $this->get('/playlist')
             ->assertOk()
-            ->assertSee('data-playlist-search-form', false)
-            ->assertSee('Pilih momen')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Playlist/Index')
+                ->where('itemsTotal', 0)
+                ->has('items.data', 0))
             ->assertDontSee('test-youtube-key');
 
         $this->getJson('/planner/playlist/search?q=Perfect')
@@ -72,7 +75,9 @@ class PlaylistSearchTest extends TestCase
 
         $this->get('/playlist')
             ->assertOk()
-            ->assertSee('src="https://img.youtube.com/vi/dQw4w9WgXcQ/mqdefault.jpg"', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Playlist/Index')
+                ->where('items.data.0.thumbnail', 'https://img.youtube.com/vi/dQw4w9WgXcQ/mqdefault.jpg'));
     }
 
     public function test_youtube_search_reports_missing_api_key(): void

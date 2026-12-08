@@ -4,14 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\BudgetItem;
 use App\Models\City;
+use App\Models\GiftItem;
 use App\Models\PlaylistSong;
 use App\Models\TimelineTask;
 use App\Models\User;
 use App\Models\Wedding;
 use App\Services\TimelineGenerator;
 use Database\Seeders\BudgetScenarioSeeder;
+use Database\Seeders\GiftItemTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class WeddingApiTest extends TestCase
@@ -205,6 +208,7 @@ class WeddingApiTest extends TestCase
 
     public function test_onboarding_uses_the_plan_creation_date_as_timeline_start(): void
     {
+        $this->seed(GiftItemTemplateSeeder::class);
         $city = City::query()->create(['name' => 'Jakarta']);
         $user = User::create([
             'name' => 'Pengantin',
@@ -235,11 +239,13 @@ class WeddingApiTest extends TestCase
         $this->assertSame(now()->toDateString(), $wedding->timeline_start_date->toDateString());
         $this->assertSame(now()->toDateString(), $tasks->first()->start_date->toDateString());
         $this->assertSame($weddingDate, $tasks->last()->end_date->toDateString());
+        $this->assertCount(37, GiftItem::withoutGlobalScopes()->where('wedding_id', $wedding->id)->get());
+        $this->assertNotNull($wedding->fresh()->gift_template_applied_at);
     }
 
     public function test_onboarding_can_create_a_wedding_from_a_selected_budget_scenario(): void
     {
-        $this->seed(BudgetScenarioSeeder::class);
+        $this->seed([BudgetScenarioSeeder::class, GiftItemTemplateSeeder::class]);
         $scenario = DB::table('budget_scenarios')->where('amount', 20_000_000)->first();
         $scenarioItems = DB::table('budget_scenario_items')
             ->where('scenario_id', $scenario->id)
@@ -257,11 +263,14 @@ class WeddingApiTest extends TestCase
             ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
             ->get('/onboarding')
             ->assertOk()
-            ->assertSee('Pilih rencana anggaran')
-            ->assertSee('Atur sendiri')
-            ->assertSee('Nominal dan kategori bisa kamu sesuaikan nanti.')
-            ->assertSee('data-onboarding-submit', false)
-            ->assertSee('data-onboarding-budget-mode', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Onboarding')
+                ->where('urls.store', route('onboarding.store'))
+                ->where('cities.0.name', 'Jakarta')
+                ->where('scenarios', fn ($scenarios): bool => collect($scenarios)->contains(
+                    fn (array $candidate): bool => $candidate['id'] === (string) $scenario->id,
+                ))
+                ->where('minimumWeddingDate', now()->toDateString()));
 
         $this->actingAs($user)
             ->withSession(['auth_absolute_expires_at' => now()->addDay()->timestamp])
@@ -282,6 +291,8 @@ class WeddingApiTest extends TestCase
         $this->assertSame(20_000_000, $wedding->total_budget);
         $this->assertCount($scenarioItems->count(), $budgetItems);
         $this->assertSame(20_000_000, (int) $budgetItems->sum('amount_due'));
+        $this->assertCount(37, GiftItem::withoutGlobalScopes()->where('wedding_id', $wedding->id)->get());
+        $this->assertNotNull($wedding->fresh()->gift_template_applied_at);
     }
 
     public function test_onboarding_requires_a_venue_city_from_the_master_list(): void

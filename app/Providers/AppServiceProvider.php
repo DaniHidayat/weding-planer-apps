@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! $this->app->isProduction());
 
-        View::composer(['landing', 'layouts.auth', 'layouts.planner', 'planner.pages.dashboard'], function ($view): void {
+        View::composer(['app', 'landing-app', 'layouts.auth', 'layouts.planner'], function ($view): void {
             $settings = DB::table('app_settings')
                 ->whereIn('key', [
                     'ad_tracking_enabled',

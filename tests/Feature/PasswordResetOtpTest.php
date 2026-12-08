@@ -8,24 +8,50 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class PasswordResetOtpTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_inertia_login_redirects_to_the_inertia_dashboard_without_leaving_the_spa(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'inertia-login@example.test',
+            'password' => Hash::make('valid-password-123'),
+        ]);
+
+        $this->withHeader('X-Inertia', 'true')
+            ->post(route('login.store'), [
+                'email' => $user->email,
+                'password' => 'valid-password-123',
+            ])
+            ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_email_verification_notice_uses_inertia(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('verification.notice'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/VerifyEmail')
+                ->has('urls.verificationSend'));
+    }
+
     public function test_login_provides_an_email_otp_password_reset_flow(): void
     {
         $this->get('/login')
-            ->assertOk()
-            ->assertSee(route('password.request'), false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('urls.forgotPassword', route('password.request')));
 
         $this->get(route('password.request'))
-            ->assertOk()
-            ->assertSee('Lupa kata sandi?')
-            ->assertSee('Kirim kode OTP')
-            ->assertSee('data-loading-text="Sedang mengirim..."', false)
-            ->assertSee('button-loading-spinner', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/ForgotPassword')
+                ->where('urls.sendOtp', route('password.email')));
     }
 
     public function test_password_can_be_reset_with_a_valid_email_otp_once(): void
@@ -89,9 +115,10 @@ class PasswordResetOtpTest extends TestCase
             ->assertRedirect(route('password.reset'));
 
         $this->get(route('password.reset'))
-            ->assertOk()
-            ->assertSee('data-resend-countdown', false)
-            ->assertSee('data-resend-otp-button', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/ResetPassword')
+                ->where('email', $user->email)
+                ->has('resendAvailableAt'));
 
         $this->post(route('password.email'), ['email' => $user->email])
             ->assertRedirect(route('password.reset'))

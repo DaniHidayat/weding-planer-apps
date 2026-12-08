@@ -37,7 +37,7 @@
         <script src="{{ asset('js/toast-alerts.js') }}?v={{ filemtime(public_path('js/toast-alerts.js')) }}"></script>
     @endif
     @if ($supportsAdTracking)
-        @include('components.ad-tracking', ['trackPageView' => true])
+        @include('components.ad-tracking', ['trackPageView' => true, 'hasAdSensePlacement' => false])
     @endif
 </body>
 </html>

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
@@ -127,44 +128,39 @@ class AdminPanelTest extends TestCase
 
         $this->asUser($customer)->get('/vendors')
             ->assertOk()
-            ->assertSee('Studio Melati')
-            ->assertSee('https://wa.me/628123456789', false)
-            ->assertSee('Rekomendasi')
-            ->assertSee('Vendor saya')
-            ->assertSee('Cari kota rekomendasi')
-            ->assertSee('data-city-list-search', false)
-            ->assertSee('data-city-option', false)
-            ->assertSee('aria-controls="vendor-city-options"', false)
-            ->assertSee('aria-expanded="false"', false)
-            ->assertSee('onchange="this.form.requestSubmit()"', false)
-            ->assertSee('vendor-discovery-hero', false)
-            ->assertSee('vendor-featured-card', false)
-            ->assertSee('data-featured-carousel-track', false)
-            ->assertSee('data-featured-carousel-control="1"', false)
-            ->assertSee('vendor-result-card', false)
-            ->assertSee('<details class="vendor-result-detail-disclosure">', false)
-            ->assertSee('<summary>Lihat detail</summary>', false)
-            ->assertSee('Pilih vendor')
-            ->assertSee('WhatsApp')
-            ->assertSee('PIC: Dina')
-            ->assertDontSee('href="tel:081234567890"', false)
-            ->assertDontSee('href="https://example.test/vendor"', false)
-            ->assertSee('Kisaran harga')
-            ->assertSee('Harga per paket')
-            ->assertSee('Rp2.500.000')
-            ->assertSee('Rp4.500.000')
-            ->assertSee('Jakarta')
-            ->assertSee($recommendation->image_url, false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('vendorTab', 'recommendations')
+                ->where('recommendationCity.name', 'Jakarta')
+                ->where('recommendedVendorCount', 1)
+                ->where('recommendedVendors.data.0.name', 'Studio Melati')
+                ->where('recommendedVendors.data.0.category', 'Fotografi')
+                ->where('recommendedVendors.data.0.city', 'Jakarta')
+                ->where('recommendedVendors.data.0.image_url', $recommendation->image_url)
+                ->where('recommendedVendors.data.0.price_min', 2_500_000)
+                ->where('recommendedVendors.data.0.price_max', 4_500_000)
+                ->where('recommendedVendors.data.0.price_unit', 'paket')
+                ->where('recommendedVendors.data.0.whatsapp', '628123456789')
+                ->where('recommendedVendors.data.0.pic', 'Dina')
+                ->has('cities')
+                ->has('vendorCategories'));
 
         $this->get("/vendors?tab=recommendations&category={$emptyCategory->id}")
             ->assertOk()
-            ->assertSee('Tidak ada rekomendasi untuk kategori ini')
-            ->assertSee('Lihat semua kategori');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('vendorTab', 'recommendations')
+                ->where('filters.category', $emptyCategory->id)
+                ->where('recommendedVendorCount', 0)
+                ->has('recommendedVendors.data', 0));
 
         $this->get('/vendors?tab=mine')
             ->assertOk()
-            ->assertSee('Tambah manual')
-            ->assertDontSee('REKOMENDASI MASTER VENDOR');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('vendorTab', 'mine')
+                ->where('myVendorsTotal', 0)
+                ->has('myVendors.data', 0));
 
         $this->post("/planner/vendor-recommendations/{$recommendation->id}")
             ->assertRedirect(route('planner.vendors', ['tab' => 'mine', 'city_id' => $city->id]))
@@ -204,9 +200,12 @@ class AdminPanelTest extends TestCase
 
         $this->asUser($admin)->get('/admin/master-data/vendors')
             ->assertOk()
-            ->assertSee('Detail Venue')
-            ->assertSee('Tipe tempat')
-            ->assertSee('data-vendor-category-select', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/MasterData/Vendors/Index')
+                ->has('cities', 1)
+                ->where('cities.0.name', 'Semarang')
+                ->has('categories')
+                ->has('vendors', 0));
 
         $this->post('/admin/master-data/vendors', [
             'city_id' => $city->id,
@@ -251,13 +250,15 @@ class AdminPanelTest extends TestCase
 
         $this->asUser($customer)->get('/vendors')
             ->assertOk()
-            ->assertSee('Balai Puspa')
-            ->assertSee('Ballroom hangat untuk hari istimewa.')
-            ->assertSee('Rp25.000.000')
-            ->assertSee('500 tamu')
-            ->assertSee('Terverifikasi')
-            ->assertSee('Unggulan')
-            ->assertDontSee('Venue Draft');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('recommendedVendorCount', 1)
+                ->where('recommendedVendors.data.0.name', 'Balai Puspa')
+                ->where('recommendedVendors.data.0.tagline', 'Ballroom hangat untuk hari istimewa.')
+                ->where('recommendedVendors.data.0.price_min', 25_000_000)
+                ->where('recommendedVendors.data.0.card_details.1.value', '500 tamu')
+                ->where('recommendedVendors.data.0.is_verified', true)
+                ->where('recommendedVendors.data.0.is_featured', true));
     }
 
     public function test_vendor_category_master_data_seeds_the_ten_standard_categories_in_order(): void
@@ -331,7 +332,11 @@ class AdminPanelTest extends TestCase
 
         $this->get('/admin/master-data/cities')
             ->assertOk()
-            ->assertSee('-6.200000, 106.800000');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/MasterData/Cities/Index')
+                ->where('cities.0.name', 'Jakarta')
+                ->where('cities.0.latitude', -6.2)
+                ->where('cities.0.longitude', 106.8));
 
         $this->getJson('/api/v1/cities')
             ->assertOk()
@@ -388,10 +393,16 @@ class AdminPanelTest extends TestCase
     {
         $this->seed(GiftItemTemplateSeeder::class);
         $admin = $this->makeUser('admin-views@example.test', 'admin');
-        $dashboard = $this->asUser($admin)->get('/admin')
+        $this->asUser($admin)->get('/admin')
             ->assertOk()
-            ->assertSee('Panel administrator');
-        $this->assertSame(6, substr_count($dashboard->getContent(), 'class="admin-stat-icon'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('userName', 'Test User')
+                ->has('counts')
+                ->has('analytics.stats')
+                ->has('analytics.growth', 6)
+                ->has('analytics.upcoming_months', 6)
+                ->has('sections', 5));
 
         foreach ([
             '/admin/users',
@@ -402,7 +413,20 @@ class AdminPanelTest extends TestCase
             '/admin/master-data/budget-scenarios',
         ] as $path) {
             $response = $this->get($path)->assertOk();
-            if (str_starts_with($path, '/admin/master-data/')) {
+            if ($path === '/admin/master-data/vendors') {
+                $response->assertInertia(fn (Assert $page) => $page
+                    ->component('Admin/MasterData/Vendors/Index'));
+            } elseif ($path === '/admin/master-data/cities') {
+                $response->assertInertia(fn (Assert $page) => $page
+                    ->component('Admin/MasterData/Cities/Index')
+                    ->has('cities', 0)
+                    ->has('sections', 5));
+            } elseif ($path === '/admin/master-data/budget-scenarios') {
+                $response->assertInertia(fn (Assert $page) => $page
+                    ->component('Admin/MasterData/BudgetScenarios/Index')
+                    ->has('scenarios', 0)
+                    ->has('sections', 5));
+            } elseif (str_starts_with($path, '/admin/master-data/')) {
                 $response->assertSee('data-table-search', false)
                     ->assertSee('table-empty-state-icon', false);
             }
@@ -415,8 +439,9 @@ class AdminPanelTest extends TestCase
         }
 
         $this->get('/admin/master-data/cities')
-            ->assertSee('Belum ada kota venue')
-            ->assertSee('table-empty-state-icon', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/MasterData/Cities/Index')
+                ->has('cities', 0));
     }
 
     public function test_admin_dashboard_displays_analytics_for_accounts_and_weddings(): void
@@ -433,18 +458,19 @@ class AdminPanelTest extends TestCase
             'venue_city_id' => $city->id,
         ]);
 
-        $response = $this->asUser($admin)->get('/admin')
+        $this->asUser($admin)->get('/admin')
             ->assertOk()
-            ->assertSee('Analitik aplikasi')
-            ->assertSee('Total rencana')
-            ->assertSee('Pernikahan dalam 90 hari')
-            ->assertSee('Pertumbuhan akun & rencana', false)
-            ->assertSee('1 akun baru, 1 rencana baru')
-            ->assertSee('Kota venue populer')
-            ->assertSee('Bandung');
-
-        $this->assertSame(6, substr_count($response->getContent(), 'class="admin-month-column"'));
-        $this->assertSame(1, substr_count($response->getContent(), 'class="admin-analytics-row admin-city-row"'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.stats.weddings', 1)
+                ->where('analytics.stats.dated_weddings', 1)
+                ->has('analytics.growth', 6)
+                ->where('analytics.growth.5.customers', 1)
+                ->where('analytics.growth.5.weddings', 1)
+                ->has('analytics.upcoming_months', 6)
+                ->has('analytics.top_cities', 1)
+                ->where('analytics.top_cities.0.name', 'Bandung')
+                ->where('analytics.top_cities.0.wedding_count', 1));
     }
 
     public function test_admin_can_save_multiple_purchase_links_for_gift_templates(): void
@@ -545,7 +571,9 @@ class AdminPanelTest extends TestCase
 
         $this->asUser($customer)->get('/dashboard')
             ->assertOk()
-            ->assertSee('href="'.$donationUrl.'"', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Dashboard/Index')
+                ->where('donationUrl', $donationUrl));
 
         $this->actingAs($admin)->withSession([
             'auth_absolute_expires_at' => now()->addDay()->timestamp,
@@ -735,8 +763,12 @@ class AdminPanelTest extends TestCase
 
         $this->asUser($customer)->get('/dashboard')
             ->assertOk()
-            ->assertSee('data-ad-slot="0987654321"', false)
-            ->assertDontSee('data-ad-slot="1234567890"', false);
+            ->assertSee('data-adsense-enabled="true"', false)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Dashboard/Index')
+                ->where('adsense.enabled', true)
+                ->where('adsense.publisher_id', 'ca-pub-1234567890123456')
+                ->where('adsense.slot_id', '0987654321'));
 
         $this->get('/budget')
             ->assertOk()
@@ -783,9 +815,12 @@ class AdminPanelTest extends TestCase
         $vendorId = DB::table('vendors')->where('wedding_id', $wedding->id)->value('id');
         $this->get('/vendors?tab=mine')
             ->assertOk()
-            ->assertSee('vendor-edit-'.$vendorId)
-            ->assertSee('data-open-dialog="vendor-edit-'.$vendorId.'"', false)
-            ->assertSee('aria-label="Tutup form ubah vendor"', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('vendorTab', 'mine')
+                ->where('myVendorsTotal', 1)
+                ->where('myVendors.data.0.id', $vendorId)
+                ->where('myVendors.data.0.name', 'Vendor manual'));
     }
 
     public function test_changing_venue_city_updates_the_recommended_vendor_list(): void
@@ -817,13 +852,19 @@ class AdminPanelTest extends TestCase
         $customer->weddings()->attach($wedding->id, ['role' => 'owner']);
         $this->asUser($customer)->get('/vendors')
             ->assertOk()
-            ->assertSee('Catering Jakarta')
-            ->assertDontSee('Catering Bandung');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('recommendationCity.name', 'Jakarta')
+                ->where('recommendedVendorCount', 1)
+                ->where('recommendedVendors.data.0.name', 'Catering Jakarta'));
 
         $this->get("/vendors?city_id={$bandung->id}")
             ->assertOk()
-            ->assertSee('Catering Bandung')
-            ->assertDontSee('Catering Jakarta');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('recommendationCity.name', 'Bandung')
+                ->where('recommendedVendorCount', 1)
+                ->where('recommendedVendors.data.0.name', 'Catering Bandung'));
         $this->assertDatabaseHas('weddings', [
             'id' => $wedding->id,
             'venue_city_id' => $jakarta->id,
@@ -850,13 +891,16 @@ class AdminPanelTest extends TestCase
         ]);
         $this->get('/vendors')
             ->assertOk()
-            ->assertSee('Catering Bandung')
-            ->assertDontSee('Catering Jakarta');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Vendors/Index')
+                ->where('recommendationCity.name', 'Bandung')
+                ->where('recommendedVendors.data.0.name', 'Catering Bandung'));
     }
 
     public function test_admin_can_replace_and_remove_vendor_catalog_images(): void
     {
-        Storage::fake('public');
+        config(['filesystems.vendor_image_disk' => 'r2_public']);
+        Storage::fake('r2_public');
         $admin = $this->makeUser('vendor-image-admin@example.test', 'admin');
         $city = City::query()->create(['name' => 'Surabaya']);
         $category = VendorCategory::query()->create(['name' => 'Dekorasi']);
@@ -871,15 +915,13 @@ class AdminPanelTest extends TestCase
 
         $vendor = VendorCatalog::query()->where('name', 'Dekorasi Mawar')->firstOrFail();
         $originalImagePath = $vendor->image_path;
-        Storage::disk('public')->assertExists($originalImagePath);
+        Storage::disk('r2_public')->assertExists($originalImagePath);
         $this->get('/admin/master-data/vendors')
             ->assertOk()
-            ->assertSee('enctype="multipart/form-data"', false)
-            ->assertSee('name="image"', false)
-            ->assertSee('data-image-preview-input', false)
-            ->assertSee($vendor->image_url, false)
-            ->assertSee('data-open-dialog="catalog-vendor-edit-'.$vendor->id.'"', false)
-            ->assertSee('class="app-dialog admin-vendor-dialog"', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/MasterData/Vendors/Index')
+                ->where('vendors.0.id', $vendor->id)
+                ->where('vendors.0.image_url', $vendor->image_url));
 
         $this->put("/admin/master-data/vendors/{$vendor->id}", [
             'image' => UploadedFile::fake()->image('dekorasi-baru.jpg'),
@@ -887,14 +929,14 @@ class AdminPanelTest extends TestCase
 
         $replacementImagePath = $vendor->fresh()->image_path;
         $this->assertNotSame($originalImagePath, $replacementImagePath);
-        Storage::disk('public')->assertMissing($originalImagePath);
-        Storage::disk('public')->assertExists($replacementImagePath);
+        Storage::disk('r2_public')->assertMissing($originalImagePath);
+        Storage::disk('r2_public')->assertExists($replacementImagePath);
 
         $this->delete("/admin/master-data/vendors/{$vendor->id}")
             ->assertRedirect(route('admin.master-data.index', 'vendors'));
 
         $this->assertDatabaseMissing('vendor_catalog', ['id' => $vendor->id]);
-        Storage::disk('public')->assertMissing($replacementImagePath);
+        Storage::disk('r2_public')->assertMissing($replacementImagePath);
     }
 
     public function test_admin_can_disable_and_enable_ai_assistant(): void

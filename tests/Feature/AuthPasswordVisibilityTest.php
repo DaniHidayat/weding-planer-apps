@@ -2,25 +2,21 @@
 
 namespace Tests\Feature;
 
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AuthPasswordVisibilityTest extends TestCase
 {
-    public function test_login_and_registration_password_fields_have_show_hide_controls(): void
+    public function test_login_and_registration_use_inertia_pages(): void
     {
-        $login = $this->get('/login');
-        $login->assertOk()
-            ->assertSee('type="password"', false)
-            ->assertSee('data-password-toggle', false)
-            ->assertSee('id="password-visibility"', false);
+        $this->get('/login')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->has('urls.forgotPassword'));
 
-        $registration = $this->get('/register');
-        $registration->assertOk()
-            ->assertSee('id="password"', false)
-            ->assertSee('id="password_confirmation"', false)
-            ->assertSee('data-password-toggle', false)
-            ->assertSee('id="password-visibility"', false);
-
-        $this->assertSame(2, substr_count($registration->getContent(), 'class="password-toggle"'));
+        $this->get('/register')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Register')
+                ->has('urls.registerStore'));
     }
 }

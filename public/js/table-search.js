@@ -1,4 +1,6 @@
 (() => {
+    const pendingSearchLoads = new WeakMap();
+
     const normalize = (value) => value
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -46,8 +48,33 @@
     document.addEventListener('input', (event) => {
         const input = event.target;
         if (input instanceof HTMLInputElement && input.matches('[data-table-search]')) {
+            const table = document.getElementById(input.dataset.tableSearchTarget);
+            const container = table?.closest('[data-infinite-scroll]');
+            const list = container?.querySelector('[data-infinite-list]');
+            if (!table) {
+                filterTable(input);
+                return;
+            }
+            if (input.value.trim() && list?.dataset.nextPage && window.loadAllInfiniteItems) {
+                filterTable(input);
+                if (!pendingSearchLoads.has(table)) {
+                    const load = window.loadAllInfiniteItems(container)
+                        .then(() => filterTable(input))
+                        .catch((error) => {
+                            console.error('Pencarian daftar gagal memuat data berikutnya:', error);
+                            filterTable(input);
+                        })
+                        .finally(() => pendingSearchLoads.delete(table));
+                    pendingSearchLoads.set(table, load);
+                }
+                return;
+            }
             filterTable(input);
         }
+    });
+
+    document.addEventListener('planner:infinite-list-loaded', () => {
+        document.querySelectorAll('[data-table-search]').forEach(filterTable);
     });
 
     document.querySelectorAll('[data-table-search]').forEach(filterTable);

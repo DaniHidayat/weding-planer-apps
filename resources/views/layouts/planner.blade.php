@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f7f7f2">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#4b6654">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="Rencanakan hari istimewamu dengan tenang bersama Bismillah Nikah.">
@@ -50,7 +51,7 @@
                         @php($currentGroup = $item['group'])
                         <p class="nav-caption {{ $loop->first ? '' : 'nav-caption-spaced' }}">{{ $currentGroup }}</p>
                     @endif
-                    <a class="nav-link {{ $page === $item['page'] ? 'active' : '' }}" href="{{ $item['page'] === 'dashboard' ? route('dashboard') : route('planner.'.$item['page']) }}">
+                    <a class="nav-link {{ $page === $item['page'] ? 'active' : '' }}" href="{{ $item['page'] === 'dashboard' ? route('dashboard') : route('planner.'.$item['page']) }}" @if ($item['page'] === 'timeline') data-native-navigation @endif>
                         <span class="nav-icon">{{ $item['icon'] }}</span>{{ $item['name'] }}
                         @if ($item['page'] === 'timeline')
                             <span class="nav-count">{{ $metrics['tasks_total'] - $metrics['tasks_done'] }}</span>
@@ -76,6 +77,13 @@
                 <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ $pageTitle }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ now()->translatedFormat('j M Y') }}</span>
+                    <button type="button" class="icon-button notification-button" aria-label="Notifikasi" title="Notifikasi">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <i aria-hidden="true"></i>
+                    </button>
                     <a class="top-avatar" href="{{ route('devices.index') }}" aria-label="Perangkat login" data-native-navigation>{{ mb_substr(auth()->user()->name, 0, 1) }}</a>
                 </div>
             </header>
@@ -89,11 +97,25 @@
 
     @php($mobileMorePages = ['savings', 'scenarios', 'gifts', 'documents', 'vendors', 'guests', 'rundown', 'playlist'])
     <nav class="mobile-nav" id="planner-mobile-nav" aria-label="Navigasi mobile">
-        @foreach (['dashboard' => ['⌂', 'Beranda'], 'timeline' => ['◷', 'Timeline'], 'budget' => ['▤', 'Anggaran']] as $mobilePage => $mobileItem)
-            <a class="mobile-nav-link {{ $page === $mobilePage ? 'active' : '' }}" href="{{ $mobilePage === 'dashboard' ? route('dashboard') : route('planner.'.$mobilePage) }}"><span>{{ $mobileItem[0] }}</span>{{ $mobileItem[1] }}</a>
+        @foreach (['dashboard' => 'Beranda', 'timeline' => 'Timeline', 'budget' => 'Anggaran'] as $mobilePage => $mobileLabel)
+            <a class="mobile-nav-link {{ $page === $mobilePage ? 'active' : '' }}" href="{{ $mobilePage === 'dashboard' ? route('dashboard') : route('planner.'.$mobilePage) }}" @if ($mobilePage === 'timeline') data-native-navigation @endif>
+                <span class="mobile-nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false">
+                        @if ($mobilePage === 'dashboard')
+                            <path d="m3 10 9-7 9 7"></path><path d="M5 9v12h14V9"></path><path d="M9 21v-6h6v6"></path>
+                        @elseif ($mobilePage === 'timeline')
+                            <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path>
+                        @else
+                            <rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h8"></path>
+                        @endif
+                    </svg>
+                </span>{{ $mobileLabel }}
+            </a>
         @endforeach
         <details class="mobile-more">
-            <summary class="mobile-nav-link {{ in_array($page, $mobileMorePages, true) ? 'active' : '' }}"><span>•••</span>Lainnya</summary>
+            <summary class="mobile-nav-link {{ in_array($page, $mobileMorePages, true) ? 'active' : '' }}">
+                <span class="mobile-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg></span>Lainnya
+            </summary>
             <div class="mobile-more-panel">
                 @foreach ($mobileMorePages as $mobilePage)
                     <a class="{{ $page === $mobilePage ? 'active' : '' }}" href="{{ route('planner.'.$mobilePage) }}">{{ $navigation[array_search($mobilePage, array_column($navigation, 'page'))]['name'] }}</a>
@@ -106,6 +128,10 @@
         </details>
     </nav>
 
+    <div class="pull-refresh-indicator" id="pull-refresh-indicator" role="status" aria-live="polite" aria-hidden="true">
+        <span class="pull-refresh-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="pull-refresh-label" id="pull-refresh-label">Tarik untuk memperbarui</span>
+    </div>
     <div class="page-transition-loader" id="page-transition-loader" role="status" aria-live="polite" hidden>
         <span class="page-transition-spinner" aria-hidden="true"></span>
         <span id="page-transition-message">Memuat halaman...</span>
@@ -183,6 +209,10 @@
             let requestInProgress = false;
             let loaderTimeout;
             let pendingDeleteForm = null;
+            const pendingInfiniteLoads = new WeakMap();
+            const infiniteObservers = new WeakMap();
+            const pageCache = new Map();
+            const maxCachedPages = 10;
 
             deleteDialog.addEventListener('close', () => {
                 pendingDeleteForm = null;
@@ -190,15 +220,8 @@
 
             const canHandleUrl = (url) => url.origin === window.location.origin && !url.pathname.startsWith('/api/');
 
-            const showLoader = (message) => {
-                window.clearTimeout(loaderTimeout);
-                loader.removeAttribute('data-error');
-                loader.setAttribute('role', 'status');
-                loaderMessage.textContent = message;
-                loader.hidden = false;
-            };
-
             const showError = () => {
+                window.clearTimeout(loaderTimeout);
                 loader.dataset.error = 'true';
                 loader.setAttribute('role', 'alert');
                 loaderMessage.textContent = 'Proses gagal. Periksa koneksi lalu coba lagi.';
@@ -233,6 +256,209 @@
             };
 
             showDashboardDonationPrompt();
+
+            const getInfiniteList = (container) => container.matches('[data-infinite-list]')
+                ? container
+                : container.querySelector('[data-infinite-list]');
+
+            const loadNextInfinitePage = (container) => {
+                if (pendingInfiniteLoads.has(container)) {
+                    return pendingInfiniteLoads.get(container);
+                }
+
+                const list = getInfiniteList(container);
+                const nextPage = list?.dataset.nextPage;
+                if (!list || !nextPage) {
+                    return Promise.resolve(false);
+                }
+
+                const promise = (async () => {
+                    container.dataset.infiniteLoading = 'true';
+                    container.setAttribute('aria-busy', 'true');
+                    const status = container.querySelector('[data-infinite-status]');
+                    if (status) status.textContent = 'Memuat data...';
+
+                    try {
+                        const response = await fetch(nextPage, {
+                            headers: { Accept: 'text/html' },
+                            credentials: 'same-origin',
+                        });
+                        if (!response.ok) {
+                            throw new Error(`Permintaan data gagal dengan status ${response.status}`);
+                        }
+
+                        const html = await response.text();
+                        const nextDocument = new DOMParser().parseFromString(html, 'text/html');
+                        const nextContainer = nextDocument.querySelector('[data-infinite-scroll]');
+                        const nextList = nextContainer && getInfiniteList(nextContainer);
+                        if (!nextList) {
+                            throw new Error('Daftar data berikutnya tidak ditemukan pada respons.');
+                        }
+
+                        const incomingItems = [...nextList.querySelectorAll('[data-infinite-item]')];
+                        if (incomingItems.length === 0) {
+                            throw new Error('Respons halaman berikutnya tidak berisi data.');
+                        }
+
+                        incomingItems.forEach((item) => {
+                            const group = item.closest('[data-infinite-group]')?.dataset.infiniteGroup;
+                            const target = group
+                                ? [...list.querySelectorAll('[data-infinite-group]')].find((candidate) => candidate.dataset.infiniteGroup === group)
+                                : list;
+                            if (!target) {
+                                throw new Error(`Kelompok daftar "${group}" tidak ditemukan.`);
+                            }
+                            target.appendChild(document.importNode(item, true));
+
+                            const section = target.closest('[data-playlist-moment]');
+                            if (section) {
+                                section.hidden = false;
+                                delete section.dataset.emptyMoment;
+                                const emptyDrop = target.querySelector('[data-playlist-empty-drop]');
+                                if (emptyDrop) emptyDrop.hidden = true;
+                                const songRows = [...target.querySelectorAll('[data-song-number]')];
+                                songRows.forEach((number, index) => {
+                                    number.textContent = String(index + 1).padStart(2, '0');
+                                });
+                                const count = section.querySelector('[data-moment-count]');
+                                if (count) count.textContent = `${songRows.length} lagu`;
+                            }
+                        });
+
+                        list.dataset.nextPage = nextList.dataset.nextPage || '';
+                        const sentinel = container.querySelector('[data-infinite-sentinel]');
+                        if (list.dataset.nextPage) {
+                            if (status) status.textContent = 'Gulir ke bawah untuk memuat 10 data berikutnya';
+                        } else {
+                            if (sentinel) sentinel.hidden = true;
+                        }
+                        document.dispatchEvent(new CustomEvent('planner:infinite-list-loaded', { detail: { container } }));
+                        return true;
+                    } catch (error) {
+                        console.error('Gagal memuat data berikutnya:', error);
+                        if (status) status.textContent = 'Data gagal dimuat. Gulir kembali untuk mencoba lagi.';
+                        throw error;
+                    } finally {
+                        delete container.dataset.infiniteLoading;
+                        container.removeAttribute('aria-busy');
+                    }
+                })();
+
+                pendingInfiniteLoads.set(container, promise);
+                promise.finally(() => pendingInfiniteLoads.delete(container)).catch(() => {});
+                return promise;
+            };
+
+            window.loadAllInfiniteItems = async (container) => {
+                let list = getInfiniteList(container);
+                while (list?.dataset.nextPage) {
+                    await loadNextInfinitePage(container);
+                    list = getInfiniteList(container);
+                }
+            };
+
+            window.initializeInfiniteScroll = (scope = document) => {
+                scope.querySelectorAll('[data-infinite-scroll]').forEach((container) => {
+                    const list = getInfiniteList(container);
+                    const sentinel = container.querySelector('[data-infinite-sentinel]');
+                    if (!list?.dataset.nextPage || !sentinel || infiniteObservers.has(container)) {
+                        return;
+                    }
+
+                    if ('IntersectionObserver' in window) {
+                        const observer = new IntersectionObserver((entries) => {
+                            if (entries.some((entry) => entry.isIntersecting)) {
+                                loadNextInfinitePage(container).catch(() => {});
+                            }
+                        }, { rootMargin: '0px 0px 180px 0px' });
+                        observer.observe(sentinel);
+                        infiniteObservers.set(container, observer);
+                    }
+                });
+            };
+
+            const pageCacheKey = (url) => {
+                const pageUrl = new URL(url, window.location.href);
+                pageUrl.searchParams.delete('page');
+                pageUrl.searchParams.sort();
+                return `${pageUrl.pathname}${pageUrl.search}`;
+            };
+
+            const cacheCurrentPage = (url) => {
+                const shell = document.getElementById('planner-shell');
+                const mobileNav = document.getElementById('planner-mobile-nav');
+                const content = shell?.querySelector('.page-content');
+                if (!shell || !mobileNav || !content) {
+                    return;
+                }
+
+                const key = pageCacheKey(url);
+                pageCache.delete(key);
+                pageCache.set(key, {
+                    content: content.cloneNode(true),
+                    title: document.title,
+                    bodyClass: document.body.className,
+                    breadcrumb: shell.querySelector('.breadcrumb strong')?.textContent ?? null,
+                    navCount: shell.querySelector('.nav-count')?.textContent ?? null,
+                    navActive: [...shell.querySelectorAll('.nav-link')].map((link) => link.classList.contains('active')),
+                    mobileNavActive: [...mobileNav.querySelectorAll('.mobile-nav-link')].map((link) => link.classList.contains('active')),
+                });
+
+                while (pageCache.size > maxCachedPages) {
+                    pageCache.delete(pageCache.keys().next().value);
+                }
+            };
+
+            const getCachedPage = (url) => {
+                const key = pageCacheKey(url);
+                const cachedPage = pageCache.get(key);
+                if (!cachedPage) {
+                    return null;
+                }
+
+                pageCache.delete(key);
+                pageCache.set(key, cachedPage);
+
+                return cachedPage;
+            };
+
+            const restoreCachedPage = (cachedPage) => {
+                const shell = document.getElementById('planner-shell');
+                const mobileNav = document.getElementById('planner-mobile-nav');
+                const content = shell?.querySelector('.page-content');
+                if (!shell || !mobileNav || !content) {
+                    return false;
+                }
+
+                content.replaceWith(cachedPage.content.cloneNode(true));
+                const breadcrumb = shell.querySelector('.breadcrumb strong');
+                const navCount = shell.querySelector('.nav-count');
+                if (breadcrumb && cachedPage.breadcrumb !== null) {
+                    breadcrumb.textContent = cachedPage.breadcrumb;
+                }
+                if (navCount && cachedPage.navCount !== null) {
+                    navCount.textContent = cachedPage.navCount;
+                }
+                shell.querySelectorAll('.nav-link').forEach((link, index) => {
+                    link.classList.toggle('active', cachedPage.navActive[index] ?? false);
+                });
+                mobileNav.querySelectorAll('.mobile-nav-link').forEach((link, index) => {
+                    link.classList.toggle('active', cachedPage.mobileNavActive[index] ?? false);
+                });
+                shell.querySelector('[data-toast-region]')?.remove();
+                document.body.className = cachedPage.bodyClass;
+                document.title = cachedPage.title;
+                window.initializeToastAlerts(shell);
+                window.initializeInfiniteScroll(shell);
+                shell.querySelectorAll('[data-featured-carousel-track]').forEach(updateFeaturedCarousel);
+                showDashboardDonationPrompt();
+                window.scrollTo(0, 0);
+
+                return true;
+            };
+
+            cacheCurrentPage(window.location.href);
+            window.initializeInfiniteScroll();
 
             const searchYoutubeSongs = async (button) => {
                 const form = button.closest('[data-playlist-search-form]');
@@ -373,12 +599,64 @@
                 requestInProgress = true;
                 loader.hidden = true;
                 window.clearTimeout(loaderTimeout);
-                const delayedLoader = window.setTimeout(
-                    () => showLoader(options.message || 'Memuat halaman...'),
-                    250,
-                );
+                let originalPageContent = null;
+                let loadingPageContent = null;
 
                 try {
+                    const isGetRequest = (options.method || 'GET').toUpperCase() === 'GET';
+                    if (isGetRequest) {
+                        cacheCurrentPage(window.location.href);
+                        const cachedPage = options.forceRefresh ? null : getCachedPage(url);
+                        if (cachedPage && restoreCachedPage(cachedPage)) {
+                            const cachedUrl = new URL(url, window.location.href);
+                            if (options.history === 'push') {
+                                window.history.pushState({}, '', cachedUrl.href);
+                            } else if (options.history === 'replace') {
+                                window.history.replaceState({}, '', cachedUrl.href);
+                            }
+                            loader.hidden = true;
+                            window.scrollTo(0, 0);
+
+                            return;
+                        }
+
+                        const currentPageContent = document.querySelector('#planner-shell .page-content');
+                        if (currentPageContent) {
+                            originalPageContent = currentPageContent;
+                            loadingPageContent = currentPageContent.cloneNode(false);
+                            loadingPageContent.setAttribute('aria-busy', 'true');
+                            loadingPageContent.innerHTML = `
+                                <div class="page-skeleton" role="status" aria-label="Memuat halaman">
+                                    <span class="page-skeleton-status">Memuat halaman...</span>
+                                    <div class="page-skeleton-visuals" aria-hidden="true">
+                                        <div class="page-skeleton-heading">
+                                            <span class="page-skeleton-line page-skeleton-heading-line"></span>
+                                            <span class="page-skeleton-line page-skeleton-subheading-line"></span>
+                                        </div>
+                                        <div class="page-skeleton-stats">
+                                            <div class="page-skeleton-card"><span class="page-skeleton-line page-skeleton-short-line"></span><span class="page-skeleton-line page-skeleton-value-line"></span><span class="page-skeleton-line page-skeleton-medium-line"></span></div>
+                                            <div class="page-skeleton-card"><span class="page-skeleton-line page-skeleton-short-line"></span><span class="page-skeleton-line page-skeleton-value-line"></span><span class="page-skeleton-line page-skeleton-medium-line"></span></div>
+                                            <div class="page-skeleton-card"><span class="page-skeleton-line page-skeleton-short-line"></span><span class="page-skeleton-line page-skeleton-value-line"></span><span class="page-skeleton-line page-skeleton-medium-line"></span></div>
+                                        </div>
+                                        <div class="page-skeleton-columns">
+                                            <div class="page-skeleton-card page-skeleton-list">
+                                                <span class="page-skeleton-line page-skeleton-medium-line"></span>
+                                                <span class="page-skeleton-line"></span>
+                                                <span class="page-skeleton-line"></span>
+                                                <span class="page-skeleton-line page-skeleton-long-line"></span>
+                                            </div>
+                                            <div class="page-skeleton-card page-skeleton-list">
+                                                <span class="page-skeleton-line page-skeleton-medium-line"></span>
+                                                <span class="page-skeleton-line"></span>
+                                                <span class="page-skeleton-line page-skeleton-long-line"></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>`;
+                            currentPageContent.replaceWith(loadingPageContent);
+                        }
+                    }
+
                     const response = await fetch(url, {
                         method: options.method || 'GET',
                         body: options.body,
@@ -400,21 +678,57 @@
                     const nextDocument = new DOMParser().parseFromString(html, 'text/html');
                     const nextShell = nextDocument.getElementById('planner-shell');
                     const nextMobileNav = nextDocument.getElementById('planner-mobile-nav');
+                    const nextPageContent = nextShell?.querySelector('.page-content');
+                    const currentShell = document.getElementById('planner-shell');
+                    const currentPageContent = currentShell?.querySelector('.page-content');
+                    const currentMobileNav = document.getElementById('planner-mobile-nav');
 
-                    if (!nextShell || !nextMobileNav) {
+                    if (!nextShell || !nextMobileNav || !nextPageContent || !currentShell || !currentPageContent || !currentMobileNav) {
                         window.location.assign(responseUrl.href);
                         return;
                     }
 
-                    nextShell.querySelector('.page-content')?.classList.add('is-page-entering');
-                    const currentShell = document.getElementById('planner-shell');
-                    const currentMobileNav = document.getElementById('planner-mobile-nav');
-                    currentShell.replaceWith(nextShell);
-                    currentMobileNav.replaceWith(nextMobileNav);
-                    nextShell.querySelectorAll('[data-featured-carousel-track]').forEach(updateFeaturedCarousel);
+                    const syncActiveLinks = (currentRoot, nextRoot, selector) => {
+                        const currentLinks = [...currentRoot.querySelectorAll(selector)];
+                        const nextLinks = [...nextRoot.querySelectorAll(selector)];
+
+                        currentLinks.forEach((link, index) => {
+                            link.classList.toggle('active', nextLinks[index]?.classList.contains('active') ?? false);
+                        });
+                    };
+                    const currentToast = currentShell.querySelector('[data-toast-region]');
+                    const nextToast = nextShell.querySelector('[data-toast-region]');
+                    const currentBreadcrumb = currentShell.querySelector('.breadcrumb strong');
+                    const nextBreadcrumb = nextShell.querySelector('.breadcrumb strong');
+                    const currentNavCount = currentShell.querySelector('.nav-count');
+                    const nextNavCount = nextShell.querySelector('.nav-count');
+
+                    currentPageContent.replaceWith(nextPageContent);
+                    if (currentToast && nextToast) {
+                        currentToast.replaceWith(nextToast);
+                    } else if (currentToast) {
+                        currentToast.remove();
+                    } else if (nextToast) {
+                        currentShell.querySelector('.page-content').before(nextToast);
+                    }
+
+                    if (currentBreadcrumb && nextBreadcrumb) {
+                        currentBreadcrumb.textContent = nextBreadcrumb.textContent;
+                    }
+                    if (currentNavCount && nextNavCount) {
+                        currentNavCount.textContent = nextNavCount.textContent;
+                    }
+
+                    syncActiveLinks(currentShell, nextShell, '.nav-link');
+                    syncActiveLinks(currentMobileNav, nextMobileNav, '.mobile-nav-link');
+                    currentShell.querySelectorAll('[data-featured-carousel-track]').forEach(updateFeaturedCarousel);
                     document.body.className = nextDocument.body.className;
                     document.title = nextDocument.title;
-                    window.initializeToastAlerts(nextShell);
+                    window.initializeToastAlerts(currentShell);
+                    if (!isGetRequest || options.forceRefresh) {
+                        pageCache.clear();
+                    }
+                    window.initializeInfiniteScroll(currentShell);
                     showDashboardDonationPrompt();
 
                     if (options.history === 'push') {
@@ -423,13 +737,18 @@
                         window.history.replaceState({}, '', responseUrl.href);
                     }
 
-                    window.scrollTo(0, 0);
+                    if (!options.preserveScroll) {
+                        window.scrollTo(0, 0);
+                    }
+                    cacheCurrentPage(responseUrl);
                     loader.hidden = true;
                 } catch (error) {
                     console.error('Navigasi planner gagal:', error);
+                    if (loadingPageContent?.isConnected && originalPageContent) {
+                        loadingPageContent.replaceWith(originalPageContent);
+                    }
                     showError();
                 } finally {
-                    window.clearTimeout(delayedLoader);
                     if (
                         options.submitter instanceof HTMLButtonElement
                         && options.submitter.isConnected
@@ -437,12 +756,120 @@
                     ) {
                         options.submitter.innerHTML = options.submitter.dataset.savingOriginalHtml;
                         delete options.submitter.dataset.savingOriginalHtml;
+                        if (options.submitter.dataset.savingOriginalLabel !== undefined) {
+                            options.submitter.setAttribute('aria-label', options.submitter.dataset.savingOriginalLabel);
+                            delete options.submitter.dataset.savingOriginalLabel;
+                        }
                         options.submitter.disabled = false;
                         options.submitter.removeAttribute('aria-busy');
                     }
                     requestInProgress = false;
                 }
             };
+
+            const pullRefreshIndicator = document.getElementById('pull-refresh-indicator');
+            const pullRefreshLabel = document.getElementById('pull-refresh-label');
+            const pullRefreshThreshold = 72;
+            let pullStartX = null;
+            let pullStartY = null;
+            let pullDistance = 0;
+            let pullRefreshing = false;
+
+            const hidePullRefreshIndicator = () => {
+                pullRefreshIndicator.removeAttribute('data-visible');
+                pullRefreshIndicator.removeAttribute('data-ready');
+                pullRefreshIndicator.removeAttribute('data-loading');
+                pullRefreshIndicator.setAttribute('aria-hidden', 'true');
+                pullRefreshIndicator.style.removeProperty('--pull-offset');
+                pullRefreshLabel.textContent = 'Tarik untuk memperbarui';
+            };
+
+            document.addEventListener('touchstart', (event) => {
+                if (
+                    !window.matchMedia('(max-width: 760px)').matches
+                    || window.scrollY > 0
+                    || requestInProgress
+                    || pullRefreshing
+                    || event.touches.length !== 1
+                    || document.querySelector('dialog[open]')
+                ) {
+                    return;
+                }
+
+                const target = event.target instanceof Element ? event.target : null;
+                if (!target || target.closest('input, textarea, select, button, a, [contenteditable="true"], .mobile-nav, .mobile-more-panel, .form-popover, .table-wrap, .gantt-table-scroll, [data-featured-carousel-track]')) {
+                    return;
+                }
+
+                pullStartX = event.touches[0].clientX;
+                pullStartY = event.touches[0].clientY;
+                pullDistance = 0;
+            }, { passive: true });
+
+            document.addEventListener('touchmove', (event) => {
+                if (pullStartY === null || pullStartX === null || event.touches.length !== 1) {
+                    return;
+                }
+
+                const deltaX = event.touches[0].clientX - pullStartX;
+                const deltaY = event.touches[0].clientY - pullStartY;
+                if (deltaY <= 0 || Math.abs(deltaX) > Math.abs(deltaY) || window.scrollY > 0) {
+                    hidePullRefreshIndicator();
+                    pullStartX = null;
+                    pullStartY = null;
+                    pullDistance = 0;
+                    return;
+                }
+
+                if (event.cancelable) {
+                    event.preventDefault();
+                }
+                pullDistance = Math.min(deltaY * 0.85, 110);
+                pullRefreshIndicator.style.setProperty('--pull-offset', `${pullDistance}px`);
+                pullRefreshIndicator.setAttribute('data-visible', '');
+                pullRefreshIndicator.setAttribute('aria-hidden', 'false');
+
+                if (pullDistance >= pullRefreshThreshold) {
+                    pullRefreshIndicator.setAttribute('data-ready', '');
+                    pullRefreshLabel.textContent = 'Lepas untuk memuat ulang';
+                } else {
+                    pullRefreshIndicator.removeAttribute('data-ready');
+                    pullRefreshLabel.textContent = 'Tarik untuk memperbarui';
+                }
+            }, { passive: false });
+
+            const finishPullToRefresh = async () => {
+                pullStartX = null;
+                pullStartY = null;
+                if (pullDistance < pullRefreshThreshold || requestInProgress || pullRefreshing) {
+                    pullDistance = 0;
+                    hidePullRefreshIndicator();
+                    return;
+                }
+
+                pullDistance = 0;
+                pullRefreshing = true;
+                pullRefreshIndicator.setAttribute('data-loading', '');
+                pullRefreshIndicator.style.setProperty('--pull-offset', `${pullRefreshThreshold}px`);
+                pullRefreshLabel.textContent = 'Memuat data terbaru...';
+
+                try {
+                    await updatePage(window.location.href, { history: 'replace', forceRefresh: true });
+                } finally {
+                    pullRefreshing = false;
+                    hidePullRefreshIndicator();
+                }
+            };
+
+            document.addEventListener('touchend', () => {
+                finishPullToRefresh();
+            }, { passive: true });
+            document.addEventListener('touchcancel', () => {
+                pullStartX = null;
+                pullStartY = null;
+                pullDistance = 0;
+                hidePullRefreshIndicator();
+            }, { passive: true });
 
             document.querySelectorAll('[data-featured-carousel-track]').forEach(updateFeaturedCarousel);
             document.addEventListener('scroll', (event) => {
@@ -499,7 +926,14 @@
 
                 const printButton = event.target.closest('[data-print-page]');
                 if (printButton) {
-                    window.print();
+                    const infiniteContainers = [...document.querySelectorAll('[data-infinite-scroll]')]
+                        .filter((container) => getInfiniteList(container)?.dataset.nextPage);
+                    Promise.all(infiniteContainers.map((container) => window.loadAllInfiniteItems(container)))
+                        .then(() => window.print())
+                        .catch((error) => {
+                            console.error('Gagal memuat seluruh daftar untuk dicetak:', error);
+                            showError();
+                        });
                     return;
                 }
 
@@ -589,6 +1023,11 @@
                 const link = event.target.closest('a');
                 if (!link || link.hasAttribute('data-native-navigation') || link.hasAttribute('download') || (link.target && link.target !== '_self')) {
                     return;
+                }
+
+                const mobileMoreMenu = link.closest('.mobile-more');
+                if (mobileMoreMenu) {
+                    mobileMoreMenu.open = false;
                 }
 
                 const url = new URL(link.href, window.location.href);
@@ -697,7 +1136,13 @@
                     loadingButton.dataset.savingOriginalHtml = loadingButton.innerHTML;
                     loadingButton.disabled = true;
                     loadingButton.setAttribute('aria-busy', 'true');
-                    loadingButton.innerHTML = '<span class="button-saving-state"><span class="button-saving-spinner" aria-hidden="true"></span><span>Menyimpan...</span></span>';
+                    if (form.matches('.timeline-completion-form')) {
+                        loadingButton.dataset.savingOriginalLabel = loadingButton.getAttribute('aria-label') || '';
+                        loadingButton.setAttribute('aria-label', 'Menyimpan status tugas...');
+                        loadingButton.innerHTML = '<span class="timeline-checkbox-spinner" aria-hidden="true"></span>';
+                    } else {
+                        loadingButton.innerHTML = '<span class="button-saving-state"><span class="button-saving-spinner" aria-hidden="true"></span><span>Menyimpan...</span></span>';
+                    }
                 }
 
                 updatePage(url.href, {
@@ -706,6 +1151,7 @@
                     history: 'replace',
                     message: 'Menyimpan perubahan...',
                     submitter: loadingButton,
+                    preserveScroll: form.matches('.timeline-completion-form'),
                 });
             });
 
@@ -893,6 +1339,6 @@
         })();
     </script>
     @yield('page-scripts')
-    @include('components.ad-tracking', ['trackPageView' => false])
+    @include('components.ad-tracking', ['trackPageView' => false, 'hasAdSensePlacement' => false])
 </body>
 </html>

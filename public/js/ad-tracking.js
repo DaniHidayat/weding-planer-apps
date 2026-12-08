@@ -18,8 +18,7 @@
     const adsensePublisherId = root.dataset.adsenseEnabled === 'true' ? root.dataset.adsensePublisherId : '';
     const eventName = root.dataset.event;
     const hasPixel = Boolean(metaPixelId || tiktokPixelId || googleAdsConversionId);
-    const adsenseSlots = document.querySelectorAll('[data-adsense-slot]');
-    const hasAdsense = Boolean(adsensePublisherId && adsenseSlots.length);
+    const hasAdsense = Boolean(adsensePublisherId && root.dataset.adsenseEnabled === 'true');
     let consent = null;
     let storageAvailable = true;
     let integrationsInitialized = false;
@@ -156,6 +155,11 @@
             return;
         }
 
+        const adsenseSlots = document.querySelectorAll('[data-adsense-slot]');
+        if (adsenseSlots.length === 0) {
+            return;
+        }
+
         const adsbygoogle = window.adsbygoogle = window.adsbygoogle || [];
         adsbygoogle.requestNonPersonalizedAds = 0;
         if (!document.querySelector('[data-adsense-loader]')) {
@@ -169,6 +173,9 @@
 
         adsenseSlots.forEach((slot) => {
             const container = slot.closest('[data-adsense-container]');
+            if (!container) {
+                return;
+            }
             container.hidden = false;
             if (slot.dataset.requested === 'true') {
                 return;
@@ -188,6 +195,23 @@
                 requestAd();
             }
         });
+    }
+
+    function observeAdSenseSlots() {
+        if (!hasAdsense || !('MutationObserver' in window)) {
+            return;
+        }
+
+        const observer = new MutationObserver(() => {
+            if (consent === 'granted' && storageAvailable) {
+                const hasUnrequestedSlot = [...document.querySelectorAll('[data-adsense-slot]')]
+                    .some((slot) => slot.dataset.requested !== 'true');
+                if (hasUnrequestedSlot) {
+                    initializeAdSense();
+                }
+            }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
     }
 
     function initializeIntegrations() {
@@ -341,6 +365,7 @@
     });
 
     sanitizeCurrentUrl();
+    observeAdSenseSlots();
     if (consent === 'granted' && storageAvailable) {
         settingsButton.hidden = false;
         grantConsent(true, true);

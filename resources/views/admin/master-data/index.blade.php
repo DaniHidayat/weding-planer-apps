@@ -63,35 +63,6 @@
             <x-table-empty-state :colspan="5" :has-rows="$data->isNotEmpty()" title="Belum ada kategori vendor" description="Kategori standar tersedia setelah database di-seed." />
             </tbody>
         </table></div></div>
-    @elseif ($section === 'vendors')
-        <section class="card card-pad admin-form-card">
-            <h2 class="section-title">Tambah vendor rekomendasi</h2>
-            <p class="page-subtitle">Vendor ini akan direkomendasikan kepada customer yang memilih kota dan kategori yang sama.</p>
-            <form method="POST" action="{{ route('admin.master-data.store', $section) }}" enctype="multipart/form-data">@csrf
-                @include('admin.master-data.vendor-form', ['item' => null])
-                <button class="button button-primary" type="submit">Tambah vendor</button>
-            </form>
-        </section>
-        <x-table-search target="admin-vendors-table" aria-label="Cari vendor katalog" />
-        <div class="card data-list"><div class="table-wrap"><table id="admin-vendors-table" class="responsive-table">
-            <thead><tr><th>Vendor</th><th>Kota / kategori</th><th>Harga mulai</th><th>Status</th><th>Aksi</th></tr></thead>
-            <tbody>@foreach ($data as $vendor)
-                <tr data-table-search-row><td data-label="Vendor">@if ($vendor->image_url)<img class="admin-vendor-thumbnail" src="{{ $vendor->image_url }}" alt="Gambar {{ $vendor->name }}">@endif<strong>{{ $vendor->name }}</strong>@if ($vendor->tagline)<small class="admin-subline">{{ $vendor->tagline }}</small>@endif<small class="admin-subline">{{ $vendor->phone ?: 'Tanpa telepon' }} · {{ $vendor->pic ?: 'Tanpa PIC' }}</small></td><td data-label="Kota / kategori">{{ $vendor->city->name }}<small class="admin-subline">{{ $vendor->category->name }}</small></td><td data-label="Harga mulai">@if ($vendor->price_min !== null)Rp{{ number_format($vendor->price_min, 0, ',', '.') }}@if ($vendor->price_unit) / {{ $vendor->price_unit }}@endif @else — @endif</td><td data-label="Status"><span class="admin-vendor-status {{ $vendor->status }}">{{ ['draft' => 'Draft', 'published' => 'Dipublikasikan', 'archived' => 'Diarsipkan'][$vendor->status] ?? 'Draft' }}</span>@if ($vendor->is_verified)<small class="admin-subline">Terverifikasi</small>@endif @if ($vendor->is_featured)<small class="admin-subline">Unggulan</small>@endif</td><td data-label="Aksi">
-                    <button class="button button-quiet button-small" type="button" data-open-dialog="catalog-vendor-edit-{{ $vendor->id }}">Ubah</button>
-                    <dialog id="catalog-vendor-edit-{{ $vendor->id }}" class="app-dialog admin-vendor-dialog" aria-labelledby="catalog-vendor-edit-title-{{ $vendor->id }}">
-                        <form method="dialog" class="dialog-close-form"><button class="icon-button dialog-close" type="submit" aria-label="Tutup form ubah vendor">×</button></form>
-                        <div class="dialog-body">
-                            <p class="dialog-eyebrow">KATALOG VENDOR</p>
-                            <h2 id="catalog-vendor-edit-title-{{ $vendor->id }}" class="dialog-title">Ubah vendor</h2>
-                            <form method="POST" action="{{ route('admin.master-data.update', [$section, $vendor->id]) }}" enctype="multipart/form-data">@csrf @method('PUT')@include('admin.master-data.vendor-form', ['item' => $vendor])<div class="dialog-actions"><button class="button button-quiet" type="button" data-close-dialog>Tutup</button><button class="button button-primary" type="submit">Simpan perubahan</button></div></form>
-                        </div>
-                    </dialog>
-                    <form class="inline-delete" method="POST" action="{{ route('admin.master-data.destroy', [$section, $vendor->id]) }}">@csrf @method('DELETE')<button class="button button-danger button-small" type="submit">Hapus</button></form>
-                </td></tr>
-            @endforeach
-            <x-table-empty-state :colspan="5" :has-rows="$data->isNotEmpty()" title="Belum ada vendor rekomendasi" description="Tambahkan vendor agar dapat direkomendasikan kepada customer." />
-            </tbody>
-        </table></div></div>
     @elseif ($section === 'gift-templates')
         <section class="card card-pad admin-form-card">
             <h2 class="section-title">Tambah template seserahan</h2>

@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;
 use Laravel\Socialite\Facades\Socialite;
+use Inertia\Testing\AssertableInertia as Assert;
 use Mockery;
 use Tests\TestCase;
 
@@ -13,23 +14,17 @@ class GoogleAuthButtonTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_google_auth_buttons_render_the_logo_before_their_label(): void
+    public function test_login_and_registration_expose_google_oauth_as_inertia_links(): void
     {
-        $login = $this->get('/login')->assertOk();
-        $loginHtml = $login->getContent();
-        $this->assertLessThan(
-            strpos($loginHtml, 'Lanjutkan dengan Google'),
-            strpos($loginHtml, 'class="google-mark"'),
-        );
-        $login->assertSee(route('google.redirect'), false);
+        $this->get('/login')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('urls.google', route('google.redirect')));
 
-        $registration = $this->get('/register')->assertOk();
-        $registrationHtml = $registration->getContent();
-        $this->assertLessThan(
-            strpos($registrationHtml, 'Daftar dengan Google'),
-            strpos($registrationHtml, 'class="google-mark"'),
-        );
-        $registration->assertSee(route('google.redirect'), false);
+        $this->get('/register')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Register')
+                ->where('urls.google', route('google.redirect')));
     }
 
     public function test_google_oauth_routes_report_missing_credentials_without_throwing(): void

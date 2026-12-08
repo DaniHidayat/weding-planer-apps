@@ -1,0 +1,218 @@
+<script setup lang="ts">
+import { Link, usePage } from '@inertiajs/vue3';
+
+type SharedProps = {
+    auth: {
+        user: { name: string } | null;
+    };
+    flash: {
+        status: string | null;
+    };
+};
+
+const props = withDefaults(defineProps<{
+    activePage?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist';
+    wedding: {
+        bride_name: string;
+        groom_name: string;
+    };
+    navigation: {
+        remaining_tasks: number;
+        today: string;
+        user_name: string;
+    };
+}>(), {
+    activePage: 'timeline',
+});
+
+const page = usePage<SharedProps>();
+const csrfToken = typeof document === 'undefined'
+    ? ''
+    : document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+const donationPromptStorageKey = 'bismillah-dashboard-donation-prompt-shown-at';
+const navigationGroups: Array<{
+    name: string;
+    items: Array<{
+        name: string;
+        href: string;
+        icon: string;
+        page?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist';
+    }>;
+}> = [
+    {
+        name: 'WORKSPACE',
+        items: [
+            { name: 'Dashboard', href: '/dashboard', icon: '⌂', page: 'dashboard' },
+            { name: 'Timeline', href: '/timeline', icon: '◷', page: 'timeline' },
+        ],
+    },
+    {
+        name: 'KEUANGAN',
+        items: [
+            { name: 'Skenario budget', href: '/scenarios', icon: '◈', page: 'scenarios' },
+            { name: 'Anggaran', href: '/budget', icon: '▤', page: 'budget' },
+            { name: 'Target tabungan', href: '/savings', icon: '◉', page: 'savings' },
+        ],
+    },
+    {
+        name: 'PERSIAPAN',
+        items: [
+            { name: 'Seserahan', href: '/gifts', icon: '♧', page: 'gifts' },
+            { name: 'Administrasi', href: '/documents', icon: '▧', page: 'documents' },
+            { name: 'Vendor', href: '/vendors', icon: '✳', page: 'vendors' },
+        ],
+    },
+    {
+        name: 'HARI-H',
+        items: [
+            { name: 'Daftar tamu', href: '/guests', icon: '♙', page: 'guests' },
+            { name: 'Rundown acara', href: '/rundown', icon: '☷', page: 'rundown' },
+            { name: 'Playlist', href: '/playlist', icon: '♫', page: 'playlist' },
+        ],
+    },
+];
+
+function resetDonationPrompt(): void {
+    window.localStorage.removeItem(donationPromptStorageKey);
+}
+
+const morePages: Array<{ name: string; href: string; page?: 'scenarios' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' }> = [
+    { name: 'Skenario budget', href: '/scenarios', page: 'scenarios' },
+    { name: 'Target tabungan', href: '/savings', page: 'savings' },
+    { name: 'Seserahan', href: '/gifts', page: 'gifts' },
+    { name: 'Administrasi', href: '/documents', page: 'documents' },
+    { name: 'Vendor', href: '/vendors', page: 'vendors' },
+    { name: 'Daftar tamu', href: '/guests', page: 'guests' },
+    { name: 'Rundown acara', href: '/rundown', page: 'rundown' },
+    { name: 'Playlist', href: '/playlist', page: 'playlist' },
+];
+</script>
+
+<template>
+    <div class="app-shell" id="planner-shell">
+        <aside class="sidebar">
+            <Link class="brand" href="/dashboard" aria-label="Bismillah Nikah, beranda">
+                <span class="brand-mark">bn</span>
+                <span class="brand-copy"><strong>Bismillah</strong><small>WEDDING PLANNER</small></span>
+            </Link>
+            <div class="wedding-switcher">
+                <div class="couple-avatar">
+                    {{ wedding.bride_name.slice(0, 1) }}<span>&</span>{{ wedding.groom_name.slice(0, 1) }}
+                </div>
+                <div class="switcher-copy">
+                    <strong>{{ wedding.bride_name }} &amp; {{ wedding.groom_name }}</strong>
+                    <small>Rencana pernikahan</small>
+                </div>
+            </div>
+            <nav class="side-nav" aria-label="Navigasi utama">
+                <template v-for="group in navigationGroups" :key="group.name">
+                    <p class="nav-caption" :class="{ 'nav-caption-spaced': group.name !== 'WORKSPACE' }">{{ group.name }}</p>
+                    <template v-for="item in group.items" :key="item.href">
+                        <Link
+                            v-if="item.page"
+                            class="nav-link"
+                            :class="{ active: props.activePage === item.page }"
+                            :href="item.href"
+                            :aria-current="props.activePage === item.page ? 'page' : undefined"
+                        >
+                            <span class="nav-icon">{{ item.icon }}</span>{{ item.name }}
+                            <span v-if="item.page === 'timeline'" class="nav-count">{{ navigation.remaining_tasks }}</span>
+                        </Link>
+                        <a v-else class="nav-link" :href="item.href">
+                            <span class="nav-icon">{{ item.icon }}</span>{{ item.name }}
+                        </a>
+                    </template>
+                </template>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="profile-button">
+                    <span class="profile-avatar">{{ navigation.user_name.slice(0, 1) }}</span>
+                    <span><strong>{{ navigation.user_name }}</strong><small>Pemilik rencana</small></span>
+                </div>
+                <div class="account-links">
+                    <a href="/account/devices">Perangkat yang login</a>
+                    <form method="POST" action="/logout" @submit="resetDonationPrompt">
+                        <input type="hidden" name="_token" :value="csrfToken">
+                        <button type="submit" aria-label="Logout dari akun">Logout</button>
+                    </form>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <header class="topbar">
+                <span class="mobile-menu icon-button" aria-hidden="true">bn</span>
+                <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : 'Timeline' }}</strong></div>
+                <div class="topbar-actions">
+                    <span class="today-label">{{ navigation.today }}</span>
+                    <button type="button" class="icon-button notification-button" aria-label="Notifikasi" title="Notifikasi">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <i aria-hidden="true"></i>
+                    </button>
+                    <a class="top-avatar" href="/account/devices" aria-label="Perangkat login">
+                        {{ navigation.user_name.slice(0, 1) }}
+                    </a>
+                </div>
+            </header>
+            <div v-if="page.props.flash.status" class="toast-region" data-toast-region aria-live="polite">
+                <div class="toast toast-success" role="status">
+                    <span class="toast-mark" aria-hidden="true">✓</span>
+                    <span class="toast-copy">{{ page.props.flash.status }}</span>
+                </div>
+            </div>
+            <section class="page-content">
+                <slot />
+            </section>
+            <footer class="app-footer">
+                <span>Direncanakan dengan hati <span class="heart">♥</span></span>
+                <span>Data tersimpan di akunmu</span>
+            </footer>
+        </main>
+    </div>
+
+    <nav class="mobile-nav" id="planner-mobile-nav" aria-label="Navigasi mobile">
+        <Link class="mobile-nav-link" :class="{ active: props.activePage === 'dashboard' }" href="/dashboard" :aria-current="props.activePage === 'dashboard' ? 'page' : undefined">
+            <span class="mobile-nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h14V9"></path><path d="M9 21v-6h6v6"></path></svg>
+            </span>
+            Beranda
+        </Link>
+        <Link class="mobile-nav-link" :class="{ active: props.activePage === 'timeline' }" href="/timeline" :aria-current="props.activePage === 'timeline' ? 'page' : undefined">
+            <span class="mobile-nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            </span>
+            Timeline
+        </Link>
+        <Link class="mobile-nav-link" :class="{ active: props.activePage === 'budget' }" href="/budget" :aria-current="props.activePage === 'budget' ? 'page' : undefined">
+            <span class="mobile-nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h8"></path></svg>
+            </span>
+            Anggaran
+        </Link>
+        <details class="mobile-more">
+            <summary class="mobile-nav-link">
+                <span class="mobile-nav-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg>
+                </span>
+                Lainnya
+            </summary>
+            <div class="mobile-more-panel">
+                <template v-for="item in morePages" :key="item.href">
+                    <Link
+                        v-if="item.page"
+                        :href="item.href"
+                        :aria-current="props.activePage === item.page ? 'page' : undefined"
+                    >{{ item.name }}</Link>
+                    <a v-else :href="item.href">{{ item.name }}</a>
+                </template>
+                <form method="POST" action="/logout" @submit="resetDonationPrompt">
+                    <input type="hidden" name="_token" :value="csrfToken">
+                    <button type="submit" aria-label="Logout dari akun">Logout</button>
+                </form>
+            </div>
+        </details>
+    </nav>
+</template>

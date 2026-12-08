@@ -4,14 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\BudgetItem;
-use App\Models\GiftItem;
-use App\Models\GiftItemTemplate;
 use App\Models\Wedding;
+use App\Services\GiftTemplateApplicator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class BudgetScenarioController extends Controller
 {
@@ -61,7 +59,7 @@ class BudgetScenarioController extends Controller
         ]);
     }
 
-    public function apply(Request $request, string $scenario): JsonResponse|RedirectResponse
+    public function apply(Request $request, GiftTemplateApplicator $giftTemplateApplicator, string $scenario): JsonResponse|RedirectResponse
     {
         $record = DB::table('budget_scenarios')->where('id', $scenario)->first();
         abort_if(! $record, 404);
@@ -78,7 +76,7 @@ class BudgetScenarioController extends Controller
         }
 
         $weddingId = $wedding->id;
-        $result = DB::transaction(function () use ($items, $record, $weddingId): array {
+        $result = DB::transaction(function () use ($items, $record, $weddingId, $giftTemplateApplicator): array {
             $wedding = Wedding::query()->lockForUpdate()->findOrFail($weddingId);
             BudgetItem::query()->delete();
 
@@ -93,29 +91,7 @@ class BudgetScenarioController extends Controller
                 ]);
             })->all();
 
-            $giftsSeeded = false;
-            if (! $wedding->gift_template_applied_at) {
-                $templates = GiftItemTemplate::query()->orderBy('sort_order')->get();
-                abort_if($templates->isEmpty(), 503, 'Master data template seserahan belum tersedia. Jalankan seeder template seserahan.');
-
-                $now = now();
-                GiftItem::insert($templates->map(fn (object $template): array => [
-                    'id' => (string) Str::uuid(),
-                    'wedding_id' => $wedding->id,
-                    'name' => $template->name,
-                    'purchase_url' => $template->purchaseLinks()[0] ?? null,
-                    'purchase_urls' => json_encode($template->purchaseLinks(), JSON_THROW_ON_ERROR),
-                    'price' => (int) $template->price,
-                    'category' => $template->category,
-                    'status' => 'todo',
-                    'note' => null,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ])->all());
-
-                $wedding->update(['gift_template_applied_at' => $now]);
-                $giftsSeeded = true;
-            }
+            $giftsSeeded = $giftTemplateApplicator->apply($wedding);
 
             $wedding->update(['total_budget' => $record->amount]);
 

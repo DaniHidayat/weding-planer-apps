@@ -16,10 +16,28 @@ use App\Http\Controllers\WeddingAgentController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::get('/', fn () => auth()->check()
-    ? redirect()->route('dashboard')
-    : view('landing'))->name('home');
+if (app()->environment('local')) {
+    Route::get('/inertia-test', fn () => Inertia::render('Test', [
+        'pesan' => 'Halo',
+    ]))->name('inertia.test');
+}
+
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return Inertia::render('Landing/Index', [
+        'urls' => [
+            'home' => route('home'),
+            'login' => route('login'),
+            'register' => route('register'),
+        ],
+        'minWeddingDate' => now()->toDateString(),
+    ]);
+})->name('home');
 
 Route::get('/sitemap.xml', function () {
     $homeUrl = rtrim(config('app.url'), '/').'/';
@@ -37,7 +55,16 @@ Route::get('/robots.txt', function () {
 })->name('robots');
 
 Route::middleware('guest')->group(function (): void {
-    Route::get('/login', fn () => view('auth.login'))->name('login');
+    Route::get('/login', fn () => Inertia::render('Auth/Login', [
+        'email' => old('email', ''),
+        'urls' => [
+            'home' => route('home'),
+            'loginStore' => route('login.store'),
+            'google' => route('google.redirect'),
+            'forgotPassword' => route('password.request'),
+            'register' => route('register'),
+        ],
+    ]))->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
     Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
     Route::post('/forgot-password', [AuthController::class, 'sendPasswordResetOtp'])->middleware('throttle:5,1')->name('password.email');
@@ -48,7 +75,16 @@ Route::middleware('guest')->group(function (): void {
             $request->session()->put('registration_wedding_date', $request->query('wedding_date'));
         }
 
-        return view('auth.register');
+        return Inertia::render('Auth/Register', [
+            'name' => old('name', ''),
+            'email' => old('email', $request->query('email', '')),
+            'urls' => [
+                'home' => route('home'),
+                'registerStore' => route('register.store'),
+                'google' => route('google.redirect'),
+                'login' => route('login'),
+            ],
+        ]);
     })->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('register.store');
     Route::post('/auth/phone/request-otp', [AuthController::class, 'requestOtp'])->middleware('throttle:15,1')->name('otp.request');
@@ -57,7 +93,13 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->name('google.callback');
 });
 
-Route::get('/email/verify', fn () => view('auth.verify-email'))
+Route::get('/email/verify', fn () => Inertia::render('Auth/VerifyEmail', [
+    'urls' => [
+        'home' => route('home'),
+        'logout' => route('logout'),
+        'verificationSend' => route('verification.send'),
+    ],
+]))
     ->middleware('auth')
     ->name('verification.notice');
 

@@ -95,7 +95,9 @@ class PlannerResourceController extends Controller
 
         $item->payments()->create($validated);
 
-        return redirect()->route('planner.budget')->with('status', 'Pembayaran berhasil dicatat.');
+        return redirect()
+            ->route('planner.budget', request()->only(['event', 'q']))
+            ->with('status', 'Pembayaran berhasil dicatat.');
     }
 
     public function addRecommendedVendor(Request $request, string $vendorCatalogId): RedirectResponse
@@ -195,7 +197,7 @@ class PlannerResourceController extends Controller
 
         $query = array_intersect_key(
             request()->query(),
-            array_flip(['view', 'status', 'week', 'start_date', 'q', 'tab', 'category', 'city_id']),
+            array_flip(['view', 'status', 'week', 'start_date', 'q', 'event', 'mode', 'tab', 'category', 'city_id']),
         );
 
         return redirect()->route('planner.'.self::PAGES[$resource], $query)->with('status', $message);

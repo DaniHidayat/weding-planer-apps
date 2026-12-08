@@ -20,14 +20,16 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Laravel\Socialite\Facades\Socialite;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AuthController extends Controller
 {
     private const SESSION_SECONDS = 604800;
 
-    public function register(Request $request): JsonResponse|RedirectResponse
+    public function register(Request $request): SymfonyResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -59,7 +61,7 @@ class AuthController extends Controller
         return redirect()->route('verification.notice');
     }
 
-    public function login(Request $request): JsonResponse|RedirectResponse
+    public function login(Request $request): SymfonyResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email:rfc'],
@@ -104,9 +106,17 @@ class AuthController extends Controller
             : redirect()->route('home');
     }
 
-    public function showForgotPassword(): View
+    public function showForgotPassword(): InertiaResponse
     {
-        return view('auth.forgot-password');
+        return Inertia::render('Auth/ForgotPassword', [
+            'email' => old('email', ''),
+            'urls' => [
+                'home' => route('home'),
+                'forgotPassword' => route('password.request'),
+                'sendOtp' => route('password.email'),
+                'login' => route('login'),
+            ],
+        ]);
     }
 
     public function sendPasswordResetOtp(Request $request): RedirectResponse
@@ -163,7 +173,7 @@ class AuthController extends Controller
             ->with('status', 'Jika email terdaftar, kode OTP telah dikirim. Masukkan kode untuk mengatur ulang kata sandi.');
     }
 
-    public function showPasswordReset(Request $request): View|RedirectResponse
+    public function showPasswordReset(Request $request): InertiaResponse|RedirectResponse
     {
         $email = $request->session()->get('password_reset_email');
 
@@ -173,9 +183,16 @@ class AuthController extends Controller
 
         $cooldownSeconds = RateLimiter::availableIn($this->passwordResetOtpCooldownKey($email));
 
-        return view('auth.reset-password', [
+        return Inertia::render('Auth/ResetPassword', [
             'email' => $email,
             'resendAvailableAt' => now()->addSeconds($cooldownSeconds)->timestamp,
+            'urls' => [
+                'home' => route('home'),
+                'updatePassword' => route('password.update'),
+                'sendOtp' => route('password.email'),
+                'forgotPassword' => route('password.request'),
+                'login' => route('login'),
+            ],
         ]);
     }
 

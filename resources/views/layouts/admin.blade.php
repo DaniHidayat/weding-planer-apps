@@ -65,7 +65,6 @@
     <script src="{{ asset('js/toast-alerts.js') }}?v={{ filemtime(public_path('js/toast-alerts.js')) }}"></script>
     <script src="{{ asset('js/purchase-links-editor.js') }}?v={{ filemtime(public_path('js/purchase-links-editor.js')) }}"></script>
     <script src="{{ asset('js/table-search.js') }}?v={{ filemtime(public_path('js/table-search.js')) }}"></script>
-    <script src="{{ asset('js/vendor-admin-form.js') }}?v={{ filemtime(public_path('js/vendor-admin-form.js')) }}"></script>
     <script>
         const deleteDialog = document.getElementById('delete-confirm-dialog');
         let pendingDeleteForm = null;
