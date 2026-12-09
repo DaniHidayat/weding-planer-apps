@@ -17,6 +17,26 @@
         .city-combobox{position:relative}.city-combobox-options{position:absolute;top:calc(100% + 6px);right:0;left:0;z-index:20;display:grid;max-height:min(250px,36vh);gap:3px;overflow-y:auto;padding:6px;border:1px solid #e4e9e2;border-radius:8px;background:#fff;box-shadow:0 12px 30px rgba(37,53,46,.14)}.city-combobox-options[hidden],.city-combobox-option[hidden],.city-combobox-message[hidden]{display:none}.city-combobox-option{display:flex;width:100%;min-height:38px;align-items:center;padding:8px 10px;border:0;border-radius:7px;background:transparent;color:#25352e;cursor:pointer;font-size:12px;text-align:left}.city-combobox-option:hover,.city-combobox-option[aria-selected=true]{background:#edf3ed;color:#4b6654;font-weight:700}.city-combobox-message{margin:0;padding:11px 9px;color:#829087;font-size:11px;text-align:center}
         .button-loading-spinner{width:15px;height:15px;flex:0 0 15px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:button-loading-spin .7s linear infinite}.button.secondary .button-loading-spinner{border-color:rgba(75,102,84,.25);border-top-color:#4b6654}.button-loading-spinner[hidden]{display:none}@keyframes button-loading-spin{to{transform:rotate(360deg)}}
         .otp-resend-countdown{display:block;margin-top:8px;color:#829087;font-size:11px;text-align:center}
+        .panel-account-password{width:min(520px,100%);padding:clamp(24px,6vw,38px);border-radius:22px;box-shadow:0 24px 70px rgba(37,53,46,.09)}
+        .account-password-page .security-mark{display:grid;width:48px;height:48px;place-items:center;margin:0 0 20px;border:1px solid #e6ece4;border-radius:16px;background:#f2f6f0;color:#4b6654}
+        .account-password-page .security-mark svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+        .account-password-page .eyebrow{margin-bottom:9px}
+        .account-password-page h1{font-size:clamp(25px,6vw,31px);line-height:1.2}
+        .account-password-page .intro{margin:0 0 22px}
+        .account-password-page .first-login-note{display:flex;gap:11px;margin:20px 0;padding:13px 14px;border:1px solid #e5ece2;border-radius:12px;background:#f7faf6;color:#536b59;font-size:12px;line-height:1.55}
+        .account-password-page .first-login-note strong{display:block;margin-bottom:2px;color:#385341}
+        .account-password-page .note-mark{display:grid;width:22px;height:22px;flex:0 0 22px;place-items:center;border-radius:50%;background:#e8f0e5;font-size:13px;font-weight:700}
+        .account-password-page form{margin-top:20px}
+        .account-password-page .field{gap:7px;margin:16px 0}
+        .account-password-page .field label{color:#39483e}
+        .account-password-page .field input{height:46px;border-radius:10px}
+        .account-password-page .field input:focus{border-color:#718b78;outline:3px solid rgba(113,139,120,.12)}
+        .account-password-page .password-guidance{margin:5px 0 18px;padding:13px 15px;border-radius:12px;background:#f8f9f6;color:#728076;font-size:11px;line-height:1.7}
+        .account-password-page .password-guidance strong{display:block;margin-bottom:3px;color:#4d6253;font-size:12px}
+        .account-password-page .button{min-height:46px;margin-top:18px;border-radius:11px;transition:background .15s,transform .15s}
+        .account-password-page .button:hover{transform:translateY(-1px);background:#3e5948}
+        .account-password-page .footer{margin-top:22px}
+        @media(max-width:480px){.panel-account-password{padding:24px 20px}.account-password-page .security-mark{width:44px;height:44px}}
     </style>
     @if (session('status') || $errors->any())
         <link rel="stylesheet" href="{{ asset('css/toast-alerts.css') }}?v={{ filemtime(public_path('css/toast-alerts.css')) }}">
@@ -26,7 +46,7 @@
     @endif
 </head>
 <body>
-    <main class="panel">
+    <main class="panel @yield('panel-class')">
         <div class="brand"><strong>Bismillah Nikah</strong>WEDDING PLANNER</div>
         @yield('content')
     </main>

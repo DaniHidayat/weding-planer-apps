@@ -72,6 +72,13 @@ class AdminPanelTest extends TestCase
             'auth_absolute_expires_at' => now()->addDay()->timestamp,
         ])->get('/admin')->assertRedirect(route('account.password.edit'));
 
+        $this->get(route('account.password.edit'))
+            ->assertOk()
+            ->assertSee('Amankan akun administrator')
+            ->assertSee('Kata sandi sementara saat ini')
+            ->assertSee('Simpan &amp; masuk ke panel admin', false)
+            ->assertSee('first-login-note', false);
+
         $this->put('/account/password', [
             'current_password' => 'Temporary-Password-123',
             'password' => 'New-Secure-Password-456',
