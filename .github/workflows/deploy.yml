@@ -38,11 +38,28 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
             cd /var/www/weding-planer-apps
+            
+            # 1. Ambil code terbaru
             git pull origin main
+            
+            # 2. Install dependency backend
             composer install --no-dev --optimize-autoloader
+            
+            # 3. Migrasi database (kalau ada perubahan)
             php artisan migrate --force
+            
+            # 4. Build frontend di VPS
+            npm ci
+            npm run build
+            
+            # 5. Bersihkan cache lama sebelum generate cache baru
+            php artisan optimize:clear
+            
+            # 6. Generate cache baru
             php artisan config:cache
             php artisan route:cache
             php artisan view:cache
-            npm ci
-            npm run build
+            
+            # 7. PERBAIKAN PERMISSION (Wajib biar Nginx bisa baca)
+            sudo chown -R deployer:www-data /var/www/weding-planer-apps/public/build
+            sudo chmod -R 775 /var/www/weding-planer-apps/public/build
