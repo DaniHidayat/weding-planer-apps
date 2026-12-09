@@ -12,6 +12,8 @@ const props = defineProps<{
         google: string;
         forgotPassword: string;
         register: string;
+        terms: string;
+        privacy: string;
     };
 }>();
 
@@ -63,6 +65,13 @@ function submit(): void {
                 {{ form.processing ? 'Sedang masuk...' : 'Masuk dengan email' }}
             </button>
         </form>
+
+        <p class="auth-legal-notice">
+            Dengan masuk, saya menyetujui
+            <a :href="urls.terms">Syarat dan Ketentuan</a>
+            serta
+            <a :href="urls.privacy">Kebijakan Privasi</a> Bismillah Wedding Planner.
+        </p>
 
         <div class="auth-footer">
             <Link :href="urls.forgotPassword">Lupa kata sandi?</Link>

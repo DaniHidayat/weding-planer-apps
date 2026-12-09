@@ -258,6 +258,25 @@ const page = usePage<SharedProps>();
     font-weight: 700;
 }
 
+.auth-legal-notice {
+    margin: 16px 0 0;
+    color: #879289;
+    font-size: 11px;
+    line-height: 1.65;
+    text-align: center;
+}
+
+.auth-legal-notice a {
+    color: #4b6654;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.auth-legal-notice a:hover {
+    color: #405947;
+}
+
 .auth-otp-countdown {
     display: block;
     color: #829087;

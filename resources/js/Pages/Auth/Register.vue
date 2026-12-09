@@ -12,6 +12,8 @@ const props = defineProps<{
         registerStore: string;
         google: string;
         login: string;
+        terms: string;
+        privacy: string;
     };
 }>();
 
@@ -76,6 +78,13 @@ function submit(): void {
                 {{ form.processing ? 'Membuat akun...' : 'Buat akun' }}
             </button>
         </form>
+
+        <p class="auth-legal-notice">
+            Dengan mendaftar, saya menyetujui
+            <a :href="urls.terms">Syarat dan Ketentuan</a>
+            serta
+            <a :href="urls.privacy">Kebijakan Privasi</a> Bismillah Wedding Planner.
+        </p>
 
         <div class="auth-footer">
             Sudah punya akun? <Link :href="urls.login">Masuk</Link>

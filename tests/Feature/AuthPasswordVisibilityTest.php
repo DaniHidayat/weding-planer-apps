@@ -12,11 +12,26 @@ class AuthPasswordVisibilityTest extends TestCase
         $this->get('/login')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Auth/Login')
-                ->has('urls.forgotPassword'));
+                ->has('urls.forgotPassword')
+                ->where('urls.terms', route('legal.terms'))
+                ->where('urls.privacy', route('legal.privacy')));
 
         $this->get('/register')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Auth/Register')
-                ->has('urls.registerStore'));
+                ->has('urls.registerStore')
+                ->where('urls.terms', route('legal.terms'))
+                ->where('urls.privacy', route('legal.privacy')));
+    }
+
+    public function test_terms_and_privacy_pages_are_available_to_visitors(): void
+    {
+        $this->get(route('legal.terms'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Legal/Terms'));
+
+        $this->get(route('legal.privacy'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Legal/Privacy'));
     }
 }

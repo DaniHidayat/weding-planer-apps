@@ -11,7 +11,9 @@ class HandleInertiaRequests extends Middleware
 
     public function rootView(Request $request)
     {
-        return $request->routeIs('home', 'wedding-organizer.success') ? 'landing-app' : parent::rootView($request);
+        return $request->routeIs('home', 'wedding-organizer.success', 'legal.terms', 'legal.privacy')
+            ? 'landing-app'
+            : parent::rootView($request);
     }
 
     public function share(Request $request): array

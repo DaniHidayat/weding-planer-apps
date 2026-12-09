@@ -68,6 +68,10 @@ Route::post('/wedding-organizer/inquiries', [WeddingOrganizerInquiryController::
     ->name('wedding-organizer.inquiries.store');
 Route::get('/wedding-organizer/thank-you', [WeddingOrganizerInquiryController::class, 'success'])
     ->name('wedding-organizer.success');
+Route::get('/terms-and-conditions', fn () => Inertia::render('Legal/Terms'))
+    ->name('legal.terms');
+Route::get('/privacy-policy', fn () => Inertia::render('Legal/Privacy'))
+    ->name('legal.privacy');
 
 Route::get('/sitemap.xml', function () {
     $homeUrl = rtrim(config('app.url'), '/').'/';
@@ -93,6 +97,8 @@ Route::middleware('guest')->group(function (): void {
             'google' => route('google.redirect'),
             'forgotPassword' => route('password.request'),
             'register' => route('register'),
+            'terms' => route('legal.terms'),
+            'privacy' => route('legal.privacy'),
         ],
     ]))->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.store');
@@ -113,6 +119,8 @@ Route::middleware('guest')->group(function (): void {
                 'registerStore' => route('register.store'),
                 'google' => route('google.redirect'),
                 'login' => route('login'),
+                'terms' => route('legal.terms'),
+                'privacy' => route('legal.privacy'),
             ],
         ]);
     })->name('register');
