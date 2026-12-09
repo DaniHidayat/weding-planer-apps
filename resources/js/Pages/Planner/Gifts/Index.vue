@@ -227,7 +227,7 @@ function confirmDelete(): void {
             <div>
                 <div class="eyebrow">BISMILLAH NIKAH</div>
                 <h1>List seserahan</h1>
-                <p class="page-subtitle">Kebutuhan terpilih, dengan anggaran yang selalu terlihat.</p>
+                <p class="page-subtitle">Kebutuhan Terpilih, dengan anggaran yang selalu terlihat.</p>
             </div>
             <div class="heading-actions">
                 <button class="button button-primary" type="button" @click="openCreateDialog">＋ Tambah barang</button>
