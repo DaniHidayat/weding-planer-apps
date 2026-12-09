@@ -81,6 +81,10 @@ function cachePage(page: Page, scrollY: number): void {
 }
 
 export function installInertiaPageCache(initialPage: Page): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
     let activePage = initialPage;
     cachePage(initialPage, window.scrollY);
 

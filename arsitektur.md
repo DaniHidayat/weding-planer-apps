@@ -299,7 +299,7 @@ Semua route di `routes/web.php` (routing API juga di file ini, tanpa `api.php`).
 | `Guest` | `guests` | soft delete, pax, rsvp |
 | `RundownItem` | `rundown_items` | |
 | `PlaylistSong` | `playlist_songs` | |
-| `AppSetting`/settings | `app_settings` | key-value (donasi, ads, AI) |
+| `AppSetting`/settings | `app_settings` | key-value (donasi, ads, AI, batas akhir promo gratis, kontak Wedding Organizer) |
 | `AgentAction` | `agent_actions` | audit AI assistant |
 
 ### Enum
@@ -338,6 +338,10 @@ Semua route di `routes/web.php` (routing API juga di file ini, tanpa `api.php`).
 | `settings()` | `GET /admin/settings` | Blade |
 | `onboarding()` | `GET /onboarding` | **Vue** `Auth/Onboarding` |
 | store/update/destroy master-data, users, settings | POST/PUT/DELETE | redirect-back + flash |
+
+Pengaturan situs menyimpan batas akhir promo gratis (`promotion_ends_at`) di `app_settings`. Landing membaca nilai ini untuk countdown; setelah batas waktu, klaim gratis dan nominal Rp0 tidak lagi ditampilkan. Admin mengatur batas waktunya dari halaman `/admin/settings`. Di bagian tujuan donasi, admin juga dapat mengaktifkan atau menonaktifkan modal ajakan donasi untuk dashboard customer melalui `donation_prompt_enabled`; default tetap aktif jika pengaturan belum pernah disimpan.
+
+Bagian pengaturan Wedding Organizer (`/admin/settings`) menyimpan nama penanda tangan, email kontak/Reply-To, nomor WhatsApp opsional, dan email notifikasi internal pada `app_settings`. Landing (`Landing/Index.vue`) menampilkan form jika nama dan email kontak sudah tersedia; tombol WhatsApp hanya muncul jika nomor diisi. Permintaan dibatasi 5 kali per menit, wajib mendapat persetujuan penggunaan data dan token Google reCAPTCHA v2; token diverifikasi server-side menggunakan `RECAPTCHA_SECRET_KEY`, sementara site key publik berasal dari `RECAPTCHA_SITE_KEY`. Kedua kunci dikonfigurasi di `.env`, bukan database. Prospek yang tervalidasi dicatat di `wedding_organizer_inquiries` dengan waktu persetujuan, lalu mengirim notifikasi internal dan balasan konfirmasi melalui Laravel Mail. Administrator melihat dan mencari prospek melalui menu **Prospek Wedding Organizer**. Token CAPTCHA dan IP pengunjung tidak disimpan. SMTP/from domain juga harus dikonfigurasi melalui `.env` server. Notifikasi internal memakai email notifikasi atau fallback ke email kontak.
 
 Pola halaman admin Vue:
 - props umum: `sections` (`key`,`label`,`url`), `urls` (`dashboard`,`users`,`settings`,`password`,`logout` + `store`,`updateBase`,`destroyBase`), `userName`.

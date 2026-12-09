@@ -71,6 +71,7 @@ const props = defineProps<{
         user_name: string;
     };
     donationUrl: string | null;
+    donationPromptEnabled: boolean;
     adsense: {
         enabled: boolean;
         publisher_id: string;
@@ -245,6 +246,10 @@ function handleOutsideClick(event: MouseEvent): void {
 }
 
 function showDonationPrompt(): void {
+    if (!props.donationPromptEnabled) {
+        return;
+    }
+
     const shownAt = Number(window.localStorage.getItem(donationPromptStorageKey));
     const now = Date.now();
 
@@ -539,6 +544,7 @@ onUnmounted(() => {
         </aside>
 
         <dialog
+            v-if="donationPromptEnabled"
             id="dashboard-donation-prompt"
             ref="donationDialog"
             class="app-dialog donation-dialog"

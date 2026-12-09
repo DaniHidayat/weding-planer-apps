@@ -13,8 +13,12 @@ use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
 use App\Http\Controllers\WeddingAgentController;
+use App\Http\Controllers\WeddingOrganizerInquiryController;
+use App\Support\WeddingOrganizerContact;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -29,15 +33,41 @@ Route::get('/', function () {
         return redirect()->route('dashboard');
     }
 
+    $promotionEndValue = DB::table('app_settings')
+        ->where('key', 'promotion_ends_at')
+        ->value('value');
+    $promotionEndsAt = filled($promotionEndValue)
+        ? Carbon::parse($promotionEndValue)->setTimezone(config('app.timezone'))
+        : null;
+    $organizerContact = WeddingOrganizerContact::current();
+
     return Inertia::render('Landing/Index', [
         'urls' => [
             'home' => route('home'),
             'login' => route('login'),
             'register' => route('register'),
+            'organizerInquiry' => route('wedding-organizer.inquiries.store'),
         ],
         'minWeddingDate' => now()->toDateString(),
+        'promotionEndsAt' => $promotionEndsAt?->toIso8601String(),
+        'promotionTimezone' => config('app.timezone'),
+        'organizerContact' => [
+            'ready' => $organizerContact['ready'],
+            'email' => $organizerContact['email'],
+            'whatsappUrl' => $organizerContact['whatsappUrl'],
+        ],
+        'recaptcha' => [
+            'enabled' => filled(config('services.recaptcha.site_key')) && filled(config('services.recaptcha.secret_key')),
+            'siteKey' => config('services.recaptcha.site_key'),
+        ],
     ]);
 })->name('home');
+
+Route::post('/wedding-organizer/inquiries', [WeddingOrganizerInquiryController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('wedding-organizer.inquiries.store');
+Route::get('/wedding-organizer/thank-you', [WeddingOrganizerInquiryController::class, 'success'])
+    ->name('wedding-organizer.success');
 
 Route::get('/sitemap.xml', function () {
     $homeUrl = rtrim(config('app.url'), '/').'/';
@@ -158,12 +188,16 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::post('/master-data/{section}', [AdminController::class, 'storeMasterData'])->name('master-data.store');
         Route::put('/master-data/{section}/{id}', [AdminController::class, 'updateMasterData'])->whereUuid('id')->name('master-data.update');
         Route::delete('/master-data/{section}/{id}', [AdminController::class, 'destroyMasterData'])->whereUuid('id')->name('master-data.destroy');
+        Route::get('/wedding-organizer-inquiries', [AdminController::class, 'weddingOrganizerInquiries'])->name('wedding-organizer-inquiries.index');
         Route::get('/users', [AdminController::class, 'users'])->name('users.index');
         Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
         Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
         Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
         Route::put('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+        Route::put('/settings/donation-prompt', [AdminController::class, 'updateDonationPromptSettings'])->name('settings.donation-prompt.update');
+        Route::put('/settings/promotion', [AdminController::class, 'updatePromotionSettings'])->name('settings.promotion.update');
+        Route::put('/settings/wedding-organizer', [AdminController::class, 'updateWeddingOrganizerSettings'])->name('settings.wedding-organizer.update');
         Route::put('/settings/ad-tracking', [AdminController::class, 'updateAdTrackingSettings'])->name('settings.ad-tracking.update');
         Route::put('/settings/adsense', [AdminController::class, 'updateAdSenseSettings'])->name('settings.adsense.update');
         Route::put('/settings/ai-assistant', [AdminController::class, 'updateAiAssistantSettings'])->name('settings.ai-assistant.update');

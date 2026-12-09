@@ -1,37 +1,201 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { Head, useForm } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
-defineProps<{
+interface GoogleRecaptchaOptions {
+    sitekey: string;
+    callback: (token: string) => void;
+    'expired-callback': () => void;
+    'error-callback': () => void;
+}
+
+interface GoogleRecaptchaApi {
+    ready(callback: () => void): void;
+    render(container: HTMLElement, options: GoogleRecaptchaOptions): number;
+    reset(widgetId?: number): void;
+}
+
+declare global {
+    interface Window {
+        grecaptcha?: GoogleRecaptchaApi;
+    }
+}
+
+const props = defineProps<{
     urls: {
         home: string;
         login: string;
         register: string;
+        organizerInquiry: string;
     };
     minWeddingDate: string;
+    promotionEndsAt: string | null;
+    promotionTimezone: string;
+    organizerContact: {
+        ready: boolean;
+        email: string;
+        whatsappUrl: string;
+    };
+    recaptcha: {
+        enabled: boolean;
+        siteKey: string | null;
+    };
 }>();
 
 const mobileMenuOpen = ref(false);
 const openFaq = ref<number | null>(null);
+const captchaContainer = ref<HTMLDivElement | null>(null);
+const captchaLoadError = ref('');
+const organizerInquiryForm = useForm({
+    name: '',
+    brand_name: '',
+    email: '',
+    whatsapp: '',
+    clients_per_month: '',
+    consent: false,
+    captcha_token: '',
+});
+const currentTimestamp = ref(Date.now());
+const promotionEndTimestamp = props.promotionEndsAt ? Date.parse(props.promotionEndsAt) : null;
+const promotionActive = computed(() => promotionEndTimestamp === null || currentTimestamp.value < promotionEndTimestamp);
+const promotionCountdown = computed(() => {
+    if (promotionEndTimestamp === null || !promotionActive.value) {
+        return null;
+    }
 
-const faqItems = [
+    const totalSeconds = Math.max(0, Math.floor((promotionEndTimestamp - currentTimestamp.value) / 1000));
+
+    return {
+        days: Math.floor(totalSeconds / 86_400),
+        hours: Math.floor((totalSeconds % 86_400) / 3_600),
+        minutes: Math.floor((totalSeconds % 3_600) / 60),
+        seconds: totalSeconds % 60,
+    };
+});
+const promotionEndsAtLabel = computed(() => {
+    if (promotionEndTimestamp === null) {
+        return '';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'long',
+        timeStyle: 'short',
+        timeZone: props.promotionTimezone,
+    }).format(new Date(promotionEndTimestamp));
+});
+const accountCtaLabel = computed(() => promotionActive.value ? 'Mulai gratis' : 'Buat akun');
+let promotionTimer: number | undefined;
+let recaptchaWidgetId: number | undefined;
+
+const faqItems = computed(() => [
     {
         question: 'Apakah data rencana saya aman?',
         answer: 'Rencana tersimpan di akun kalian. Gunakan kata sandi yang kuat dan jangan membagikannya untuk membantu menjaga akses tetap aman.',
     },
     {
         question: 'Apakah ada biaya selama special launching?',
-        answer: 'Tidak. Semua paket, termasuk Bismillah Pro dan Wedding Organizer, gratis selama special launching. Kalian bisa mulai tanpa biaya.',
+        answer: promotionActive.value
+            ? 'Semua paket gratis selama periode special launching.'
+            : 'Periode gratis special launching telah berakhir. Informasi harga akan diumumkan kemudian.',
     },
     {
         question: 'Bisa berbagi akses langsung dengan pasangan?',
         answer: 'Untuk saat ini, rencana terhubung ke akun pemilik. Rundown bisa diekspor ke PDF untuk dibagikan; akses kolaboratif dalam satu rencana belum tersedia.',
     },
-];
+]);
 
 function toggleFaq(index: number): void {
     openFaq.value = openFaq.value === index ? null : index;
 }
+
+function submitOrganizerInquiry(): void {
+    organizerInquiryForm.post(props.urls.organizerInquiry, {
+        preserveScroll: true,
+        onFinish: () => {
+            organizerInquiryForm.captcha_token = '';
+            if (recaptchaWidgetId !== undefined) {
+                window.grecaptcha?.reset(recaptchaWidgetId);
+            }
+        },
+    });
+}
+
+function renderRecaptcha(): void {
+    const api = window.grecaptcha;
+    if (!api || !captchaContainer.value || recaptchaWidgetId !== undefined || !props.recaptcha.siteKey) {
+        return;
+    }
+
+    api.ready(() => {
+        if (!captchaContainer.value || recaptchaWidgetId !== undefined || !props.recaptcha.siteKey) {
+            return;
+        }
+
+        recaptchaWidgetId = api.render(captchaContainer.value, {
+            sitekey: props.recaptcha.siteKey,
+            callback: (token) => {
+                organizerInquiryForm.captcha_token = token;
+                captchaLoadError.value = '';
+            },
+            'expired-callback': () => {
+                organizerInquiryForm.captcha_token = '';
+            },
+            'error-callback': () => {
+                organizerInquiryForm.captcha_token = '';
+                captchaLoadError.value = 'Google reCAPTCHA gagal dimuat. Silakan coba lagi atau hubungi kami melalui email.';
+            },
+        });
+    });
+}
+
+function loadRecaptcha(): void {
+    if (!props.recaptcha.enabled || !captchaContainer.value) {
+        return;
+    }
+
+    if (window.grecaptcha) {
+        renderRecaptcha();
+        return;
+    }
+
+    let script = document.querySelector<HTMLScriptElement>('script[data-google-recaptcha]');
+    if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.dataset.googleRecaptcha = 'true';
+        document.head.appendChild(script);
+    }
+
+    script.addEventListener('load', renderRecaptcha, { once: true });
+    script.addEventListener('error', () => {
+        captchaLoadError.value = 'Google reCAPTCHA tidak dapat dihubungi. Silakan coba lagi atau hubungi kami melalui email.';
+    }, { once: true });
+}
+
+onMounted(() => {
+    loadRecaptcha();
+
+    if (promotionEndTimestamp !== null) {
+        promotionTimer = window.setInterval(() => {
+            currentTimestamp.value = Date.now();
+            if (currentTimestamp.value >= promotionEndTimestamp) {
+                window.clearInterval(promotionTimer);
+                promotionTimer = undefined;
+            }
+        }, 1000);
+    }
+});
+
+onUnmounted(() => {
+    if (recaptchaWidgetId !== undefined) {
+        window.grecaptcha?.reset(recaptchaWidgetId);
+    }
+    if (promotionTimer !== undefined) {
+        window.clearInterval(promotionTimer);
+    }
+});
 </script>
 
 <template>
@@ -52,7 +216,7 @@ function toggleFaq(index: number): void {
                 </div>
                 <div class="hidden items-center gap-3 md:flex">
                     <a :href="urls.login" class="rounded-full px-4 py-2 text-sm font-semibold text-charcoal/70 transition hover:bg-sage/10 hover:text-sage">Masuk</a>
-                    <a :href="urls.register" class="rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">Mulai gratis</a>
+                    <a :href="urls.register" class="rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">{{ accountCtaLabel }}</a>
                 </div>
                 <button
                     class="grid h-10 w-10 place-items-center rounded-full border border-charcoal/10 text-xl md:hidden"
@@ -69,7 +233,8 @@ function toggleFaq(index: number): void {
                     <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#cara-kerja" @click="mobileMenuOpen = false">Cara kerja</a>
                     <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#paket" @click="mobileMenuOpen = false">Paket</a>
                     <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#faq" @click="mobileMenuOpen = false">FAQ</a>
-                    <a :href="urls.register" class="mt-2 rounded-full bg-sage px-4 py-3 text-center text-sm font-semibold text-white">Mulai gratis</a>
+                    <a :href="urls.login" class="rounded-xl px-3 py-3 text-sm font-semibold text-sage hover:bg-sage/10" @click="mobileMenuOpen = false">Masuk</a>
+                    <a :href="urls.register" class="mt-2 rounded-full bg-sage px-4 py-3 text-center text-sm font-semibold text-white">{{ accountCtaLabel }}</a>
                 </div>
             </div>
         </header>
@@ -90,15 +255,19 @@ function toggleFaq(index: number): void {
                         <p class="mt-3 text-sm italic text-sage">Satu langkah kecil hari ini, untuk ikhtiar yang lebih tenang bersama.</p>
                         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                             <a :href="urls.register" class="inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-7 text-sm font-semibold text-white shadow-xl shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">
-                                Mulai Rencanakan Gratis <span class="ml-2">→</span>
+                                {{ promotionActive ? 'Mulai Rencanakan Gratis' : 'Mulai Rencanakan' }} <span class="ml-2">→</span>
                             </a>
                             <a href="#demo" class="inline-flex min-h-12 items-center justify-center rounded-full border border-charcoal/15 bg-white/60 px-7 text-sm font-semibold text-charcoal transition hover:border-sage/50 hover:bg-white">
                                 Lihat Demo Dashboard
                             </a>
                         </div>
+                        <p class="mt-4 text-sm text-charcoal/60">
+                            Sudah punya akun?
+                            <a :href="urls.login" class="font-bold text-sage underline-offset-4 hover:underline">Masuk</a>
+                        </p>
                         <div class="mt-6 flex items-center gap-3 text-xs text-charcoal/55">
                             <span class="grid h-7 w-7 place-items-center rounded-full bg-sage/10 text-sage">✦</span>
-                            Mulai gratis, tanpa kartu kredit.
+                            {{ promotionActive ? 'Mulai gratis, tanpa kartu kredit.' : 'Buat akun untuk memulai rencana.' }}
                         </div>
                     </div>
 
@@ -222,33 +391,144 @@ function toggleFaq(index: number): void {
             </section>
 
             <section id="paket" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-28">
-                <div class="mx-auto max-w-2xl text-center"><p class="text-[10px] font-bold tracking-[.2em] text-sage">SPECIAL LAUNCHING</p><h2 class="mt-4 font-display text-3xl sm:text-4xl">Semua paket gratis untuk sekarang.</h2><p class="mt-4 text-sm leading-6 text-charcoal/60">Rayakan special launching bersama kami—nikmati semua paket tanpa biaya dan mulai rencanakan hari istimewa kalian.</p></div>
+                <div class="mx-auto max-w-2xl text-center">
+                    <p class="text-[10px] font-bold tracking-[.2em] text-sage">{{ promotionActive ? 'SPECIAL LAUNCHING' : 'INFORMASI PAKET' }}</p>
+                    <h2 class="mt-4 font-display text-3xl sm:text-4xl">
+                        {{ promotionActive ? 'Semua paket gratis untuk sekarang.' : 'Periode gratis telah berakhir.' }}
+                    </h2>
+                    <p class="mt-4 text-sm leading-6 text-charcoal/60">
+                        {{ promotionActive
+                            ? 'Rayakan special launching bersama kami—nikmati semua paket tanpa biaya dan mulai rencanakan hari istimewa kalian.'
+                            : 'Program gratis special launching telah berakhir. Informasi harga paket akan diumumkan kemudian.' }}
+                    </p>
+                    <div v-if="promotionCountdown" class="mx-auto mt-7 max-w-md rounded-2xl border border-sage/15 bg-white p-5 shadow-sm" role="timer" aria-live="off">
+                        <p class="text-xs font-semibold text-charcoal/60">Promo berakhir {{ promotionEndsAtLabel }} ({{ promotionTimezone }})</p>
+                        <div class="mt-4 grid grid-cols-4 gap-3">
+                            <div v-for="unit in [
+                                { label: 'Hari', value: promotionCountdown.days },
+                                { label: 'Jam', value: promotionCountdown.hours },
+                                { label: 'Menit', value: promotionCountdown.minutes },
+                                { label: 'Detik', value: promotionCountdown.seconds },
+                            ]" :key="unit.label" class="rounded-xl bg-cream px-2 py-3">
+                                <strong class="block font-display text-2xl text-sage">{{ String(unit.value).padStart(2, '0') }}</strong>
+                                <span class="mt-1 block text-[10px] text-charcoal/55">{{ unit.label }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <div class="mt-12 grid items-stretch gap-5 lg:grid-cols-3">
                     <article class="soft-card flex flex-col rounded-3xl p-7">
-                        <p class="text-xs font-bold tracking-widest text-sage">MULAI DULU</p><h3 class="mt-3 font-display text-2xl">Gratis</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Untuk pasangan dengan rencana di bawah Rp50 juta yang ingin mulai lebih terarah.</p>
-                        <div class="my-6 border-y border-charcoal/5 py-5"><strong class="font-display text-3xl">Rp0</strong><span class="text-sm text-charcoal/50"> / selama special launching</span></div>
+                        <p class="text-xs font-bold tracking-widest text-sage">MULAI DULU</p><h3 class="mt-3 font-display text-2xl">{{ promotionActive ? 'Gratis' : 'Paket awal' }}</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Untuk pasangan dengan rencana di bawah Rp50 juta yang ingin mulai lebih terarah.</p>
+                        <div class="my-6 border-y border-charcoal/5 py-5">
+                            <template v-if="promotionActive"><strong class="font-display text-3xl">Rp0</strong><span class="text-sm text-charcoal/50"> / selama special launching</span></template>
+                            <strong v-else class="font-display text-sm">Harga diumumkan kemudian</strong>
+                        </div>
                         <ul class="flex-1 space-y-3 text-sm text-charcoal/70"><li>✓ Timeline dasar</li><li>✓ Satu skenario anggaran</li><li>✓ Catat vendor dan checklist</li></ul>
-                        <a :href="urls.register" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-sage/30 px-5 text-sm font-semibold text-sage transition hover:bg-sage/5">Mulai gratis</a>
+                        <a :href="urls.register" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-sage/30 px-5 text-sm font-semibold text-sage transition hover:bg-sage/5">{{ accountCtaLabel }}</a>
                     </article>
                     <article class="relative flex flex-col rounded-3xl border-2 border-sage bg-white p-7 shadow-2xl shadow-sage/10">
                         <span class="absolute -top-3 left-7 rounded-full bg-sage px-4 py-1.5 text-[9px] font-bold tracking-wider text-white">PALING POPULER</span>
                         <p class="mt-3 text-xs font-bold tracking-widest text-sage">UNTUK RENCANA LEBIH BESAR</p><h3 class="mt-3 font-display text-2xl">Bismillah Pro</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Untuk kebutuhan kompleks dan anggaran di atas Rp50 juta.</p>
-                        <div class="my-6 border-y border-charcoal/5 py-5"><strong class="font-display text-2xl">Rp0</strong><span class="mt-1 block text-xs text-charcoal/50">Gratis selama special launching.</span></div>
+                        <div class="my-6 border-y border-charcoal/5 py-5">
+                            <template v-if="promotionActive"><strong class="font-display text-2xl">Rp0</strong><span class="mt-1 block text-xs text-charcoal/50">Gratis selama special launching.</span></template>
+                            <strong v-else class="font-display text-sm">Harga diumumkan kemudian</strong>
+                        </div>
                         <ul class="flex-1 space-y-3 text-sm text-charcoal/70"><li>✓ Skenario anggaran tanpa batas</li><li>✓ Ekspor PDF siap dibagikan</li><li>✓ Prioritas rekomendasi vendor lokal</li></ul>
-                        <a :href="urls.register" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-5 text-sm font-semibold text-white transition hover:bg-[#74834a]">Mulai gratis</a>
+                        <a :href="urls.register" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-5 text-sm font-semibold text-white transition hover:bg-[#74834a]">{{ accountCtaLabel }}</a>
                     </article>
                     <article class="soft-card flex flex-col rounded-3xl p-7">
                         <p class="text-xs font-bold tracking-widest text-sage">UNTUK PROFESIONAL</p><h3 class="mt-3 font-display text-2xl">Wedding Organizer</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Lisensi B2B untuk WO yang ingin mengelola rencana klien dengan lebih terstruktur.</p>
-                        <div class="my-6 border-y border-charcoal/5 py-5"><strong class="font-display text-2xl">Rp0</strong><span class="mt-1 block text-xs text-charcoal/50">Gratis selama special launching.</span></div>
+                        <div class="my-6 border-y border-charcoal/5 py-5">
+                            <template v-if="promotionActive"><strong class="font-display text-2xl">Rp0</strong><span class="mt-1 block text-xs text-charcoal/50">Gratis selama special launching.</span></template>
+                            <strong v-else class="font-display text-sm">Harga diumumkan kemudian</strong>
+                        </div>
                         <ul class="flex-1 space-y-3 text-sm text-charcoal/70"><li>✓ Alur kerja yang rapi</li><li>✓ Rundown siap dibagikan</li><li>✓ Diskusikan kebutuhan tim</li></ul>
-                        <a :href="urls.register" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-sage/30 px-5 text-sm font-semibold text-sage transition hover:bg-sage/5">Mulai gratis</a>
+                        <a href="#wo-contact" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-sage/30 px-5 text-sm font-semibold text-sage transition hover:bg-sage/5">Ajukan demo</a>
                     </article>
+                </div>
+            </section>
+
+            <section id="wo-contact" class="bg-cream px-5 py-20 lg:px-8 lg:py-24">
+                <div class="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
+                    <div>
+                        <p class="text-[10px] font-bold tracking-[.2em] text-sage">KOLABORASI WEDDING ORGANIZER</p>
+                        <h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Alur yang terasa personal.</h2>
+                        <p class="mt-4 text-sm leading-6 text-charcoal/60">Ceritakan sedikit tentang WO-mu. Tim kami akan menghubungi untuk membahas kebutuhan dan demo lisensi.</p>
+                        <div v-if="organizerContact.ready" class="mt-6 space-y-3 text-sm text-charcoal/65">
+                            <p>
+                                Atau email kami di
+                                <a class="font-semibold text-sage underline-offset-4 hover:underline" :href="`mailto:${organizerContact.email}`">{{ organizerContact.email }}</a>
+                            </p>
+                            <a
+                                v-if="organizerContact.whatsappUrl"
+                                class="inline-flex min-h-11 items-center justify-center rounded-full border border-sage/30 px-5 font-semibold text-sage transition hover:bg-white"
+                                :href="organizerContact.whatsappUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >Hubungi via WhatsApp</a>
+                        </div>
+                    </div>
+
+                    <form
+                        v-if="organizerContact.ready && recaptcha.enabled"
+                        class="grid gap-4 rounded-3xl bg-white p-6 shadow-sm sm:grid-cols-2 sm:p-8"
+                        @submit.prevent="submitOrganizerInquiry"
+                    >
+                        <label class="grid gap-2 text-xs font-semibold text-charcoal/70">
+                            Nama lengkap
+                            <input v-model="organizerInquiryForm.name" class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm outline-none focus:border-sage" autocomplete="name" maxlength="120" required>
+                            <small v-if="organizerInquiryForm.errors.name" class="text-rose-700">{{ organizerInquiryForm.errors.name }}</small>
+                        </label>
+                        <label class="grid gap-2 text-xs font-semibold text-charcoal/70">
+                            Nama WO / brand
+                            <input v-model="organizerInquiryForm.brand_name" class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm outline-none focus:border-sage" autocomplete="organization" maxlength="160" required>
+                            <small v-if="organizerInquiryForm.errors.brand_name" class="text-rose-700">{{ organizerInquiryForm.errors.brand_name }}</small>
+                        </label>
+                        <label class="grid gap-2 text-xs font-semibold text-charcoal/70">
+                            Email
+                            <input v-model="organizerInquiryForm.email" class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm outline-none focus:border-sage" type="email" autocomplete="email" maxlength="254" required>
+                            <small v-if="organizerInquiryForm.errors.email" class="text-rose-700">{{ organizerInquiryForm.errors.email }}</small>
+                        </label>
+                        <label class="grid gap-2 text-xs font-semibold text-charcoal/70">
+                            Nomor WhatsApp
+                            <input v-model="organizerInquiryForm.whatsapp" class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm outline-none focus:border-sage" type="tel" autocomplete="tel" maxlength="32" placeholder="08xx atau +62..." required>
+                            <small v-if="organizerInquiryForm.errors.whatsapp" class="text-rose-700">{{ organizerInquiryForm.errors.whatsapp }}</small>
+                        </label>
+                        <label class="grid gap-2 text-xs font-semibold text-charcoal/70 sm:col-span-2">
+                            Berapa klien yang ditangani per bulan? <span class="font-normal text-charcoal/45">(opsional)</span>
+                            <input v-model="organizerInquiryForm.clients_per_month" class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm outline-none focus:border-sage sm:max-w-xs" type="number" min="0" max="100000" inputmode="numeric">
+                            <small v-if="organizerInquiryForm.errors.clients_per_month" class="text-rose-700">{{ organizerInquiryForm.errors.clients_per_month }}</small>
+                        </label>
+                        <label class="flex items-start gap-3 text-xs leading-5 text-charcoal/65 sm:col-span-2">
+                            <input v-model="organizerInquiryForm.consent" class="mt-1" type="checkbox" required>
+                            <span>Saya setuju data ini digunakan Bismillah Nikah untuk menindaklanjuti permintaan demo Wedding Organizer sesuai persetujuan penggunaan data (UU PDP).</span>
+                        </label>
+                        <small v-if="organizerInquiryForm.errors.consent" class="text-rose-700 sm:col-span-2">{{ organizerInquiryForm.errors.consent }}</small>
+                        <div class="sm:col-span-2">
+                            <div ref="captchaContainer"></div>
+                            <small v-if="organizerInquiryForm.errors.captcha_token" class="mt-2 block text-rose-700">{{ organizerInquiryForm.errors.captcha_token }}</small>
+                            <small v-if="captchaLoadError" class="mt-2 block text-rose-700" role="alert">{{ captchaLoadError }}</small>
+                        </div>
+                        <p class="text-[11px] leading-5 text-charcoal/50 sm:col-span-2">
+                            Data hanya digunakan untuk membalas permintaan ini. Untuk pertanyaan atau permintaan penghapusan data, hubungi kami melalui
+                            <a class="font-semibold text-sage underline-offset-4 hover:underline" :href="`mailto:${organizerContact.email}`">email</a>
+                            <template v-if="organizerContact.whatsappUrl">atau <a class="font-semibold text-sage underline-offset-4 hover:underline" :href="organizerContact.whatsappUrl" target="_blank" rel="noopener noreferrer">WhatsApp</a></template>.
+                        </p>
+                        <button class="min-h-12 rounded-full bg-sage px-6 text-sm font-semibold text-white transition hover:bg-[#74834a] disabled:cursor-wait disabled:opacity-60 sm:col-span-2" type="submit" :disabled="organizerInquiryForm.processing || !organizerInquiryForm.captcha_token">
+                            {{ organizerInquiryForm.processing ? 'Mengirim...' : 'Kirim permintaan demo' }}
+                        </button>
+                    </form>
+
+                    <div v-else class="rounded-3xl border border-sage/15 bg-white p-6 text-sm leading-6 text-charcoal/60 shadow-sm sm:p-8">
+                        <span v-if="organizerContact.ready">Formulir sedang menyiapkan verifikasi keamanan. Silakan gunakan email kontak di samping form.</span>
+                        <span v-else>Formulir Wedding Organizer sedang disiapkan. Silakan kembali lagi nanti.</span>
+                    </div>
                 </div>
             </section>
 
             <section id="faq" class="bg-white py-20 lg:py-24">
                 <div class="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[.75fr_1.25fr] lg:px-8">
-                    <div><p class="text-[10px] font-bold tracking-[.2em] text-sage">MASIH ADA YANG INGIN DITANYAKAN?</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Jawaban yang jelas, supaya lebih tenang.</h2><p class="mt-4 text-sm leading-6 text-charcoal/60">Kalau belum menemukan jawabannya, kalian bisa mulai dari akun gratis dan melihat alurnya langsung.</p><a :href="urls.register" class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-sage">Coba sekarang <span>→</span></a></div>
+                    <div><p class="text-[10px] font-bold tracking-[.2em] text-sage">MASIH ADA YANG INGIN DITANYAKAN?</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Jawaban yang jelas, supaya lebih tenang.</h2><p class="mt-4 text-sm leading-6 text-charcoal/60">Kalau belum menemukan jawabannya, kalian bisa membuat akun dan melihat alurnya langsung.</p><a :href="urls.register" class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-sage">Coba sekarang <span>→</span></a></div>
                     <div class="divide-y divide-charcoal/10">
                         <article v-for="(item, index) in faqItems" :key="item.question" class="faq-item py-5">
                             <button
@@ -272,7 +552,7 @@ function toggleFaq(index: number): void {
             <section id="daftar" class="px-5 py-20 lg:px-8 lg:py-24">
                 <div class="mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-[#2f4035] px-6 py-10 text-white sm:px-12 sm:py-14">
                     <div class="grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
-                        <div><p class="text-[10px] font-bold tracking-[.2em] text-[#cbd7b8]">MULAI DENGAN LANGKAH KECIL</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Siap wujudkan pernikahan impianmu?</h2><p class="mt-4 text-sm leading-6 text-white/65">Buat akun gratis, lalu susun rencana yang terasa paling sesuai untuk kalian.</p></div>
+                        <div><p class="text-[10px] font-bold tracking-[.2em] text-[#cbd7b8]">MULAI DENGAN LANGKAH KECIL</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Siap wujudkan pernikahan impianmu?</h2><p class="mt-4 text-sm leading-6 text-white/65">{{ promotionActive ? 'Buat akun gratis, lalu susun rencana yang terasa paling sesuai untuk kalian.' : 'Buat akun, lalu susun rencana yang terasa paling sesuai untuk kalian.' }}</p></div>
                         <form method="GET" :action="urls.register" class="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 sm:p-5">
                             <label class="grid gap-2 text-xs font-semibold text-charcoal/70 sm:col-span-2">Email aktif
                                 <input class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm text-charcoal outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/10" type="email" name="email" autocomplete="email" placeholder="kamu@email.com" required>
@@ -292,7 +572,7 @@ function toggleFaq(index: number): void {
             <div class="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-xs text-charcoal/50 sm:flex-row sm:items-center sm:justify-between lg:px-8">
                 <a :href="urls.home" class="font-display text-lg font-semibold text-charcoal">Bismillah Wedding Planner</a>
                 <p>Semoga ikhtiar kalian dipenuhi ketenangan dan keberkahan.</p>
-                <div class="flex gap-5"><a class="hover:text-sage" :href="urls.login">Masuk</a><a class="hover:text-sage" :href="urls.register">Daftar gratis</a></div>
+                <div class="flex gap-5"><a class="hover:text-sage" :href="urls.login">Masuk</a><a class="hover:text-sage" :href="urls.register">{{ promotionActive ? 'Daftar gratis' : 'Buat akun' }}</a></div>
             </div>
         </footer>
     </div>

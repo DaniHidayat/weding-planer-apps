@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
     urls: {
         dashboard: string;
         users: string;
+        weddingOrganizerInquiries?: string;
         settings: string;
         password: string;
         logout: string;
@@ -71,6 +72,13 @@ function usesInertia(key: string): boolean {
                         :aria-current="props.activePage === section.key ? 'page' : undefined"
                     >{{ section.label }}</a>
                 </template>
+                <p>PROSPEK</p>
+                <Link
+                    v-if="props.urls.weddingOrganizerInquiries"
+                    :class="{ active: props.activePage === 'organizer-inquiries' }"
+                    :href="props.urls.weddingOrganizerInquiries"
+                    :aria-current="props.activePage === 'organizer-inquiries' ? 'page' : undefined"
+                >Prospek Wedding Organizer</Link>
                 <p>AKUN</p>
                 <a
                     :class="{ active: props.activePage === 'users' }"

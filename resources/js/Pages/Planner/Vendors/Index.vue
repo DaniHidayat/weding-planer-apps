@@ -809,17 +809,19 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
                                     <td data-label="Status"><span class="status-badge" :class="vendor.status">{{ vendor.status_label }}</span></td>
                                     <td data-label="Catatan">{{ vendor.note || '—' }}</td>
                                     <td data-label="Aksi" class="row-actions">
-                                        <template v-if="vendor.phone">
-                                            <a class="button button-quiet button-small" :href="`tel:${vendor.phone}`">Telepon</a>
-                                            <a
-                                                class="button button-quiet button-small"
-                                                :href="whatsappUrl(vendor.phone) ?? undefined"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            >WhatsApp</a>
-                                        </template>
-                                        <button class="button button-quiet button-small" type="button" @click="openEditDialog(vendor)">Ubah</button>
-                                        <button class="button button-danger button-small" type="button" @click="openDeleteDialog(vendor)">Hapus</button>
+                                        <div class="row-action-buttons">
+                                            <template v-if="vendor.phone">
+                                                <a class="button button-quiet button-small" :href="`tel:${vendor.phone}`">Telepon</a>
+                                                <a
+                                                    class="button button-quiet button-small"
+                                                    :href="whatsappUrl(vendor.phone) ?? undefined"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >WhatsApp</a>
+                                            </template>
+                                            <button class="button button-quiet button-small" type="button" @click="openEditDialog(vendor)">Ubah</button>
+                                            <button class="button button-danger button-small" type="button" @click="openDeleteDialog(vendor)">Hapus</button>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr v-if="filteredMyVendors.length === 0">

@@ -221,6 +221,7 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .icon-action { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #94a097; cursor: pointer; }
 .icon-action:hover { border-color: var(--line); background: #fafbf8; color: var(--sage-dark); }
 .icon-action.delete:hover { color: var(--rose); }
+.row-action-buttons { display: flex; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 20px; background: #f2f3ef; color: #77827a; font-size: 9px; font-weight: 600; white-space: nowrap; }
 .status-badge:before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
 .status-badge.done, .status-badge.fix { background: #edf3ed; color: #5d7a64; }

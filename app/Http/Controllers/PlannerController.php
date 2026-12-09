@@ -18,6 +18,7 @@ use App\Services\GiftTemplateApplicator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class PlannerController extends Controller
@@ -322,6 +323,7 @@ class PlannerController extends Controller
             $dashboardSettings = DB::table('app_settings')
                 ->whereIn('key', [
                     'donation_url',
+                    'donation_prompt_enabled',
                     'adsense_enabled',
                     'adsense_publisher_id',
                     'adsense_dashboard_slot_id',
@@ -388,6 +390,9 @@ class PlannerController extends Controller
                     'user_name' => $request->user()->name,
                 ],
                 'donationUrl' => $dashboardSettings->get('donation_url') ?? config('donation.url'),
+                'donationPromptEnabled' => $dashboardSettings->has('donation_prompt_enabled')
+                    ? $dashboardSettings->get('donation_prompt_enabled') === '1'
+                    : true,
                 'adsense' => [
                     'enabled' => $adsenseEnabled,
                     'publisher_id' => $dashboardSettings->get('adsense_publisher_id', ''),
@@ -501,7 +506,7 @@ class PlannerController extends Controller
                     'name' => $vendor->name,
                     'tagline' => $vendor->tagline,
                     'description' => $vendor->description
-                        ? \Illuminate\Support\Str::limit($vendor->description, 220)
+                        ? Str::limit($vendor->description, 220)
                         : null,
                     'address' => $vendor->address,
                     'image_url' => $vendor->image_url,

@@ -15,6 +15,7 @@ use Database\Seeders\SuperAdminSeeder;
 use Database\Seeders\VendorCategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -545,7 +546,8 @@ class AdminPanelTest extends TestCase
         $this->asUser($admin)->get('/admin/settings')
             ->assertOk()
             ->assertSee('Pengaturan situs')
-            ->assertSee('https://www.youtube.com/');
+            ->assertSee('https://www.youtube.com/')
+            ->assertSee('name="donation_prompt_enabled"', false);
 
         $this->put('/admin/settings', ['donation_url' => $donationUrl])
             ->assertRedirect(route('admin.settings'))
@@ -558,6 +560,15 @@ class AdminPanelTest extends TestCase
         $this->assertDatabaseHas('app_settings', [
             'key' => 'donation_url',
             'value' => $donationUrl,
+        ]);
+
+        $this->asUser($admin)->put('/admin/settings/donation-prompt', [
+            'donation_prompt_enabled' => '0',
+        ])->assertRedirect(route('admin.settings'))
+            ->assertSessionHas('status', 'Modal donasi berhasil dinonaktifkan untuk customer.');
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'donation_prompt_enabled',
+            'value' => '0',
         ]);
 
         $customer = $this->makeUser('donation-customer@example.test');
@@ -573,7 +584,19 @@ class AdminPanelTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Planner/Dashboard/Index')
-                ->where('donationUrl', $donationUrl));
+                ->where('donationUrl', $donationUrl)
+                ->where('donationPromptEnabled', false));
+
+        $this->actingAs($admin)->withSession([
+            'auth_absolute_expires_at' => now()->addDay()->timestamp,
+        ])->put('/admin/settings/donation-prompt', [
+            'donation_prompt_enabled' => '1',
+        ])->assertRedirect(route('admin.settings'));
+
+        $this->asUser($customer)->get('/dashboard')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Dashboard/Index')
+                ->where('donationPromptEnabled', true));
 
         $this->actingAs($admin)->withSession([
             'auth_absolute_expires_at' => now()->addDay()->timestamp,
@@ -583,6 +606,124 @@ class AdminPanelTest extends TestCase
         $this->get('/admin/settings')
             ->assertSee('toast-error', false)
             ->assertSee('role="alert"', false);
+    }
+
+    public function test_admin_can_set_and_clear_the_landing_promotion_countdown(): void
+    {
+        $admin = $this->makeUser('promotion-admin@example.test', 'admin');
+        $deadlineInput = now()->addDays(3)->format('Y-m-d\TH:i');
+        $expectedDeadline = Carbon::createFromFormat(
+            'Y-m-d\TH:i',
+            $deadlineInput,
+            config('app.timezone'),
+        )->toIso8601String();
+
+        $this->asUser($admin)->put('/admin/settings/promotion', [
+            'promotion_ends_at' => $deadlineInput,
+        ])->assertRedirect(route('admin.settings'))
+            ->assertSessionHas('status', 'Batas promo gratis berhasil diperbarui.');
+
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'promotion_ends_at',
+            'value' => $expectedDeadline,
+        ]);
+        $this->get('/admin/settings')->assertSee('value="'.$deadlineInput.'"', false);
+
+        $this->put('/admin/settings/promotion', [
+            'promotion_ends_at' => '',
+        ])->assertRedirect(route('admin.settings'));
+
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'promotion_ends_at',
+            'value' => '',
+        ]);
+    }
+
+    public function test_admin_can_search_wedding_organizer_inquiries_from_the_new_menu(): void
+    {
+        $admin = $this->makeUser('organizer-leads-admin@example.test', 'admin');
+        $now = now();
+        DB::table('wedding_organizer_inquiries')->insert([
+            [
+                'id' => (string) Str::uuid(),
+                'name' => 'Dewi',
+                'brand_name' => 'Dewi Wedding Studio',
+                'email' => 'dewi@example.test',
+                'whatsapp' => '+6281234567890',
+                'clients_per_month' => 4,
+                'consented_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+            [
+                'id' => (string) Str::uuid(),
+                'name' => 'Rani',
+                'brand_name' => 'Rani Planner',
+                'email' => 'rani@example.test',
+                'whatsapp' => '+6289876543210',
+                'clients_per_month' => null,
+                'consented_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
+        ]);
+
+        $this->asUser($admin)->get('/admin/wedding-organizer-inquiries?q=Studio')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/WeddingOrganizerInquiries/Index')
+                ->where('filters.q', 'Studio')
+                ->has('inquiries', 1)
+                ->where('inquiries.0.name', 'Dewi')
+                ->where('inquiries.0.brandName', 'Dewi Wedding Studio')
+                ->where('pagination.total', 1)
+                ->where('urls.weddingOrganizerInquiries', route('admin.wedding-organizer-inquiries.index')));
+
+        $this->get('/admin/settings')
+            ->assertOk()
+            ->assertSee(route('admin.wedding-organizer-inquiries.index'))
+            ->assertSee('Prospek Wedding Organizer');
+    }
+
+    public function test_admin_can_configure_wedding_organizer_contacts(): void
+    {
+        $admin = $this->makeUser('organizer-admin@example.test', 'admin');
+
+        $this->asUser($admin)->put('/admin/settings/wedding-organizer', [
+            'organizer_contact_name' => 'Dewi',
+            'organizer_contact_email' => 'halo@example.test',
+            'organizer_whatsapp_number' => '',
+            'organizer_notification_email' => 'team@example.test',
+        ])->assertRedirect(route('admin.settings'))
+            ->assertSessionHas('status', 'Kontak Wedding Organizer berhasil diperbarui.');
+
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'organizer_contact_name',
+            'value' => 'Dewi',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'organizer_contact_email',
+            'value' => 'halo@example.test',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'organizer_whatsapp_number',
+            'value' => '',
+        ]);
+        $this->assertDatabaseHas('app_settings', [
+            'key' => 'organizer_notification_email',
+            'value' => 'team@example.test',
+        ]);
+
+        $this->put('/admin/settings/wedding-organizer', [
+            'organizer_contact_name' => '',
+            'organizer_contact_email' => 'not-an-email',
+            'organizer_whatsapp_number' => 'invalid',
+            'organizer_notification_email' => '',
+        ])->assertSessionHasErrors([
+            'organizer_contact_name',
+            'organizer_contact_email',
+            'organizer_whatsapp_number',
+        ]);
     }
 
     public function test_admin_can_configure_ad_pixels_and_requires_complete_google_conversion_settings(): void

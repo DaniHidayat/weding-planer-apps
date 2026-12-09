@@ -451,8 +451,10 @@ function confirmDelete(): void {
                                 <td data-label="Jumlah orang"><strong>{{ guest.pax }} orang</strong></td>
                                 <td data-label="Kontak">{{ guest.phone || '—' }}</td>
                                 <td data-label="Aksi" class="row-actions">
-                                    <button class="button button-quiet button-small" type="button" @click="openEditDialog(guest)">Ubah</button>
-                                    <button class="button button-danger button-small" type="button" @click="openDeleteDialog(guest)">Hapus</button>
+                                    <div class="row-action-buttons">
+                                        <button class="button button-quiet button-small" type="button" @click="openEditDialog(guest)">Ubah</button>
+                                        <button class="button button-danger button-small" type="button" @click="openDeleteDialog(guest)">Hapus</button>
+                                    </div>
                                 </td>
                             </tr>
                             <tr v-if="guests.data.length === 0">

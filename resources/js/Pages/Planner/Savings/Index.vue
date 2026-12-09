@@ -343,8 +343,10 @@ function confirmDelete(): void {
                                 <td data-label="Disetor oleh">{{ entry.owner_name }}</td>
                                 <td data-label="Nominal"><strong>{{ formatMoney(entry.amount) }}</strong></td>
                                 <td data-label="Aksi" class="row-actions">
-                                    <button class="button button-quiet button-small" type="button" @click="openEditDialog(entry)">Ubah</button>
-                                    <button class="button button-danger button-small" type="button" @click="openDeleteDialog(entry)">Hapus</button>
+                                    <div class="row-action-buttons">
+                                        <button class="button button-quiet button-small" type="button" @click="openEditDialog(entry)">Ubah</button>
+                                        <button class="button button-danger button-small" type="button" @click="openDeleteDialog(entry)">Hapus</button>
+                                    </div>
                                 </td>
                             </tr>
                             <tr v-if="filteredEntries.length === 0">

@@ -219,7 +219,7 @@ function confirmDelete(): void {
                         <small>{{ item.note || 'Tambahkan catatan atau biaya jika diperlukan.' }}</small>
                     </div>
                     <span v-if="item.amount" class="checklist-meta">{{ formatMoney(item.amount) }}</span>
-                    <div class="row-actions">
+                    <div class="row-actions row-action-buttons">
                         <button class="button button-quiet button-small" type="button" @click="openEditDialog(item)">Ubah</button>
                         <button class="button button-danger button-small" type="button" @click="openDeleteDialog(item)">Hapus</button>
                     </div>

@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\BudgetItem;
 use App\Models\AdminDocument;
+use App\Models\BudgetItem;
 use App\Models\City;
 use App\Models\GiftItem;
 use App\Models\GiftItemTemplate;
@@ -19,6 +19,7 @@ use Database\Seeders\GiftItemTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -283,6 +284,15 @@ class PlannerPagesTest extends TestCase
 
     public function test_guest_homepage_shows_landing_and_carries_signup_details_forward(): void
     {
+        $promotionEndsAt = now()->addDays(3)->startOfMinute()->toIso8601String();
+        DB::table('app_settings')->insert([
+            'id' => (string) Str::uuid(),
+            'key' => 'promotion_ends_at',
+            'value' => $promotionEndsAt,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $response = $this->get('/');
 
         $response
@@ -292,6 +302,10 @@ class PlannerPagesTest extends TestCase
                 ->where('urls.home', route('home'))
                 ->where('urls.login', route('login'))
                 ->where('urls.register', route('register'))
+                ->where('urls.organizerInquiry', route('wedding-organizer.inquiries.store'))
+                ->where('promotionEndsAt', $promotionEndsAt)
+                ->where('promotionTimezone', config('app.timezone'))
+                ->where('organizerContact.ready', false)
                 ->has('minWeddingDate'))
             ->assertSee('<title>Bismillah Wedding Planner | Atur Budget &amp; Timeline Nikah</title>', false)
             ->assertSee('name="description"', false)
@@ -410,6 +424,7 @@ class PlannerPagesTest extends TestCase
                         ->has('metrics')
                         ->where('budgetItemCount', 1)
                         ->where('donationUrl', 'https://www.youtube.com/')
+                        ->where('donationPromptEnabled', true)
                         ->where('canUpdateWedding', true));
 
                 continue;

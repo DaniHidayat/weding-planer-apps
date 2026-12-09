@@ -335,8 +335,10 @@ function confirmDelete(): void {
                                 <td data-label="Estimasi"><strong>{{ formatMoney(item.price) }}</strong></td>
                                 <td data-label="Status"><span class="status-badge" :class="item.status">{{ item.status_label }}</span></td>
                                 <td data-label="Aksi" class="row-actions">
-                                    <button class="button button-quiet button-small" type="button" @click="openEditDialog(item)">Ubah</button>
-                                    <button class="button button-danger button-small" type="button" @click="openDeleteDialog(item)">Hapus</button>
+                                    <div class="row-action-buttons">
+                                        <button class="button button-quiet button-small" type="button" @click="openEditDialog(item)">Ubah</button>
+                                        <button class="button button-danger button-small" type="button" @click="openDeleteDialog(item)">Hapus</button>
+                                    </div>
                                 </td>
                             </tr>
                             <tr v-if="filteredItems.length === 0">

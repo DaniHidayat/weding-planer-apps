@@ -527,10 +527,12 @@ function confirmDelete(): void {
                                 <td data-label="Sisa"><strong>{{ formatMoney(item.remaining) }}</strong></td>
                                 <td data-label="Jatuh tempo">{{ item.due_date_label }}</td>
                                 <td data-label="Aksi" class="row-actions">
-                                    <button class="button button-quiet button-small" type="button" @click="openPaymentDialog(item)">＋ Bayar</button>
-                                    <button class="button button-quiet button-small" type="button" @click="openEditDialog(item)">Ubah</button>
-                                    <button class="button button-danger button-small" type="button" @click="openDeleteDialog(item)">Hapus</button>
-                                    <button v-if="item.payments.length" class="text-button" type="button" @click="openHistoryDialog(item)">Riwayat</button>
+                                    <div class="row-action-buttons">
+                                        <button class="button button-quiet button-small" type="button" @click="openPaymentDialog(item)">＋ Bayar</button>
+                                        <button class="button button-quiet button-small" type="button" @click="openEditDialog(item)">Ubah</button>
+                                        <button class="button button-danger button-small" type="button" @click="openDeleteDialog(item)">Hapus</button>
+                                        <button v-if="item.payments.length" class="text-button" type="button" @click="openHistoryDialog(item)">Riwayat</button>
+                                    </div>
                                 </td>
                             </tr>
                             <tr v-if="items.data.length === 0">

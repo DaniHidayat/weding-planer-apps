@@ -33,6 +33,8 @@
                 ] as $key => $label)
                     <a class="{{ request()->route('section') === $key ? 'active' : '' }}" href="{{ route('admin.master-data.index', $key) }}">{{ $label }}</a>
                 @endforeach
+                <p>PROSPEK</p>
+                <a class="{{ request()->routeIs('admin.wedding-organizer-inquiries.*') ? 'active' : '' }}" href="{{ route('admin.wedding-organizer-inquiries.index') }}">Prospek Wedding Organizer</a>
                 <p>AKUN</p>
                 <a class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">Manajemen user</a>
                 <a class="{{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings') }}">Pengaturan situs</a>

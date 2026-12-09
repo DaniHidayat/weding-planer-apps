@@ -12,6 +12,7 @@ use App\Models\Wedding;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -69,11 +70,57 @@ class AdminController extends Controller
     {
         return [
             'dashboard' => route('admin.dashboard'),
+            'weddingOrganizerInquiries' => route('admin.wedding-organizer-inquiries.index'),
             'users' => route('admin.users.index'),
             'settings' => route('admin.settings'),
             'password' => route('account.password.edit'),
             'logout' => route('logout'),
         ];
+    }
+
+    public function weddingOrganizerInquiries(Request $request): InertiaResponse
+    {
+        $validated = $request->validate([
+            'q' => ['sometimes', 'string', 'max:100'],
+        ]);
+        $search = trim($validated['q'] ?? '');
+        $query = DB::table('wedding_organizer_inquiries');
+
+        if ($search !== '') {
+            $query->where(fn ($inquiries) => $inquiries
+                ->where('name', 'like', "%{$search}%")
+                ->orWhere('brand_name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%")
+                ->orWhere('whatsapp', 'like', "%{$search}%"));
+        }
+
+        $page = $query->orderByDesc('created_at')->paginate(15)->withQueryString();
+
+        return Inertia::render('Admin/WeddingOrganizerInquiries/Index', [
+            'inquiries' => collect($page->items())->map(fn (object $inquiry): array => [
+                'id' => $inquiry->id,
+                'name' => $inquiry->name,
+                'brandName' => $inquiry->brand_name,
+                'email' => $inquiry->email,
+                'whatsapp' => $inquiry->whatsapp,
+                'clientsPerMonth' => $inquiry->clients_per_month === null ? null : (int) $inquiry->clients_per_month,
+                'submittedAt' => Carbon::parse($inquiry->created_at)->format('d M Y, H:i'),
+                'consentedAt' => Carbon::parse($inquiry->consented_at)->format('d M Y, H:i'),
+            ])->values(),
+            'pagination' => [
+                'currentPage' => $page->currentPage(),
+                'lastPage' => $page->lastPage(),
+                'from' => $page->firstItem(),
+                'to' => $page->lastItem(),
+                'total' => $page->total(),
+                'previousUrl' => $page->previousPageUrl(),
+                'nextUrl' => $page->nextPageUrl(),
+            ],
+            'filters' => ['q' => $search],
+            'sections' => $this->adminSections(),
+            'urls' => $this->adminUrls(),
+            'userName' => auth()->user()?->name ?? '',
+        ]);
     }
 
     private function dashboardAnalytics(): array
@@ -175,6 +222,12 @@ class AdminController extends Controller
         $settings = DB::table('app_settings')
             ->whereIn('key', [
                 'donation_url',
+                'donation_prompt_enabled',
+                'promotion_ends_at',
+                'organizer_contact_name',
+                'organizer_contact_email',
+                'organizer_whatsapp_number',
+                'organizer_notification_email',
                 'ad_tracking_enabled',
                 'meta_pixel_id',
                 'tiktok_pixel_id',
@@ -190,6 +243,20 @@ class AdminController extends Controller
 
         return view('admin.settings', [
             'donationUrl' => $settings->get('donation_url') ?? config('donation.url'),
+            'donationPromptEnabled' => $settings->has('donation_prompt_enabled')
+                ? $settings->get('donation_prompt_enabled') === '1'
+                : true,
+            'promotionEndsAt' => filled($settings->get('promotion_ends_at'))
+                ? Carbon::parse($settings->get('promotion_ends_at'))
+                    ->setTimezone(config('app.timezone'))
+                    ->format('Y-m-d\TH:i')
+                : '',
+            'organizerContact' => [
+                'name' => $settings->get('organizer_contact_name', ''),
+                'email' => $settings->get('organizer_contact_email', ''),
+                'whatsapp' => $settings->get('organizer_whatsapp_number', ''),
+                'notificationEmail' => $settings->get('organizer_notification_email', ''),
+            ],
             'adTracking' => [
                 'enabled' => $settings->get('ad_tracking_enabled') === '1',
                 'meta_pixel_id' => $settings->get('meta_pixel_id', ''),
@@ -252,6 +319,79 @@ class AdminController extends Controller
         );
 
         return redirect()->route('admin.settings')->with('status', 'Tautan donasi berhasil diperbarui.');
+    }
+
+    public function updateDonationPromptSettings(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'donation_prompt_enabled' => ['nullable', 'boolean'],
+        ]);
+        $now = now();
+
+        DB::table('app_settings')->upsert([[
+            'id' => (string) Str::uuid(),
+            'key' => 'donation_prompt_enabled',
+            'value' => $request->boolean('donation_prompt_enabled') ? '1' : '0',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]], ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with(
+            'status',
+            $request->boolean('donation_prompt_enabled')
+                ? 'Modal donasi berhasil diaktifkan untuk customer.'
+                : 'Modal donasi berhasil dinonaktifkan untuk customer.',
+        );
+    }
+
+    public function updatePromotionSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'promotion_ends_at' => ['nullable', 'date_format:Y-m-d\TH:i'],
+        ]);
+        $promotionEndsAt = filled($validated['promotion_ends_at'] ?? null)
+            ? Carbon::createFromFormat('Y-m-d\TH:i', $validated['promotion_ends_at'], config('app.timezone'))
+                ->toIso8601String()
+            : '';
+        $now = now();
+
+        DB::table('app_settings')->upsert([[
+            'id' => (string) Str::uuid(),
+            'key' => 'promotion_ends_at',
+            'value' => $promotionEndsAt,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]], ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with('status', 'Batas promo gratis berhasil diperbarui.');
+    }
+
+    public function updateWeddingOrganizerSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'organizer_contact_name' => ['required', 'string', 'max:120'],
+            'organizer_contact_email' => ['required', 'email:rfc', 'max:254'],
+            'organizer_whatsapp_number' => ['nullable', 'string', 'regex:/^\+?[0-9][0-9\s().-]{7,19}$/'],
+            'organizer_notification_email' => ['nullable', 'email:rfc', 'max:254'],
+        ]);
+        $values = [
+            'organizer_contact_name' => trim($validated['organizer_contact_name']),
+            'organizer_contact_email' => strtolower($validated['organizer_contact_email']),
+            'organizer_whatsapp_number' => trim($validated['organizer_whatsapp_number'] ?? ''),
+            'organizer_notification_email' => strtolower(trim($validated['organizer_notification_email'] ?? '')),
+        ];
+        $now = now();
+        $rows = collect($values)->map(fn (string $value, string $key): array => [
+            'id' => (string) Str::uuid(),
+            'key' => $key,
+            'value' => $value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        DB::table('app_settings')->upsert($rows, ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with('status', 'Kontak Wedding Organizer berhasil diperbarui.');
     }
 
     public function updateAdTrackingSettings(Request $request): RedirectResponse

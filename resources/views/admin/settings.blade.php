@@ -14,6 +14,68 @@
             <button class="button button-primary" type="submit">Simpan tautan</button>
         </form>
         <a class="text-button" href="{{ $donationUrl }}" target="_blank" rel="noopener noreferrer">Buka link saat ini ↗</a>
+        <form method="POST" action="{{ route('admin.settings.donation-prompt.update') }}" class="admin-grid-form ad-tracking-form" style="margin-top: 1.5rem">
+            @csrf
+            @method('PUT')
+            <label class="admin-checkbox ad-tracking-toggle">
+                <input type="hidden" name="donation_prompt_enabled" value="0">
+                <input type="checkbox" name="donation_prompt_enabled" value="1" @checked(old('donation_prompt_enabled', $donationPromptEnabled))>
+                <span>Tampilkan modal ajakan donasi di dashboard customer</span>
+            </label>
+            <p class="ad-tracking-note">Jika dinonaktifkan, modal tidak muncul kepada customer. Pengaturan ini tidak memengaruhi administrator.</p>
+            <button class="button button-primary" type="submit">Simpan pengaturan modal</button>
+        </form>
+    </section>
+
+    <section class="card card-pad admin-form-card">
+        <h2 class="section-title">Promo gratis special launching</h2>
+        <p class="page-subtitle">Atur tanggal dan jam berakhirnya promo. Countdown dan keterangan paket di landing page mengikuti waktu ini. Zona waktu aplikasi: {{ config('app.timezone') }}. Kosongkan batas waktu untuk membiarkan promo tetap aktif tanpa countdown.</p>
+        <form method="POST" action="{{ route('admin.settings.promotion.update') }}" class="admin-inline-form">
+            @csrf
+            @method('PUT')
+            <label for="promotion-ends-at">Batas promo gratis
+                <input id="promotion-ends-at" name="promotion_ends_at" type="datetime-local" value="{{ old('promotion_ends_at', $promotionEndsAt) }}">
+                @error('promotion_ends_at')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <button class="button button-primary" type="submit">Simpan batas promo</button>
+        </form>
+    </section>
+
+    <section class="card card-pad admin-form-card">
+        <h2 class="section-title">Kontak Wedding Organizer</h2>
+        <p class="page-subtitle">Kontak ini dipakai pada form WO dan balasan otomatis. Email dan nama penanda tangan wajib diisi; WhatsApp opsional dan tombolnya hanya tampil jika nomor valid diisi. Email notifikasi internal akan dikirim ke alamat notifikasi, atau ke email kontak jika dikosongkan.</p>
+        <form method="POST" action="{{ route('admin.settings.wedding-organizer.update') }}" class="admin-grid-form ad-tracking-form">
+            @csrf
+            @method('PUT')
+            <label>Nama penanda tangan
+                <input name="organizer_contact_name" type="text" maxlength="120" value="{{ old('organizer_contact_name', $organizerContact['name']) }}" required>
+                @error('organizer_contact_name')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label>Email kontak / Reply-To
+                <input name="organizer_contact_email" type="email" maxlength="254" value="{{ old('organizer_contact_email', $organizerContact['email']) }}" required>
+                @error('organizer_contact_email')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label>Nomor WhatsApp <span class="muted">(opsional)</span>
+                <input name="organizer_whatsapp_number" type="tel" maxlength="32" value="{{ old('organizer_whatsapp_number', $organizerContact['whatsapp']) }}" placeholder="+62812...">
+                @error('organizer_whatsapp_number')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label>Email notifikasi internal <span class="muted">(opsional)</span>
+                <input name="organizer_notification_email" type="email" maxlength="254" value="{{ old('organizer_notification_email', $organizerContact['notificationEmail']) }}" placeholder="Kosongkan untuk memakai email kontak">
+                @error('organizer_notification_email')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <p class="ad-tracking-note">Balasan otomatis memakai MAIL_FROM_ADDRESS dan MAIL_FROM_NAME dari konfigurasi server. Atur MAIL_MAILER dan kredensial SMTP domain di file .env server; jangan masukkan kredensial mail di pengaturan Admin. Email kontak di atas menjadi Reply-To.</p>
+            <button class="button button-primary" type="submit">Simpan kontak WO</button>
+        </form>
     </section>
 
     <section class="card card-pad admin-form-card">
