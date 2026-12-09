@@ -153,8 +153,11 @@ Route::post('/email/verification-notification', function (Request $request) {
     return back()->with('status', 'Tautan verifikasi telah dikirim.');
 })->middleware(['auth', 'throttle:6,1'])->name('verification.send');
 
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware(['auth', 'absolute.session'])
+    ->name('logout');
+
 Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(function (): void {
-    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::middleware('password.change')->group(function (): void {
         Route::get('/onboarding', [AdminController::class, 'onboarding'])->name('onboarding');
         Route::post('/onboarding', [WeddingController::class, 'store'])->name('onboarding.store');

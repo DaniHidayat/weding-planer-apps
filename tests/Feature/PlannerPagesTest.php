@@ -1069,6 +1069,26 @@ class PlannerPagesTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_unverified_user_can_log_out_from_the_email_verification_page(): void
+    {
+        $user = User::create([
+            'name' => 'Dina',
+            'email' => 'dina-unverified-logout@example.test',
+            'password' => 'password-123',
+        ]);
+
+        $this->actingAs($user)->withSession([
+            'auth_absolute_expires_at' => now()->addDay()->timestamp,
+        ])->get(route('verification.notice'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->component('Auth/VerifyEmail'));
+
+        $this->post(route('logout'))
+            ->assertRedirect(route('home'));
+
+        $this->assertGuest();
+    }
+
     public function test_vendor_inertia_page_persists_manual_entries_to_the_authenticated_wedding(): void
     {
         $user = User::create([
