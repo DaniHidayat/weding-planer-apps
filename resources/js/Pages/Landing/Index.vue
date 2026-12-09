@@ -265,10 +265,6 @@ onUnmounted(() => {
                             Sudah punya akun?
                             <a :href="urls.login" class="font-bold text-sage underline-offset-4 hover:underline">Masuk</a>
                         </p>
-                        <div class="mt-6 flex items-center gap-3 text-xs text-charcoal/55">
-                            <span class="grid h-7 w-7 place-items-center rounded-full bg-sage/10 text-sage">✦</span>
-                            {{ promotionActive ? 'Mulai gratis, tanpa kartu kredit.' : 'Buat akun untuk memulai rencana.' }}
-                        </div>
                     </div>
 
                     <div id="demo" class="relative">
