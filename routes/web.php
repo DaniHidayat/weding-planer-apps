@@ -3,15 +3,27 @@
 use App\Http\Controllers\Account\DeviceSessionController;
 use App\Http\Controllers\Account\PasswordController;
 use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\InvitationModerationController;
 use App\Http\Controllers\Api\BudgetScenarioController;
 use App\Http\Controllers\Api\CityController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\WeddingController;
 use App\Http\Controllers\Api\WeddingResourceController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\InvitationAssetController;
+use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\InvitationDashboardController;
+use App\Http\Controllers\InvitationPreviewController;
+use App\Http\Controllers\InvitationPublishController;
+use App\Http\Controllers\InvitationShareController;
+use App\Http\Controllers\InvitationWizardController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
+use App\Http\Controllers\PublicCalendarController;
+use App\Http\Controllers\PublicInvitationController;
+use App\Http\Controllers\PublicRsvpController;
+use App\Http\Controllers\PublicWishController;
 use App\Http\Controllers\WeddingAgentController;
 use App\Http\Controllers\WeddingOrganizerInquiryController;
 use App\Support\WeddingOrganizerContact;
@@ -62,6 +74,22 @@ Route::get('/', function () {
         ],
     ]);
 })->name('home');
+
+Route::prefix('u/{slug}')
+    ->where(['slug' => '[a-z0-9-]+'])
+    ->name('public.invitation.')
+    ->group(function (): void {
+        Route::get('/', [PublicInvitationController::class, 'show'])->name('show');
+        Route::get('/og.jpg', [PublicInvitationController::class, 'og'])->name('og');
+        Route::post('/rsvp', [PublicRsvpController::class, 'store'])->middleware('throttle:10,1')->name('rsvp');
+        Route::get('/wishes', [PublicWishController::class, 'index'])->middleware('throttle:40,1')->name('wishes.index');
+        Route::post('/wishes', [PublicWishController::class, 'store'])->middleware('throttle:5,1')->name('wishes.store');
+        Route::get('/calendar/{eventKey}.ics', [PublicCalendarController::class, 'event'])
+            ->where('eventKey', '[a-z0-9-]+')
+            ->name('calendar');
+        Route::post('/report', [PublicInvitationController::class, 'report'])->middleware('throttle:3,1')->name('report');
+        Route::get('/{token}', [PublicInvitationController::class, 'personal'])->name('personal');
+    });
 
 Route::post('/wedding-organizer/inquiries', [WeddingOrganizerInquiryController::class, 'store'])
     ->middleware('throttle:5,1')
@@ -176,6 +204,28 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
     Route::put('/account/password', [PasswordController::class, 'update'])->name('account.password.update');
 
     Route::middleware(['password.change', 'wedding'])->group(function (): void {
+        Route::get('/guests/invitation', [InvitationController::class, 'index'])->name('planner.invitation.index');
+        Route::get('/guests/invitation/stats', [InvitationController::class, 'stats'])->name('planner.invitation.stats');
+        Route::get('/guests/invitation/share', [InvitationShareController::class, 'index'])->name('planner.invitation.share');
+        Route::post('/guests/invitation', [InvitationController::class, 'store'])->name('planner.invitation.store');
+        Route::post('/guests/invitation/template', [InvitationDashboardController::class, 'updateTemplate'])->name('planner.invitation.template');
+        Route::patch('/guests/invitation/slug', [InvitationDashboardController::class, 'updateSlug'])->name('planner.invitation.slug');
+        Route::patch('/guests/invitation/wishes/{wish}', [InvitationDashboardController::class, 'updateWish'])->whereUuid('wish')->name('planner.invitation.wishes.update');
+        Route::delete('/guests/invitation/wishes/{wish}', [InvitationDashboardController::class, 'destroyWish'])->whereUuid('wish')->name('planner.invitation.wishes.destroy');
+        Route::post('/guests/{guest}/invitation/mark-sent', [InvitationShareController::class, 'markSent'])->name('planner.invitation.mark-sent');
+        Route::get('/guests/invitation/templates/{template}/demo', [InvitationController::class, 'demo'])->name('planner.invitation.demo');
+        Route::get('/guests/invitation/templates/{template}/render', [InvitationController::class, 'demoRender'])->name('planner.invitation.demo.render');
+        Route::get('/guests/invitation/preview', [InvitationPreviewController::class, 'show'])->name('planner.invitation.preview');
+        Route::get('/guests/invitation/edit/{step?}', [InvitationWizardController::class, 'edit'])->name('planner.invitation.edit');
+        Route::patch('/guests/invitation/content', [InvitationWizardController::class, 'saveContent'])->name('planner.invitation.content');
+        Route::patch('/guests/invitation/theme', [InvitationWizardController::class, 'saveTheme'])->name('planner.invitation.theme');
+        Route::patch('/guests/invitation/music', [InvitationWizardController::class, 'saveMusic'])->name('planner.invitation.music');
+        Route::post('/guests/invitation/music', [InvitationWizardController::class, 'uploadMusic'])->name('planner.invitation.music.upload');
+        Route::post('/guests/invitation/publish', [InvitationPublishController::class, 'publish'])->name('planner.invitation.publish');
+        Route::post('/guests/invitation/unpublish', [InvitationPublishController::class, 'unpublish'])->name('planner.invitation.unpublish');
+        Route::post('/guests/invitation/assets', [InvitationAssetController::class, 'store'])->name('planner.invitation.assets.store');
+        Route::patch('/guests/invitation/assets/{asset}', [InvitationAssetController::class, 'update'])->whereUuid('asset')->name('planner.invitation.assets.update');
+        Route::delete('/guests/invitation/assets/{asset}', [InvitationAssetController::class, 'destroy'])->whereUuid('asset')->name('planner.invitation.assets.destroy');
         Route::post('/planner/agent/preview', [WeddingAgentController::class, 'preview'])->name('planner.agent.preview');
         Route::post('/planner/agent/execute', [WeddingAgentController::class, 'execute'])->name('planner.agent.execute');
         Route::get('/planner/agent/execute', fn (Request $request) => redirect()->back()->with('status', 'Konfirmasi AI harus dikirim melalui tombol konfirmasi.'));
@@ -200,6 +250,8 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::put('/master-data/{section}/{id}', [AdminController::class, 'updateMasterData'])->whereUuid('id')->name('master-data.update');
         Route::delete('/master-data/{section}/{id}', [AdminController::class, 'destroyMasterData'])->whereUuid('id')->name('master-data.destroy');
         Route::get('/wedding-organizer-inquiries', [AdminController::class, 'weddingOrganizerInquiries'])->name('wedding-organizer-inquiries.index');
+        Route::post('/invitations/{invitation}/suspend', [InvitationModerationController::class, 'suspend'])->whereUuid('invitation')->name('invitations.suspend');
+        Route::post('/invitations/{invitation}/restore', [InvitationModerationController::class, 'restore'])->whereUuid('invitation')->name('invitations.restore');
         Route::get('/users', [AdminController::class, 'users'])->name('users.index');
         Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');

@@ -1,0 +1,712 @@
+{
+  "schema_version": 1,
+  "note": "Sumber kebenaran katalog template. Seeder membaca file ini. Warna sudah lolos cek kontras (teks>=7:1, muted/tombol/primary>=4.5:1). Aksen (accent) hanya untuk dekorasi, BUKAN untuk teks.",
+  "templates": [
+    {
+      "slug": "sage-minimalis",
+      "name": "Sage Minimalis",
+      "tagline": "Bersih, lapang, dan menenangkan",
+      "culture": "Umum / Modern",
+      "tags": [
+        "Minimalis",
+        "Modern",
+        "Netral"
+      ],
+      "sort_order": 1,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Cormorant Garamond",
+        "script": "Pinyon Script",
+        "body": "Jost",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "split-vertical",
+      "ornament": "garis tipis + ranting daun sage (SVG sederhana)",
+      "animation": "fade-up halus",
+      "music_mood": "piano / akustik lembut",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#F7F5EF",
+          "surface": "#FFFFFF",
+          "text": "#2B2F2A",
+          "muted": "#5F6A5C",
+          "primary": "#44603F",
+          "onPrimary": "#FFFFFF",
+          "accent": "#B08D4A"
+        },
+        {
+          "name": "Dusty Blue",
+          "bg": "#F4F6F8",
+          "surface": "#FFFFFF",
+          "text": "#20262E",
+          "muted": "#56616F",
+          "primary": "#3F5F7F",
+          "onPrimary": "#FFFFFF",
+          "accent": "#A9B7C6"
+        },
+        {
+          "name": "Blush",
+          "bg": "#FBF4F2",
+          "surface": "#FFFFFF",
+          "text": "#33262A",
+          "muted": "#735C62",
+          "primary": "#8A4B5A",
+          "onPrimary": "#FFFFFF",
+          "accent": "#D9A5AE"
+        }
+      ]
+    },
+    {
+      "slug": "emerald-arabesque",
+      "name": "Emerald Arabesque",
+      "tagline": "Mewah islami dengan pola geometris",
+      "culture": "Islami modern",
+      "tags": [
+        "Islami",
+        "Elegan",
+        "Gelap"
+      ],
+      "sort_order": 2,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Marcellus",
+        "script": "Great Vibes",
+        "body": "Montserrat",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "arch-window",
+      "ornament": "pola arabesque/geometri islami tipis, siluet lengkung kubah pada cover",
+      "animation": "fade + reveal lengkung",
+      "music_mood": "nasyid instrumental / gambus lembut",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#0F2E2A",
+          "surface": "#164039",
+          "text": "#F3EBD3",
+          "muted": "#B8C9C0",
+          "primary": "#D4B15F",
+          "onPrimary": "#0F2E2A",
+          "accent": "#D4B15F"
+        },
+        {
+          "name": "Ivory Emerald",
+          "bg": "#FBF7EC",
+          "surface": "#FFFFFF",
+          "text": "#12332E",
+          "muted": "#4F6860",
+          "primary": "#0F5C50",
+          "onPrimary": "#FFFFFF",
+          "accent": "#C9A24B"
+        },
+        {
+          "name": "Navy Emerald",
+          "bg": "#0C2430",
+          "surface": "#12303E",
+          "text": "#EFF3EE",
+          "muted": "#A9BDC0",
+          "primary": "#D4B15F",
+          "onPrimary": "#0C2430",
+          "accent": "#D4B15F"
+        }
+      ]
+    },
+    {
+      "slug": "batik-kawung",
+      "name": "Batik Kawung Modern",
+      "tagline": "Hangat, anggun, terinspirasi batik Jawa",
+      "culture": "Jawa",
+      "tags": [
+        "Adat",
+        "Jawa",
+        "Klasik modern"
+      ],
+      "sort_order": 3,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Playfair Display",
+        "script": "Allura",
+        "body": "Lora",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "framed-photo",
+      "ornament": "pola kawung halus sebagai watermark latar + garis emas; siluet gunungan opsional (dekoratif)",
+      "animation": "fade + slide lembut",
+      "music_mood": "gamelan modern / instrumental kendang lembut",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing",
+        "adat"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#F4EBDD",
+          "surface": "#FBF6EC",
+          "text": "#2A1D14",
+          "muted": "#6A5646",
+          "primary": "#5B3A24",
+          "onPrimary": "#FBF6EC",
+          "accent": "#9A6F1E"
+        },
+        {
+          "name": "Indigo Soga",
+          "bg": "#EEF0F5",
+          "surface": "#FFFFFF",
+          "text": "#1B2236",
+          "muted": "#525A70",
+          "primary": "#1F2A44",
+          "onPrimary": "#FFFFFF",
+          "accent": "#B8893B"
+        },
+        {
+          "name": "Hijau Zaitun",
+          "bg": "#F1F0E4",
+          "surface": "#FAF9F0",
+          "text": "#24291A",
+          "muted": "#5B6147",
+          "primary": "#4A5A2A",
+          "onPrimary": "#FFFFFF",
+          "accent": "#A9822E"
+        }
+      ]
+    },
+    {
+      "slug": "songket-minang",
+      "name": "Songket Minang Emas",
+      "tagline": "Marun dan emas yang megah",
+      "culture": "Minangkabau",
+      "tags": [
+        "Adat",
+        "Minang",
+        "Megah"
+      ],
+      "sort_order": 4,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Cinzel",
+        "script": "Pinyon Script",
+        "body": "Nunito Sans",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "full-bleed-dark-hero",
+      "ornament": "pita tepi bermotif songket (pola geometris berulang berwarna emas); siluet atap bergonjong (dekoratif)",
+      "animation": "fade + garis emas menjalar",
+      "music_mood": "saluang / talempong versi instrumental modern",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing",
+        "adat"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#FBF3E4",
+          "surface": "#FFF9EE",
+          "text": "#3A0E14",
+          "muted": "#6B4A45",
+          "primary": "#7A1424",
+          "onPrimary": "#FBF3E4",
+          "accent": "#B98A22"
+        },
+        {
+          "name": "Emas Hitam",
+          "bg": "#14110D",
+          "surface": "#1E1A14",
+          "text": "#F6ECD6",
+          "muted": "#CDBE9F",
+          "primary": "#D8A93C",
+          "onPrimary": "#14110D",
+          "accent": "#D8A93C"
+        },
+        {
+          "name": "Hijau Zamrud",
+          "bg": "#F6F2E6",
+          "surface": "#FFFFFF",
+          "text": "#10281F",
+          "muted": "#4D6258",
+          "primary": "#0E5A3F",
+          "onPrimary": "#FFFFFF",
+          "accent": "#B98A22"
+        }
+      ]
+    },
+    {
+      "slug": "ulos-kontemporer",
+      "name": "Ulos Kontemporer",
+      "tagline": "Garis tegas merah-hitam-putih yang berkarakter",
+      "culture": "Batak",
+      "tags": [
+        "Adat",
+        "Batak",
+        "Geometris"
+      ],
+      "sort_order": 5,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Sora",
+        "script": "Sacramento",
+        "body": "Inter",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "stripe-band",
+      "ornament": "pita garis-garis geometris terinspirasi tenun (abstrak, BUKAN replika motif sakral)",
+      "animation": "slide dari tepi, cepat dan tegas",
+      "music_mood": "gondang versi modern / akustik gitar",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing",
+        "adat"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#F5F1EA",
+          "surface": "#FFFFFF",
+          "text": "#1B1B1B",
+          "muted": "#5A5650",
+          "primary": "#A4161A",
+          "onPrimary": "#FFFFFF",
+          "accent": "#A67C1B"
+        },
+        {
+          "name": "Hitam Putih",
+          "bg": "#FFFFFF",
+          "surface": "#F4F4F4",
+          "text": "#111111",
+          "muted": "#555555",
+          "primary": "#111111",
+          "onPrimary": "#FFFFFF",
+          "accent": "#A4161A"
+        },
+        {
+          "name": "Biru Tua",
+          "bg": "#F3F2EE",
+          "surface": "#FFFFFF",
+          "text": "#141A2B",
+          "muted": "#565B6B",
+          "primary": "#1B2A5A",
+          "onPrimary": "#FFFFFF",
+          "accent": "#B8892A"
+        }
+      ]
+    },
+    {
+      "slug": "mega-mendung",
+      "name": "Mega Mendung",
+      "tagline": "Awan bergradasi yang tenang dan modern",
+      "culture": "Cirebon / Jawa Barat",
+      "tags": [
+        "Adat",
+        "Cirebon",
+        "Biru"
+      ],
+      "sort_order": 6,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "DM Serif Display",
+        "script": "Sacramento",
+        "body": "DM Sans",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "cloud-wave",
+      "ornament": "lapisan awan bergelombang bergradasi (SVG), garis lengkung mengalir",
+      "animation": "parallax awan pelan (hormati reduced-motion)",
+      "music_mood": "suling / kecapi modern",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing",
+        "adat"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#F2F7FB",
+          "surface": "#FFFFFF",
+          "text": "#14263A",
+          "muted": "#4F6377",
+          "primary": "#1E4F82",
+          "onPrimary": "#FFFFFF",
+          "accent": "#C0392B"
+        },
+        {
+          "name": "Merah Cirebon",
+          "bg": "#FFF6F3",
+          "surface": "#FFFFFF",
+          "text": "#3A1512",
+          "muted": "#7A4B45",
+          "primary": "#A52A2A",
+          "onPrimary": "#FFFFFF",
+          "accent": "#1E4F82"
+        },
+        {
+          "name": "Biru Langit",
+          "bg": "#EFF8FC",
+          "surface": "#FFFFFF",
+          "text": "#0F2A3A",
+          "muted": "#45667A",
+          "primary": "#1B6E97",
+          "onPrimary": "#FFFFFF",
+          "accent": "#E0A33B"
+        }
+      ]
+    },
+    {
+      "slug": "bali-frangipani",
+      "name": "Bali Frangipani",
+      "tagline": "Tropis, segar, dan hangat",
+      "culture": "Bali / Tropis",
+      "tags": [
+        "Tropis",
+        "Bali",
+        "Taman"
+      ],
+      "sort_order": 7,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Cormorant Garamond",
+        "script": "Sacramento",
+        "body": "Mulish",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "arch-window",
+      "ornament": "bunga kamboja (frangipani), daun palem, garis emas. HINDARI simbol sakral/persembahan",
+      "animation": "fade + daun bergoyang sangat halus",
+      "music_mood": "akustik tropis / kecapi bali lembut",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing",
+        "adat"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#FFFDF7",
+          "surface": "#FFFFFF",
+          "text": "#23312B",
+          "muted": "#5B6B62",
+          "primary": "#2F6B4F",
+          "onPrimary": "#FFFFFF",
+          "accent": "#A47E1F"
+        },
+        {
+          "name": "Putih Emas",
+          "bg": "#FFFFFF",
+          "surface": "#FBF8F0",
+          "text": "#2B2A25",
+          "muted": "#66645A",
+          "primary": "#7A5C12",
+          "onPrimary": "#FFFFFF",
+          "accent": "#C9A24B"
+        },
+        {
+          "name": "Hijau Lumut",
+          "bg": "#F4F8F1",
+          "surface": "#FFFFFF",
+          "text": "#1E2D22",
+          "muted": "#566A5C",
+          "primary": "#3F7A4D",
+          "onPrimary": "#FFFFFF",
+          "accent": "#E3B85B"
+        }
+      ]
+    },
+    {
+      "slug": "pucuk-rebung",
+      "name": "Pucuk Rebung Melayu",
+      "tagline": "Kuning-hijau khas Melayu yang cerah",
+      "culture": "Melayu",
+      "tags": [
+        "Adat",
+        "Melayu",
+        "Cerah"
+      ],
+      "sort_order": 8,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Libre Baskerville",
+        "script": "Dancing Script",
+        "body": "Poppins",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "framed-photo",
+      "ornament": "deretan segitiga pucuk rebung sebagai pita tepi; sulur daun",
+      "animation": "fade + pita bergeser",
+      "music_mood": "gambus / rebana modern instrumental",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing",
+        "adat"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#FFF9E6",
+          "surface": "#FFFFFF",
+          "text": "#1E2B22",
+          "muted": "#566358",
+          "primary": "#0F5B3A",
+          "onPrimary": "#FFFFFF",
+          "accent": "#9C7508"
+        },
+        {
+          "name": "Kuning Maroon",
+          "bg": "#FFF6D8",
+          "surface": "#FFFFFF",
+          "text": "#2B1A17",
+          "muted": "#6A4F47",
+          "primary": "#7A1F2B",
+          "onPrimary": "#FFFFFF",
+          "accent": "#C99A06"
+        },
+        {
+          "name": "Hijau Daun",
+          "bg": "#F3F8EE",
+          "surface": "#FFFFFF",
+          "text": "#17301F",
+          "muted": "#53695A",
+          "primary": "#1F6B3A",
+          "onPrimary": "#FFFFFF",
+          "accent": "#B8901B"
+        }
+      ]
+    },
+    {
+      "slug": "boho-terracotta",
+      "name": "Boho Terracotta",
+      "tagline": "Hangat, organik, cocok untuk garden party",
+      "culture": "Modern / Outdoor",
+      "tags": [
+        "Boho",
+        "Taman",
+        "Hangat"
+      ],
+      "sort_order": 9,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Fraunces",
+        "script": "Sacramento",
+        "body": "DM Sans",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "organic-arch",
+      "ornament": "bentuk organik (blob), pampas grass dan bunga kering (SVG garis)",
+      "animation": "fade + sedikit skala",
+      "music_mood": "akustik folk / ukulele",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#FAF3EA",
+          "surface": "#FFFFFF",
+          "text": "#3A2A22",
+          "muted": "#745F52",
+          "primary": "#A94E33",
+          "onPrimary": "#FFFFFF",
+          "accent": "#6F8159"
+        },
+        {
+          "name": "Sage Boho",
+          "bg": "#F6F5EE",
+          "surface": "#FFFFFF",
+          "text": "#2D3328",
+          "muted": "#66705F",
+          "primary": "#566F49",
+          "onPrimary": "#FFFFFF",
+          "accent": "#C98F6B"
+        },
+        {
+          "name": "Mauve",
+          "bg": "#F8F1F1",
+          "surface": "#FFFFFF",
+          "text": "#3A2A30",
+          "muted": "#7A6168",
+          "primary": "#8C4F63",
+          "onPrimary": "#FFFFFF",
+          "accent": "#CFA58B"
+        }
+      ]
+    },
+    {
+      "slug": "midnight-gold",
+      "name": "Midnight Gold",
+      "tagline": "Formal, dramatis, dan berkelas",
+      "culture": "Umum / Formal",
+      "tags": [
+        "Formal",
+        "Elegan",
+        "Gelap"
+      ],
+      "sort_order": 10,
+      "price_idr": 0,
+      "version": 1,
+      "fonts": {
+        "heading": "Bodoni Moda",
+        "script": "Pinyon Script",
+        "body": "Montserrat",
+        "arabic": "Amiri"
+      },
+      "cover_variant": "full-bleed-dark-hero",
+      "ornament": "garis emas tipis, bintang/titik halus, bingkai sudut (corner frame)",
+      "animation": "fade lambat + kilau emas halus pada judul",
+      "music_mood": "orkestra lembut / piano jazz",
+      "supported_sections": [
+        "cover",
+        "opening",
+        "couple",
+        "events",
+        "countdown",
+        "story",
+        "gallery",
+        "gift",
+        "rsvp",
+        "wishes",
+        "closing"
+      ],
+      "default_palette": "Utama",
+      "palettes": [
+        {
+          "name": "Utama",
+          "bg": "#0E1626",
+          "surface": "#16213A",
+          "text": "#F4F1EA",
+          "muted": "#AEB7C7",
+          "primary": "#C8A55A",
+          "onPrimary": "#0E1626",
+          "accent": "#C8A55A"
+        },
+        {
+          "name": "Hitam Emas",
+          "bg": "#0B0B0C",
+          "surface": "#141416",
+          "text": "#F5F0E4",
+          "muted": "#B4AE9F",
+          "primary": "#D1AE5B",
+          "onPrimary": "#0B0B0C",
+          "accent": "#D1AE5B"
+        },
+        {
+          "name": "Burgundy Gold",
+          "bg": "#2A0E16",
+          "surface": "#36141E",
+          "text": "#F6EBDD",
+          "muted": "#CDB4B0",
+          "primary": "#D9B35F",
+          "onPrimary": "#2A0E16",
+          "accent": "#D9B35F"
+        }
+      ]
+    }
+  ]
+}

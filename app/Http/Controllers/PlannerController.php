@@ -7,6 +7,7 @@ use App\Models\BudgetItem;
 use App\Models\City;
 use App\Models\GiftItem;
 use App\Models\Guest;
+use App\Models\Invitation;
 use App\Models\PlaylistSong;
 use App\Models\RundownItem;
 use App\Models\SavingsEntry;
@@ -657,6 +658,9 @@ class PlannerController extends Controller
                 'category' => $guest->category,
                 'category_label' => ucfirst(str_replace('_', ' ', $guest->category)),
                 'pax' => (int) $guest->pax,
+                'rsvp_status' => $guest->rsvp_status,
+                'rsvp_status_label' => $this->guestRsvpLabel($guest->rsvp_status),
+                'rsvp_pax' => $guest->rsvp_pax === null ? null : (int) $guest->rsvp_pax,
                 'phone' => $guest->phone,
                 'note' => $guest->note,
             ]);
@@ -664,8 +668,12 @@ class PlannerController extends Controller
             return Inertia::render('Planner/Guests/Index', [
                 'guests' => Inertia::scroll($guestItemsPage),
                 'guestsTotal' => $items->total(),
+                'invitationStatus' => Invitation::query()->value('status'),
                 'filters' => [
                     'q' => trim((string) $request->query('q', '')),
+                    'rsvp' => in_array($request->query('rsvp'), ['attending', 'not_attending', 'maybe', 'pending'], true)
+                        ? (string) $request->query('rsvp')
+                        : 'all',
                 ],
                 'stats' => [
                     ...$listStats,
@@ -872,6 +880,13 @@ class PlannerController extends Controller
                         ->orWhereRaw("LOWER(COALESCE(phone, '')) LIKE ?", [$like]);
                 });
             }
+
+            $rsvp = (string) $request->query('rsvp', 'all');
+            if ($rsvp === 'pending') {
+                $query->whereNull('rsvp_status');
+            } elseif (in_array($rsvp, ['attending', 'not_attending', 'maybe'], true)) {
+                $query->where('rsvp_status', $rsvp);
+            }
         }
 
         if ($resource === 'rundown-items') {
@@ -1002,6 +1017,16 @@ class PlannerController extends Controller
             'negotiation' => (int) $counts->get('negotiation', 0),
             'candidate' => (int) $counts->get('candidate', 0),
         ];
+    }
+
+    private function guestRsvpLabel(?string $status): string
+    {
+        return match ($status) {
+            'attending' => 'Hadir',
+            'not_attending' => 'Tidak hadir',
+            'maybe' => 'Ragu',
+            default => 'Belum konfirmasi',
+        };
     }
 
     private function guestStats(): array

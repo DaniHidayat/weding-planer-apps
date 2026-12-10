@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             GiftItemTemplateSeeder::class,
             CityCoordinateSeeder::class,
             VendorCategorySeeder::class,
+            InvitationTemplateSeeder::class,
         ]);
     }
 }

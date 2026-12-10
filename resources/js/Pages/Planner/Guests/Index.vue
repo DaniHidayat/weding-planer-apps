@@ -2,6 +2,7 @@
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import GuestsTabs from '../../../Components/GuestsTabs.vue';
 
 type GuestSide = 'groom' | 'bride';
 type GuestCategory = 'teman' | 'kolega' | 'keluarga' | 'tetangga' | 'teman_orang_tua' | 'vip';
@@ -14,6 +15,9 @@ type Guest = {
     category: GuestCategory;
     category_label: string;
     pax: number;
+    rsvp_status: string | null;
+    rsvp_status_label: string;
+    rsvp_pax: number | null;
     phone: string | null;
     note: string | null;
 };
@@ -46,8 +50,10 @@ const props = defineProps<{
         data: Guest[];
     };
     guestsTotal: number;
+    invitationStatus?: string | null;
     filters: {
         q: string;
+        rsvp: 'all' | 'attending' | 'not_attending' | 'maybe' | 'pending';
     };
     stats: {
         total: number;
@@ -76,6 +82,7 @@ const deleteDialog = ref<HTMLDialogElement | null>(null);
 const editingGuest = ref<Guest | null>(null);
 const deletingGuest = ref<Guest | null>(null);
 const searchQuery = ref(props.filters.q);
+const rsvpFilter = ref(props.filters.rsvp);
 
 const createForm = useForm<GuestForm>({
     name: '',
@@ -116,7 +123,7 @@ function queryString(params: Record<string, string | undefined>): string {
 }
 
 function resourceUrl(path: string): string {
-    return `${path}${queryString({ q: props.filters.q })}`;
+    return `${path}${queryString({ q: props.filters.q, rsvp: props.filters.rsvp })}`;
 }
 
 function resetGuestForm(form: typeof createForm): void {
@@ -205,6 +212,7 @@ function submitImport(): void {
 function searchGuests(): void {
     router.get('/guests', {
         q: searchQuery.value.trim() || undefined,
+        rsvp: rsvpFilter.value === 'all' ? undefined : rsvpFilter.value,
     }, {
         preserveScroll: true,
         reset: ['guests'],
@@ -335,6 +343,8 @@ function confirmDelete(): void {
             </div>
         </div>
 
+        <GuestsTabs active="guests" :invitation-status="invitationStatus" />
+
         <div class="guest-summary">
             <div class="card summary-item summary-item-with-icon">
                 <span class="summary-item-icon" aria-hidden="true">
@@ -391,6 +401,16 @@ function confirmDelete(): void {
                     <span class="tiny-label">CARI TAMU</span>
                     <input v-model="searchQuery" type="search" maxlength="100" placeholder="Nama atau nomor HP">
                 </label>
+                <label class="form-field">
+                    <span class="tiny-label">STATUS RSVP</span>
+                    <select v-model="rsvpFilter" class="filter-select" @change="searchGuests">
+                        <option value="all">Semua status</option>
+                        <option value="attending">Hadir</option>
+                        <option value="not_attending">Tidak hadir</option>
+                        <option value="maybe">Ragu</option>
+                        <option value="pending">Belum konfirmasi</option>
+                    </select>
+                </label>
                 <button class="button button-quiet button-small" type="submit">Cari</button>
             </form>
             <div class="toolbar-right">
@@ -441,7 +461,7 @@ function confirmDelete(): void {
                 <InfiniteScroll data="guests" as="div" :buffer="200">
                     <table class="responsive-table">
                         <thead>
-                            <tr><th>Nama / keluarga</th><th>Sisi</th><th>Kategori</th><th>Jumlah</th><th>Nomor HP</th><th>Aksi</th></tr>
+                            <tr><th>Nama / keluarga</th><th>Sisi</th><th>Kategori</th><th>Jumlah</th><th>RSVP</th><th>Nomor HP</th><th>Aksi</th></tr>
                         </thead>
                         <tbody>
                             <tr v-for="guest in guests.data" :key="guest.id" data-infinite-item>
@@ -449,6 +469,18 @@ function confirmDelete(): void {
                                 <td data-label="Sisi">{{ guest.side_label }}</td>
                                 <td data-label="Kategori">{{ guest.category_label }}</td>
                                 <td data-label="Jumlah orang"><strong>{{ guest.pax }} orang</strong></td>
+                                <td data-label="RSVP">
+                                    <span
+                                        class="status-badge"
+                                        :class="{
+                                            done: guest.rsvp_status === 'attending',
+                                            overdue: guest.rsvp_status === 'not_attending',
+                                            in_progress: guest.rsvp_status === 'maybe',
+                                            todo: !guest.rsvp_status,
+                                        }"
+                                    >{{ guest.rsvp_status_label }}</span>
+                                    <small v-if="guest.rsvp_status === 'attending' && guest.rsvp_pax" class="guest-rsvp-pax">{{ guest.rsvp_pax }} orang</small>
+                                </td>
                                 <td data-label="Kontak">{{ guest.phone || '—' }}</td>
                                 <td data-label="Aksi" class="row-actions">
                                     <div class="row-action-buttons">
@@ -458,7 +490,7 @@ function confirmDelete(): void {
                                 </td>
                             </tr>
                             <tr v-if="guests.data.length === 0">
-                                <td colspan="6">
+                                <td colspan="7">
                                     <div class="empty-state table-empty-state" role="status" aria-live="polite">
                                         <span class="table-empty-state-icon" aria-hidden="true">▤</span>
                                         <strong>{{ filters.q ? 'Data tidak ada' : 'Belum ada tamu' }}</strong>

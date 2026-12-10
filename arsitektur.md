@@ -1272,6 +1272,8 @@ Login Google memerlukan `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, dan `GOOGLE_
 
 Pencarian lagu playlist memerlukan YouTube Data API v3. Aktifkan API tersebut di Google Cloud Console, buat API key, lalu isi `YOUTUBE_API_KEY` di `apps/.env` dan jalankan `php artisan config:clear`. API key digunakan hanya oleh server dan jangan dikirim atau commit ke repository.
 
+Musik pada undangan digital memakai audio saja: pilih lagu aktif dari katalog berlisensi atau unggah file MP3, M4A, AAC, OGG, atau WAV (maksimal 20 MB). Audio disimpan pada storage publik khusus undangan dan diputar melalui kontrol musik di halaman; halaman undangan tidak menyematkan video YouTube.
+
 Antarmuka semua modul dirender dengan Blade dan memakai form Laravel; navigasi antar modul serta submit form CRUD menggunakan fetch inline pada layout Blade agar tidak perlu memuat ulang seluruh halaman. Form tetap berfungsi sebagai form HTML biasa jika JavaScript tidak aktif, dan tidak ada file `app.js` atau frontend terpisah. Data disimpan di MySQL. API tersedia di `/api/v1` untuk klien lain dan menggunakan sesi cookie serta perlindungan CSRF. Akses modul mensyaratkan akun terverifikasi dan wedding yang sudah dibuat melalui onboarding.
 
 ### Panel admin dan data master
