@@ -17,6 +17,7 @@ use App\Models\VendorCategory;
 use App\Services\GiftTemplateApplicator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -137,6 +138,92 @@ class PlannerController extends Controller
                         ? (int) round($listStats['done'] / $listStats['total'] * 100)
                         : 0,
                     'displayed' => $items->total(),
+                    'next' => $listStats['total'] - $listStats['done'],
+                ],
+                'wedding' => [
+                    'bride_name' => $wedding->bride_name,
+                    'groom_name' => $wedding->groom_name,
+                ],
+                'navigation' => [
+                    'remaining_tasks' => $metrics['tasks_total'] - $metrics['tasks_done'],
+                    'today' => now()->translatedFormat('j M Y'),
+                    'user_name' => $request->user()->name,
+                ],
+            ]);
+        }
+
+        if ($page === 'timeline' && $request->query('view') === 'gantt') {
+            $statusFilter = $request->query('status', 'all');
+            $firstScheduledTask = $items->first(fn (TimelineTask $task): bool => $task->start_date !== null);
+            $timelineStartDate = $request->filled('start_date')
+                ? Carbon::createFromFormat('Y-m-d', $request->query('start_date'))
+                : ($firstScheduledTask?->start_date ?? now());
+            $displayWeek = (int) $request->query('week', 1);
+            $weekCount = 8;
+            $weekStart = $timelineStartDate->copy()->startOfWeek(Carbon::SUNDAY)->addDay()->addWeeks($displayWeek - 1);
+            $calendarDays = collect(range(0, $weekCount * 7 - 1))
+                ->map(fn (int $offset) => $weekStart->copy()->addDays($offset));
+            $weekdayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Mgg'];
+            $scheduledTasks = $items->filter(fn (TimelineTask $task): bool => $task->start_date !== null && $task->end_date !== null);
+            $durationTotal = $scheduledTasks->isEmpty()
+                ? 0
+                : (int) $scheduledTasks->sum(fn (TimelineTask $task) => $task->start_date->diffInDays($task->end_date)) + 1;
+
+            $ganttTasks = $items->map(function (TimelineTask $task): array {
+                $start = $task->start_date?->copy()->startOfDay();
+                $end = $task->end_date?->copy()->startOfDay();
+
+                return [
+                    'id' => $task->id,
+                    'title' => $task->title,
+                    'start_date' => $start?->format('Y-m-d'),
+                    'end_date' => $end?->format('Y-m-d'),
+                    'start_label' => $start?->translatedFormat('j M Y') ?? '—',
+                    'end_label' => $end?->translatedFormat('j M Y') ?? '—',
+                    'duration_label' => $start && $end ? (int) $start->diffInDays($end).' Hari' : '—',
+                    'status' => $task->status,
+                    'status_label' => [
+                        'todo' => 'Belum',
+                        'in_progress' => 'Proses',
+                        'done' => 'Selesai',
+                    ][$task->status],
+                ];
+            })->values();
+
+            $calendar = $calendarDays->map(fn (Carbon $day): array => [
+                'date' => $day->format('Y-m-d'),
+                'day' => (int) $day->format('j'),
+                'weekday' => $weekdayLabels[$day->dayOfWeekIso - 1],
+                'is_today' => $day->isToday(),
+            ])->values();
+
+            $weeks = $calendarDays->chunk(7)->values()->map(fn ($days, int $offset): array => [
+                'label' => 'Minggu '.($displayWeek + $offset),
+                'range' => $days->first()->translatedFormat('j M Y'),
+            ])->values();
+
+            return Inertia::render('Planner/Timeline/Index', [
+                'view' => 'gantt',
+                'tasks' => ['data' => []],
+                'ganttTasks' => $ganttTasks,
+                'gantt' => [
+                    'start_date' => $timelineStartDate->format('Y-m-d'),
+                    'week' => $displayWeek,
+                    'week_count' => $weekCount,
+                    'duration_total' => $durationTotal,
+                    'calendar' => $calendar,
+                    'weeks' => $weeks,
+                ],
+                'filters' => [
+                    'status' => $statusFilter,
+                    'q' => $timelineSearch,
+                ],
+                'stats' => [
+                    ...$listStats,
+                    'progress' => $listStats['total'] > 0
+                        ? (int) round($listStats['done'] / $listStats['total'] * 100)
+                        : 0,
+                    'displayed' => $items->count(),
                     'next' => $listStats['total'] - $listStats['done'],
                 ],
                 'wedding' => [

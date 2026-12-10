@@ -2,6 +2,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 
 type City = {
     id: string;
@@ -80,6 +81,48 @@ const props = defineProps<{
 }>();
 
 const page = usePage<SharedProps>();
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps = computed<WalkthroughStep[]>(() => {
+    const steps: WalkthroughStep[] = [
+        {
+            title: 'Selamat datang di Dashboard',
+            body: 'Di sini Anda bisa memantau seluruh persiapan pernikahan dalam satu tampilan. Ikuti tur singkat untuk mengenal bagian-bagian utamanya.',
+        },
+    ];
+
+    if (props.canUpdateWedding) {
+        steps.push({
+            target: '[data-tour="dashboard-edit"]',
+            title: 'Edit data pasangan',
+            body: 'Ubah nama pasangan, tanggal pernikahan, kota venue, target anggaran, dan target tabungan kapan saja melalui tombol ini.',
+        });
+    }
+
+    steps.push(
+        {
+            target: '[data-tour="dashboard-hero"]',
+            title: 'Perjalanan menuju hari-H',
+            body: 'Kartu ini menampilkan nama pasangan, tanggal pernikahan, dan hitung mundur menuju hari bahagia.',
+        },
+        {
+            target: '[data-tour="dashboard-stats"]',
+            title: 'Ringkasan progres',
+            body: 'Pantau anggaran terpakai, tabungan terkumpul, tugas persiapan yang selesai, dan dokumen yang sudah siap.',
+        },
+        {
+            target: '[data-tour="dashboard-tasks"]',
+            title: 'Yang perlu dikerjakan',
+            body: 'Lihat tugas terdekat yang belum selesai. Klik “Lihat semua” untuk membuka halaman Timeline dan mengelola seluruh tugas.',
+        },
+        {
+            target: '[data-tour="dashboard-budget"]',
+            title: 'Ringkasan anggaran',
+            body: 'Cek total tagihan, rincian per acara, dan jumlah yang sudah dibayar. Buka “Detail” untuk masuk ke halaman Anggaran.',
+        },
+    );
+
+    return steps;
+});
 const editDialog = ref<HTMLDialogElement | null>(null);
 const donationDialog = ref<HTMLDialogElement | null>(null);
 const cityCombobox = ref<HTMLDivElement | null>(null);
@@ -250,6 +293,18 @@ function showDonationPrompt(): void {
         return;
     }
 
+    let walkthroughSeen = false;
+    try {
+        walkthroughSeen = window.localStorage.getItem('dashboard-walkthrough-v1:completed') === '1';
+    } catch {
+        walkthroughSeen = false;
+    }
+
+    // Prioritaskan tur produk saat pertama kali; ajakan donasi muncul setelahnya.
+    if (!walkthroughSeen) {
+        return;
+    }
+
     const shownAt = Number(window.localStorage.getItem(donationPromptStorageKey));
     const now = Date.now();
 
@@ -303,8 +358,11 @@ onUnmounted(() => {
                 <h1>Ruang persiapanmu</h1>
                 <p class="page-subtitle">Sedikit demi sedikit, menuju hari yang paling berarti.</p>
             </div>
-            <div v-if="canUpdateWedding" class="heading-actions">
-                <button class="button button-quiet" type="button" @click="openEditDialog">✎ Edit Data Pasangan</button>
+            <div class="heading-actions">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <button v-if="canUpdateWedding" class="button button-quiet" type="button" data-tour="dashboard-edit" @click="openEditDialog">✎ Edit Data Pasangan</button>
             </div>
         </div>
 
@@ -446,7 +504,7 @@ onUnmounted(() => {
             </div>
         </aside>
 
-        <section class="hero-card">
+        <section class="hero-card" data-tour="dashboard-hero">
             <div class="hero-copy">
                 <div class="hero-kicker">Perjalanan menuju hari bahagia</div>
                 <div class="hero-title">{{ wedding.bride_name }} <span style="color:#b18b5b">&amp;</span> {{ wedding.groom_name }}</div>
@@ -460,7 +518,7 @@ onUnmounted(() => {
             </div>
         </section>
 
-        <div class="stats-grid">
+        <div class="stats-grid" data-tour="dashboard-stats">
             <article class="card stat-card">
                 <div class="stat-top"><span class="stat-label">Anggaran terpakai</span><span class="stat-icon">▤</span></div>
                 <div class="stat-value">{{ formatMoney(metrics.budget_paid) }}</div>
@@ -488,7 +546,7 @@ onUnmounted(() => {
         </div>
 
         <div class="dashboard-grid">
-            <section class="card card-pad">
+            <section class="card card-pad" data-tour="dashboard-tasks">
                 <div class="section-head">
                     <h2 class="section-title">Yang perlu dikerjakan</h2>
                     <Link class="text-button" href="/timeline">Lihat semua →</Link>
@@ -504,7 +562,7 @@ onUnmounted(() => {
                     <div v-else class="empty-state"><strong>Semua tugas selesai!</strong><p>Ambil waktu sejenak untuk merayakan progresmu.</p></div>
                 </div>
             </section>
-            <section class="card card-pad">
+            <section class="card card-pad" data-tour="dashboard-budget">
                 <div class="section-head"><h2 class="section-title">Ringkasan anggaran</h2><Link class="text-button" href="/budget">Detail →</Link></div>
                 <div class="budget-overview">
                     <div class="budget-total-row">
@@ -565,5 +623,12 @@ onUnmounted(() => {
                 <p class="donation-note">Ajakan ini hanya muncul sekali setiap 24 jam.</p>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="dashboard-walkthrough-v1"
+            :steps="walkthroughSteps"
+            :auto-start="!editFormHasErrors"
+        />
     </AppLayout>
 </template>

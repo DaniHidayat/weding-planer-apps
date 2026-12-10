@@ -2,6 +2,7 @@
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 import { formatCurrency, handleCurrencyInput } from '../../../currencyInput';
 
 type EventName = 'lamaran' | 'akad' | 'resepsi';
@@ -93,6 +94,39 @@ const paymentOptions: Array<{ value: PaymentType; label: string }> = [
     { value: 'dp', label: 'DP' },
     { value: 'termin', label: 'Termin' },
     { value: 'lunas', label: 'Lunas' },
+];
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di Anggaran',
+        body: 'Halaman ini membantu Anda mencatat semua biaya pernikahan dan memantau pembayarannya. Ikuti tur singkat untuk mengenal fitur utamanya.',
+    },
+    {
+        target: '[data-tour="budget-add"]',
+        title: 'Tambah anggaran',
+        body: 'Catat pengeluaran baru seperti venue, katering, atau dekorasi. Isi nama item, kategori, acara, tagihan, dan jatuh tempo lewat formulir ini.',
+    },
+    {
+        target: '[data-tour="budget-summary"]',
+        title: 'Ringkasan anggaran',
+        body: 'Pantau total tagihan, jumlah yang sudah dibayar, sisa tagihan, dan seberapa besar anggaran terpakai dari target yang Anda tetapkan.',
+    },
+    {
+        target: '[data-tour="budget-filter"]',
+        title: 'Filter per acara',
+        body: 'Pilih acara untuk melihat anggaran lamaran, akad, atau resepsi saja, tanpa menggulir seluruh daftar.',
+    },
+    {
+        target: '[data-tour="budget-search"]',
+        title: 'Cari item anggaran',
+        body: 'Gunakan kolom pencarian untuk menemukan item tertentu dengan cepat berdasarkan nama atau kategori.',
+    },
+    {
+        target: '[data-tour="budget-list"]',
+        title: 'Kelola pembayaran',
+        body: 'Di setiap baris Anda bisa mencatat pembayaran, mengubah atau menghapus item, serta melihat riwayat transaksi yang sudah dicatat.',
+    },
 ];
 
 const selectedEvent = ref<EventFilter>(props.filters.event);
@@ -340,8 +374,11 @@ function confirmDelete(): void {
                 <p class="page-subtitle">Semua biaya dan pembayaran, tersusun tanpa hitungan yang membingungkan.</p>
             </div>
             <div class="heading-actions">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
                 <details ref="createPopover" class="inline-form" @toggle="handleCreatePopoverToggle">
-                    <summary class="button button-primary">＋ Tambah anggaran</summary>
+                    <summary class="button button-primary" data-tour="budget-add">＋ Tambah anggaran</summary>
                     <div class="form-popover">
                         <form class="resource-form" @submit.prevent="submitCreate">
                             <div class="form-popover-heading">
@@ -410,7 +447,7 @@ function confirmDelete(): void {
             </div>
         </div>
 
-        <div class="summary-strip">
+        <div class="summary-strip" data-tour="budget-summary">
             <div class="card summary-item">
                 <small>Total tagihan</small>
                 <strong>{{ formatMoney(stats.total_due) }}</strong>
@@ -470,7 +507,7 @@ function confirmDelete(): void {
             <h2 class="section-title">Rincian pengeluaran</h2>
             <span class="small muted">{{ itemsTotal }} item tercatat</span>
         </div>
-        <div class="event-tabs">
+        <div class="event-tabs" data-tour="budget-filter">
             <Link
                 v-for="option in eventOptions"
                 :key="option.value"
@@ -481,7 +518,7 @@ function confirmDelete(): void {
                 preserve-scroll
             >{{ option.label }}</Link>
         </div>
-        <label class="data-table-search">
+        <label class="data-table-search" data-tour="budget-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="10.8" cy="10.8" r="6.8"></circle>
                 <path d="m16 16 4.5 4.5"></path>
@@ -498,7 +535,7 @@ function confirmDelete(): void {
             >
         </label>
 
-        <div class="card data-list" data-infinite-scroll>
+        <div class="card data-list" data-infinite-scroll data-tour="budget-list">
             <div class="table-wrap">
                 <InfiniteScroll data="items" as="div" :buffer="200">
                     <table id="budget-items-table" class="responsive-table">
@@ -724,5 +761,11 @@ function confirmDelete(): void {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="budget-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>

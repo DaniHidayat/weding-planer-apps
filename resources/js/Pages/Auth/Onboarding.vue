@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AuthLayout from '../../Layouts/AuthLayout.vue';
+import { formatCurrency, normalizeCurrencyDigits } from '../../currencyInput';
 
 type City = {
     id: string;
@@ -42,14 +43,8 @@ const props = defineProps<{
     };
 }>();
 
-function formatCurrencyInput(value: string | number): string {
-    const digits = String(value).replace(/\D/g, '');
-
-    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-}
-
 function amountForRequest(value: string): string | null {
-    const digits = value.replace(/\D/g, '');
+    const digits = normalizeCurrencyDigits(value);
 
     return digits || null;
 }
@@ -65,8 +60,8 @@ const form = useForm({
     venue_city_id: props.initial.venue_city_id,
     budget_mode: props.initial.budget_mode || (props.initial.budget_scenario_id ? 'scenario' : ''),
     budget_scenario_id: props.initial.budget_scenario_id,
-    total_budget: formatCurrencyInput(props.initial.total_budget ?? ''),
-    savings_target: formatCurrencyInput(props.initial.savings_target),
+    total_budget: formatCurrency(props.initial.total_budget ?? ''),
+    savings_target: formatCurrency(props.initial.savings_target),
 });
 
 const activeStep = ref(1);
@@ -181,11 +176,11 @@ function selectCustomBudget(): void {
 }
 
 function formatTotalBudget(event: Event): void {
-    form.total_budget = formatCurrencyInput((event.target as HTMLInputElement).value);
+    form.total_budget = formatCurrency((event.target as HTMLInputElement).value);
 }
 
 function formatSavingsTarget(event: Event): void {
-    form.savings_target = formatCurrencyInput((event.target as HTMLInputElement).value);
+    form.savings_target = formatCurrency((event.target as HTMLInputElement).value);
 }
 
 function submit(): void {

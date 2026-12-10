@@ -1215,3 +1215,47 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   body.playlist-print-mode .song-copy small { color: #657168; font-size: 9pt; }
   body.playlist-print-mode .song-row > .button { display: block; grid-column: auto; padding: 0; border: 0; background: transparent; color: #4b6654; font-size: 9pt; }
 }
+
+/* -------------------------------------------------------------------------
+   Product walkthrough (guided tour)
+   ------------------------------------------------------------------------- */
+.walkthrough-layer { position: fixed; inset: 0; z-index: 1000; }
+.walkthrough-layer.is-centered { background: rgba(37, 53, 46, .58); backdrop-filter: blur(2px); }
+.walkthrough-spotlight {
+  position: fixed; border-radius: 14px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(37, 53, 46, .58);
+  transition: top .22s ease, left .22s ease, width .22s ease, height .22s ease, border-radius .22s ease;
+}
+.walkthrough-card {
+  position: fixed; z-index: 1001; display: grid; padding: 20px;
+  border: 1px solid rgba(113, 139, 120, .22); border-radius: 16px; background: #fff;
+  box-shadow: 0 24px 60px rgba(37, 53, 46, .28);
+  font-family: "Nunito Sans", sans-serif; animation: walkthrough-pop .2s ease-out;
+}
+@keyframes walkthrough-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+.walkthrough-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.walkthrough-eyebrow { display: inline-flex; align-items: center; gap: 7px; color: var(--sage-dark); font-size: 9px; font-weight: 700; letter-spacing: 1.3px; }
+.walkthrough-orb { display: grid; width: 20px; height: 20px; place-items: center; border-radius: 7px; background: var(--sage-light); color: var(--sage-dark); font-size: 10px; }
+.walkthrough-count { padding: 3px 8px; border-radius: 999px; background: #f4f6f1; color: #78847b; font-size: 9px; font-weight: 700; letter-spacing: .4px; }
+.walkthrough-title { margin: 13px 0 0; color: var(--ink); font: 600 17px/1.3 "Playfair Display", serif; letter-spacing: -.2px; }
+.walkthrough-body { margin: 8px 0 0; color: #68766d; font-size: 12px; line-height: 1.65; }
+.walkthrough-dots { display: flex; gap: 5px; margin-top: 16px; }
+.walkthrough-dot { width: 6px; height: 6px; border-radius: 999px; background: #e0e6df; transition: width .2s ease, background .2s ease; }
+.walkthrough-dot.is-done { background: #b7c7b6; }
+.walkthrough-dot.is-active { width: 18px; background: var(--sage-dark); }
+.walkthrough-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid #eef1ec; }
+.walkthrough-skip { padding: 0; border: 0; background: none; color: #8a958c; cursor: pointer; font-size: 11px; font-weight: 600; }
+.walkthrough-skip:hover { color: var(--ink); }
+.walkthrough-nav { display: flex; align-items: center; gap: 7px; }
+.walkthrough-nav .button { min-height: 34px; }
+
+@media (max-width: 540px) {
+  .walkthrough-card { padding: 16px; border-radius: 14px; }
+  .walkthrough-title { font-size: 15px; }
+  .walkthrough-body { font-size: 11.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walkthrough-spotlight { transition: none; }
+  .walkthrough-card { animation: none; }
+}

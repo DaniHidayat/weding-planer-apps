@@ -1,5 +1,9 @@
+export function normalizeCurrencyDigits(value: string | number): string {
+    return String(value).replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+}
+
 export function formatCurrency(value: string | number): string {
-    const digits = String(value).replace(/\D/g, '');
+    const digits = normalizeCurrencyDigits(value);
     return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
@@ -16,8 +20,8 @@ export function handleCurrencyInput(
     const cursor = input.selectionStart;
     const digitsBeforeCursor = cursor === null
         ? 0
-        : originalValue.slice(0, cursor).replace(/\D/g, '').length;
-    const digits = originalValue.replace(/\D/g, '');
+        : normalizeCurrencyDigits(originalValue.slice(0, cursor)).length;
+    const digits = normalizeCurrencyDigits(originalValue);
     setValue(digits);
     input.value = formatCurrency(digits);
 

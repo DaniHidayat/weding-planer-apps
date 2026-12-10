@@ -430,6 +430,18 @@ class PlannerPagesTest extends TestCase
                 continue;
             }
 
+            if ($path === '/timeline?view=gantt') {
+                $response->assertOk()
+                    ->assertInertia(fn (Assert $page) => $page
+                        ->component('Planner/Timeline/Index')
+                        ->where('view', 'gantt')
+                        ->has('gantt.calendar', 56)
+                        ->has('gantt.weeks', 8)
+                        ->where('ganttTasks.0.title', 'Tes jadwal Gantt'));
+
+                continue;
+            }
+
             if ($path === '/budget') {
                 $response->assertOk()
                     ->assertInertia(fn (Assert $page) => $page
@@ -596,15 +608,14 @@ class PlannerPagesTest extends TestCase
                 ->where('filters.event', 'akad_resepsi')
                 ->where('itemsTotal', 0));
 
-        $ganttResponse = $this->get('/timeline?view=gantt')
+        $this->get('/timeline?view=gantt')
             ->assertOk()
-            ->assertSee('class="card gantt-container"', false)
-            ->assertSee('Start Date')
-            ->assertSee('End Date')
-            ->assertSee('Durasi')
-            ->assertSee('Tes jadwal Gantt');
-        $this->assertSame(56, substr_count($ganttResponse->getContent(), '<col class="weekly-col-day">'));
-        $this->assertSame(8, substr_count($ganttResponse->getContent(), '<th colspan="7" scope="colgroup">Minggu'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Timeline/Index')
+                ->where('view', 'gantt')
+                ->has('gantt.calendar', 56)
+                ->has('gantt.weeks', 8)
+                ->where('ganttTasks.0.title', 'Tes jadwal Gantt'));
 
         $this->get('/timeline')
             ->assertInertia(fn (Assert $page) => $page
@@ -825,13 +836,16 @@ class PlannerPagesTest extends TestCase
 
         $ganttResponse = $this->get('/timeline?view=gantt&status=all&start_date=2026-02-01&week=2')
             ->assertOk()
-            ->assertSee('Minggu 2')
-            ->assertSee('Minggu 9')
-            ->assertSee('value="2026-02-01"', false)
-            ->assertSee('2 Hari')
-            ->assertSee('Konfirmasi vendor');
-
-        $this->assertSame(56, substr_count($ganttResponse->getContent(), '<col class="weekly-col-day">'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Timeline/Index')
+                ->where('view', 'gantt')
+                ->where('gantt.start_date', '2026-02-01')
+                ->where('gantt.week', 2)
+                ->where('gantt.weeks.0.label', 'Minggu 2')
+                ->where('gantt.weeks.7.label', 'Minggu 9')
+                ->has('gantt.calendar', 56)
+                ->where('ganttTasks.0.duration_label', '2 Hari')
+                ->where('ganttTasks.0.title', 'Konfirmasi vendor'));
 
         $this->patch(
             "/planner/timeline-tasks/{$task->id}?view=gantt&status=all&start_date=2026-02-01&week=2",
@@ -848,10 +862,13 @@ class PlannerPagesTest extends TestCase
             'status' => 'done',
         ]);
 
-        $completedTitle = '<span class="completed-item-title is-completed">Konfirmasi vendor</span>';
         $this->get('/timeline?view=gantt&status=all&start_date=2026-02-01&week=2')
             ->assertOk()
-            ->assertSee($completedTitle, false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Timeline/Index')
+                ->where('view', 'gantt')
+                ->where('ganttTasks.0.title', 'Konfirmasi vendor')
+                ->where('ganttTasks.0.status', 'done'));
         $this->get('/timeline?status=all')
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Planner/Timeline/Index')
@@ -906,9 +923,12 @@ class PlannerPagesTest extends TestCase
 
         $this->get('/timeline?view=gantt&status=all&start_date=2026-02-01&week=2&q=CATERING')
             ->assertOk()
-            ->assertSee('Cari vendor catering')
-            ->assertDontSee('Pilih gaun')
-            ->assertSee('value="CATERING"', false);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Timeline/Index')
+                ->where('view', 'gantt')
+                ->where('filters.q', 'CATERING')
+                ->has('ganttTasks', 1)
+                ->where('ganttTasks.0.title', 'Cari vendor catering'));
 
         $this->patch(
             "/planner/timeline-tasks/{$task->id}?view=gantt&status=all&start_date=2026-02-01&week=2&q=CATERING",
