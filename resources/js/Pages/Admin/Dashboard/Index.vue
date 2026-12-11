@@ -38,6 +38,13 @@ type TopCity = {
     width: number;
 };
 
+type DailyVisitor = {
+    date: string;
+    label: string;
+    count: number;
+    height: number;
+};
+
 type Analytics = {
     stats: {
         weddings: number;
@@ -48,6 +55,7 @@ type Analytics = {
     growth: GrowthPoint[];
     upcoming_months: UpcomingMonth[];
     top_cities: TopCity[];
+    daily_visitors: DailyVisitor[];
 };
 
 const props = defineProps<{
@@ -217,6 +225,27 @@ function sectionUrl(key: string): string {
                         </div>
                     </template>
                     <p v-else class="admin-analytics-empty">Belum ada rencana dengan kota venue yang dipilih.</p>
+                </section>
+                <section class="card admin-analytics-panel admin-analytics-panel-wide">
+                    <div class="admin-analytics-panel-heading">
+                        <div><h3>Visitor unik harian</h3><p>Browser unik yang mengunjungi halaman utama dalam 30 hari terakhir.</p></div>
+                    </div>
+                    <div class="admin-daily-visitors-chart" role="list" aria-label="Visitor unik per hari">
+                        <div
+                            v-for="day in analytics.daily_visitors"
+                            :key="day.date"
+                            class="admin-daily-visitors-column"
+                            role="listitem"
+                            :aria-label="`${day.date}: ${day.count} visitor unik`"
+                            :title="`${day.date}: ${day.count} visitor unik`"
+                        >
+                            <strong>{{ day.count }}</strong>
+                            <div class="admin-daily-visitors-track" aria-hidden="true">
+                                <span :style="{ height: `${day.height}%` }"></span>
+                            </div>
+                            <small>{{ day.label }}</small>
+                        </div>
+                    </div>
                 </section>
             </div>
         </section>

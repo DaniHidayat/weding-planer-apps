@@ -14,6 +14,7 @@ use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
 use App\Http\Controllers\WeddingAgentController;
 use App\Http\Controllers\WeddingOrganizerInquiryController;
+use App\Http\Middleware\TrackDailyVisitors;
 use App\Support\WeddingOrganizerContact;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
@@ -61,7 +62,7 @@ Route::get('/', function () {
             'siteKey' => config('services.recaptcha.site_key'),
         ],
     ]);
-})->name('home');
+})->middleware(TrackDailyVisitors::class)->name('home');
 
 Route::post('/wedding-organizer/inquiries', [WeddingOrganizerInquiryController::class, 'store'])
     ->middleware('throttle:5,1')

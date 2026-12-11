@@ -465,6 +465,23 @@ class AdminPanelTest extends TestCase
             'wedding_date' => now()->addDays(30)->toDateString(),
             'venue_city_id' => $city->id,
         ]);
+        DB::table('daily_visitors')->insert([
+            [
+                'visitor_date' => now()->subDay()->toDateString(),
+                'visitor_hash' => hash('sha256', 'yesterday-visitor'),
+                'created_at' => now()->subDay(),
+            ],
+            [
+                'visitor_date' => now()->toDateString(),
+                'visitor_hash' => hash('sha256', 'today-visitor-1'),
+                'created_at' => now(),
+            ],
+            [
+                'visitor_date' => now()->toDateString(),
+                'visitor_hash' => hash('sha256', 'today-visitor-2'),
+                'created_at' => now(),
+            ],
+        ]);
 
         $this->asUser($admin)->get('/admin')
             ->assertOk()
@@ -478,7 +495,32 @@ class AdminPanelTest extends TestCase
                 ->has('analytics.upcoming_months', 6)
                 ->has('analytics.top_cities', 1)
                 ->where('analytics.top_cities.0.name', 'Bandung')
-                ->where('analytics.top_cities.0.wedding_count', 1));
+                ->where('analytics.top_cities.0.wedding_count', 1)
+                ->has('analytics.daily_visitors', 30)
+                ->where('analytics.daily_visitors.28.count', 1)
+                ->where('analytics.daily_visitors.29.count', 2));
+    }
+
+    public function test_homepage_counts_a_browser_once_per_day_and_again_on_a_new_day(): void
+    {
+        $this->travelTo(now()->startOfDay());
+
+        $firstResponse = $this->get('/');
+        $cookie = $firstResponse->getCookie('bn_visitor_id');
+
+        $firstResponse->assertOk();
+        $this->assertNotNull($cookie);
+        $this->assertDatabaseCount('daily_visitors', 1);
+        $this->assertDatabaseMissing('daily_visitors', ['visitor_hash' => $cookie?->getValue()]);
+
+        $this->withCookie('bn_visitor_id', $cookie->getValue())->get('/')->assertOk();
+        $this->assertDatabaseCount('daily_visitors', 1);
+
+        $this->travelTo(now()->addDay());
+        $this->withCookie('bn_visitor_id', $cookie->getValue())->get('/')->assertOk();
+        $this->assertDatabaseCount('daily_visitors', 2);
+
+        $this->travelBack();
     }
 
     public function test_admin_can_save_multiple_purchase_links_for_gift_templates(): void

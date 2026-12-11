@@ -68,7 +68,7 @@ const sections = [
                 <div>
                     <h2 class="font-display text-xl text-charcoal">Cookie, sesi, dan pelacakan opsional</h2>
                     <p class="mt-3 text-sm leading-6 text-charcoal/65">
-                        Cookie atau penyimpanan serupa dapat digunakan untuk sesi masuk, keamanan, dan mengingat preferensi aplikasi tertentu. Teknologi iklan atau analitik opsional hanya digunakan apabila diaktifkan dan setelah persetujuan yang berlaku diberikan. Anda dapat mengelola cookie melalui pengaturan peramban; menonaktifkan cookie esensial dapat memengaruhi proses masuk dan fitur lainnya.
+                        Cookie atau penyimpanan serupa dapat digunakan untuk sesi masuk, keamanan, mengingat preferensi, serta menghitung browser unik yang mengunjungi halaman utama per hari. Untuk penghitungan ini, aplikasi memakai ID acak di cookie dan menyimpan hash ID per tanggal; alamat IP tidak disimpan. Teknologi iklan atau analitik opsional hanya digunakan apabila diaktifkan dan setelah persetujuan yang berlaku diberikan. Anda dapat mengelola cookie melalui pengaturan peramban; menonaktifkan cookie esensial dapat memengaruhi proses masuk dan fitur lainnya.
                     </p>
                 </div>
             </div>

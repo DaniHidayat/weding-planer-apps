@@ -202,6 +202,26 @@ class AdminController extends Controller
             return $city;
         });
 
+        $dailyVisitorCounts = DB::table('daily_visitors')
+            ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
+            ->select('visitor_date')
+            ->selectRaw('COUNT(*) as visitor_count')
+            ->groupBy('visitor_date')
+            ->pluck('visitor_count', 'visitor_date');
+        $maxDailyVisitors = max(1, (int) $dailyVisitorCounts->max());
+        $dailyVisitors = collect(range(29, 0))
+            ->map(function (int $daysAgo) use ($now, $dailyVisitorCounts, $maxDailyVisitors): array {
+                $date = $now->copy()->startOfDay()->subDays($daysAgo);
+                $count = (int) $dailyVisitorCounts->get($date->toDateString(), 0);
+
+                return [
+                    'date' => $date->toDateString(),
+                    'label' => $date->format('d/m'),
+                    'count' => $count,
+                    'height' => $count > 0 ? (int) max(5, round($count / $maxDailyVisitors * 100)) : 0,
+                ];
+            });
+
         return [
             'stats' => [
                 'weddings' => Wedding::query()->count(),
@@ -214,6 +234,7 @@ class AdminController extends Controller
             'growth' => $growth,
             'upcoming_months' => $upcomingMonths,
             'top_cities' => $topCities,
+            'daily_visitors' => $dailyVisitors,
         ];
     }
 

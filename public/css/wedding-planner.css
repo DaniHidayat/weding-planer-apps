@@ -859,6 +859,11 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .admin-month-column strong { color: var(--ink); font-size: 9px; font-weight: 600; white-space: nowrap; }
 .admin-month-column small, .admin-chart-footnote { color: var(--muted); font-size: 9px; }
 .admin-chart-footnote { margin: 10px 0 0; }
+.admin-daily-visitors-chart { display: flex; align-items: flex-end; gap: 7px; overflow-x: auto; padding: 4px 0; }
+.admin-daily-visitors-column { display: flex; min-width: 25px; height: 126px; flex: 1 0 25px; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
+.admin-daily-visitors-column strong, .admin-daily-visitors-column small { color: var(--muted); font-size: 8px; font-weight: 500; white-space: nowrap; }
+.admin-daily-visitors-track { display: flex; width: 100%; height: 92px; align-items: flex-end; border-bottom: 1px solid var(--line); }
+.admin-daily-visitors-track span { display: block; width: 100%; min-height: 0; border-radius: 4px 4px 0 0; background: var(--sage); }
 .admin-analytics-list { display: grid; gap: 12px; }
 .admin-analytics-row { display: grid; gap: 5px; }
 .admin-analytics-row-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 10px; }
