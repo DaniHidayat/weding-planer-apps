@@ -1,0 +1,106 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes hero-rise {
+    from {
+        opacity: 0;
+        translate: 0 32px;
+        scale: 0.97;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+    }
+}
+
+.hero-reveal {
+    opacity: 0;
+    animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-reveal-1 {
+    animation-delay: 0.08s;
+}
+
+.hero-reveal-2 {
+    animation-delay: 0.34s;
+}
+
+.hero-reveal-3 {
+    animation-delay: 0.58s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-reveal {
+        opacity: 1;
+        animation: none;
+    }
+}
+
+@keyframes btn-shine {
+    0% {
+        transform: translateX(-140%);
+    }
+    38%,
+    100% {
+        transform: translateX(140%);
+    }
+}
+
+.btn-shine {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        110deg,
+        transparent 30%,
+        rgba(255, 255, 255, 0.25) 44%,
+        rgba(255, 255, 255, 0.6) 50%,
+        rgba(255, 255, 255, 0.25) 56%,
+        transparent 70%
+    );
+    animation: btn-shine 3.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-shine {
+        display: none;
+    }
+}
+
+@keyframes cta-bounce {
+    0%,
+    76%,
+    100% {
+        translate: 0 0;
+        scale: 1;
+    }
+    80% {
+        translate: 0 -4px;
+        scale: 1.025;
+    }
+    84% {
+        translate: 0 1px;
+        scale: 0.995;
+    }
+    88% {
+        translate: 0 -2px;
+        scale: 1.012;
+    }
+    92% {
+        translate: 0 0;
+        scale: 1;
+    }
+}
+
+.cta-bounce {
+    animation: cta-bounce 6.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cta-bounce {
+        animation: none;
+    }
+}

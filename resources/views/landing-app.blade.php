@@ -42,24 +42,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     @include('components.ad-tracking-head')
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        sage: '#8A9A5B',
-                        cream: '#FAF9F6',
-                        charcoal: '#2D2D2D',
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Playfair Display', 'serif'],
-                    },
-                },
-            },
-        };
-    </script>
+    <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v={{ filemtime(public_path('css/landing.css')) }}">
     <style>
         :root { color-scheme: light; scroll-behavior: smooth; }
         body { margin: 0; background: #FAF9F6; color: #2D2D2D; font-family: Inter, sans-serif; }

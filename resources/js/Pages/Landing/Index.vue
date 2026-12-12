@@ -469,49 +469,75 @@ onUnmounted(() => {
     <Head title="Bismillah Wedding Planner | Atur Budget &amp; Timeline Nikah" />
 
     <div class="min-h-screen">
-        <header class="sticky top-0 z-40 border-b border-charcoal/5 bg-cream/90 backdrop-blur-xl">
-            <nav class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8" aria-label="Navigasi utama">
-                <a :href="urls.home" class="flex items-center gap-3" aria-label="Bismillah Wedding Planner, beranda">
-                    <span class="grid h-10 w-10 place-items-center rounded-2xl rounded-bl-md bg-sage text-lg font-display text-white">bn</span>
-                    <span class="leading-tight"><strong class="block font-display text-lg text-charcoal">Bismillah</strong><small class="text-[9px] font-semibold tracking-[.2em] text-sage">WEDDING PLANNER</small></span>
-                </a>
-                <div class="hidden items-center gap-8 text-sm text-charcoal/70 md:flex">
-                    <a class="transition hover:text-sage" href="#fitur">Fitur</a>
-                    <a class="transition hover:text-sage" href="#demo-app">Demo</a>
-                    <a class="transition hover:text-sage" href="#cara-kerja">Cara kerja</a>
-                    <a class="transition hover:text-sage" href="#paket">Paket</a>
-                    <a class="transition hover:text-sage" href="#faq">FAQ</a>
-                </div>
-                <div class="hidden items-center gap-3 md:flex">
-                    <a :href="urls.login" class="rounded-full px-4 py-2 text-sm font-semibold text-charcoal/70 transition hover:bg-sage/10 hover:text-sage">Masuk</a>
-                    <a :href="urls.register" class="rounded-full bg-sage px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">{{ accountCtaLabel }}</a>
-                </div>
-                <button
-                    class="grid h-10 w-10 place-items-center rounded-full border border-charcoal/10 text-xl md:hidden"
-                    type="button"
-                    aria-controls="mobile-menu"
-                    :aria-expanded="mobileMenuOpen"
-                    :aria-label="mobileMenuOpen ? 'Tutup menu' : 'Buka menu'"
-                    @click="mobileMenuOpen = !mobileMenuOpen"
-                >☰</button>
-            </nav>
-            <div id="mobile-menu" class="border-t border-charcoal/5 bg-cream px-5 py-4 md:hidden" :hidden="!mobileMenuOpen">
-                <div class="mx-auto grid max-w-7xl gap-1">
-                    <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#fitur" @click="mobileMenuOpen = false">Fitur</a>
-                    <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#demo-app" @click="mobileMenuOpen = false">Demo aplikasi</a>
-                    <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#cara-kerja" @click="mobileMenuOpen = false">Cara kerja</a>
-                    <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#paket" @click="mobileMenuOpen = false">Paket</a>
-                    <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#faq" @click="mobileMenuOpen = false">FAQ</a>
-                    <a :href="urls.login" class="rounded-xl px-3 py-3 text-sm font-semibold text-sage hover:bg-sage/10" @click="mobileMenuOpen = false">Masuk</a>
-                    <a :href="urls.register" class="mt-2 rounded-full bg-sage px-4 py-3 text-center text-sm font-semibold text-white">{{ accountCtaLabel }}</a>
+        <header class="sticky top-0 z-40 bg-cream/80 backdrop-blur-xl">
+            <div class="mx-auto max-w-7xl px-4 pb-2 pt-3 sm:px-5 lg:px-8">
+                <nav class="flex items-center justify-between gap-3 rounded-full border border-charcoal/10 bg-white/90 py-2 pl-3 pr-2 shadow-[0_18px_45px_-28px_rgba(45,45,45,.45)] backdrop-blur sm:pl-4" aria-label="Navigasi utama">
+                    <a :href="urls.home" class="flex shrink-0 items-center gap-2.5" aria-label="Bismillah Wedding Planner, beranda">
+                        <span class="grid h-9 w-9 place-items-center rounded-xl rounded-bl-md bg-sage text-base font-display text-white">bn</span>
+                        <span class="leading-tight"><strong class="block font-display text-base text-charcoal sm:text-lg">Bismillah</strong><small class="text-[8px] font-semibold tracking-[.2em] text-sage sm:text-[9px]">WEDDING PLANNER</small></span>
+                    </a>
+                    <div class="hidden items-center gap-0.5 text-sm text-charcoal/70 lg:flex">
+                        <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#fitur">Fitur</a>
+                        <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#demo-app">Demo</a>
+                        <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#cara-kerja">Cara kerja</a>
+                        <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#paket">Paket</a>
+                        <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#faq">FAQ</a>
+                    </div>
+                    <div class="hidden items-center gap-1 md:flex">
+                        <a :href="urls.login" class="rounded-full px-3.5 py-2.5 text-sm font-semibold text-charcoal transition hover:bg-sage/10 hover:text-sage sm:px-4">Masuk</a>
+                        <a :href="urls.register" class="group relative inline-flex items-center gap-2.5 overflow-hidden rounded-full bg-sage py-1.5 pl-5 pr-1.5 text-sm font-semibold text-white shadow-lg shadow-sage/20 transition hover:bg-[#74834a]">
+                            <span class="btn-shine" aria-hidden="true"></span>
+                            <span>{{ accountCtaLabel }}</span>
+                            <span class="grid h-8 w-8 place-items-center rounded-full bg-white text-sage transition group-hover:rotate-45">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                            </span>
+                        </a>
+                    </div>
+                    <button
+                        class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-charcoal/10 text-xl md:hidden"
+                        type="button"
+                        aria-controls="mobile-menu"
+                        :aria-expanded="mobileMenuOpen"
+                        :aria-label="mobileMenuOpen ? 'Tutup menu' : 'Buka menu'"
+                        @click="mobileMenuOpen = !mobileMenuOpen"
+                    >☰</button>
+                </nav>
+                <div id="mobile-menu" class="mt-2 rounded-3xl border border-charcoal/10 bg-white/95 p-3 shadow-[0_20px_45px_-28px_rgba(45,45,45,.45)] backdrop-blur md:hidden" :hidden="!mobileMenuOpen">
+                    <div class="grid gap-1">
+                        <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#fitur" @click="mobileMenuOpen = false">Fitur</a>
+                        <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#demo-app" @click="mobileMenuOpen = false">Demo aplikasi</a>
+                        <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#cara-kerja" @click="mobileMenuOpen = false">Cara kerja</a>
+                        <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#paket" @click="mobileMenuOpen = false">Paket</a>
+                        <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#faq" @click="mobileMenuOpen = false">FAQ</a>
+                        <div class="mt-1 border-t border-charcoal/5 pt-2">
+                            <a :href="urls.login" class="block rounded-2xl px-4 py-3 text-sm font-semibold text-sage hover:bg-sage/10" @click="mobileMenuOpen = false">Masuk</a>
+                            <a :href="urls.register" class="relative mt-1 flex items-center justify-between overflow-hidden rounded-full bg-sage py-2 pl-5 pr-2 text-sm font-semibold text-white">
+                                <span class="btn-shine" aria-hidden="true"></span>
+                                <span>{{ accountCtaLabel }}</span>
+                                <span class="grid h-8 w-8 place-items-center rounded-full bg-white text-sage">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+                                </span>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </header>
 
         <main>
             <section class="hero-wash overflow-hidden">
-                <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 md:py-24 lg:grid-cols-[.95fr_1.05fr] lg:px-8 lg:py-28">
+                <div class="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-5 md:pb-16 md:pt-7 lg:grid-cols-[.95fr_1.05fr] lg:gap-8 lg:px-8 lg:pb-20 lg:pt-8">
                     <div class="relative z-10">
+                        <div class="pointer-events-none absolute -inset-x-4 -inset-y-8 -z-10 overflow-hidden rounded-[2rem] [mask-image:radial-gradient(125%_115%_at_30%_45%,black_32%,transparent_80%)] sm:-inset-x-8 sm:rounded-[2.5rem]" aria-hidden="true">
+                            <img
+                                :src="'/images/landing/gallery-couple.jpg'"
+                                alt=""
+                                class="h-full w-full object-cover object-[center_42%] opacity-25 sm:opacity-30"
+                                loading="eager"
+                                decoding="async"
+                            >
+                            <div class="absolute inset-0 bg-gradient-to-r from-cream via-cream/80 to-cream/25"></div>
+                        </div>
                         <span class="mb-6 inline-flex items-center gap-2 rounded-full border border-sage/20 bg-white/70 px-4 py-2 text-[10px] font-bold tracking-[.16em] text-sage">
                             <span class="h-1.5 w-1.5 rounded-full bg-sage"></span> BISMILLAH, KITA MULAI
                         </span>
@@ -523,7 +549,7 @@ onUnmounted(() => {
                         </p>
                         <p class="mt-3 text-sm italic text-sage">Satu langkah kecil hari ini, untuk ikhtiar yang lebih tenang bersama.</p>
                         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-                            <a :href="urls.register" class="inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-7 text-sm font-semibold text-white shadow-xl shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">
+                            <a :href="urls.register" class="cta-bounce inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-7 text-sm font-semibold text-white shadow-xl shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">
                                 {{ promotionActive ? 'Mulai Rencanakan Gratis' : 'Mulai Rencanakan' }} <span class="ml-2">→</span>
                             </a>
                             <a href="#demo-app" class="inline-flex min-h-12 items-center justify-center rounded-full border border-charcoal/15 bg-white/60 px-7 text-sm font-semibold text-charcoal transition hover:border-sage/50 hover:bg-white">
@@ -538,16 +564,7 @@ onUnmounted(() => {
 
                     <div id="demo" class="relative">
                         <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#e7d8c8]/50 blur-3xl"></div>
-                        <div class="absolute -right-6 -top-14 hidden h-44 w-32 rotate-6 overflow-hidden rounded-[1.5rem] border-4 border-white shadow-2xl lg:block">
-                            <img
-                                :src="'/images/landing/gallery-couple.jpg'"
-                                alt="Potret pasangan pengantin sebagai inspirasi pernikahan"
-                                class="h-full w-full object-cover"
-                                loading="eager"
-                                decoding="async"
-                            >
-                        </div>
-                        <div class="dashboard-frame relative rounded-[1.6rem] p-3 sm:rotate-[1.2deg] sm:p-5">
+                        <div class="dashboard-frame hero-reveal hero-reveal-1 relative rounded-[1.6rem] p-3 sm:rotate-[1.2deg] sm:p-5">
                             <div class="overflow-hidden rounded-[1.1rem] border border-charcoal/5 bg-white">
                                 <div class="flex items-center justify-between border-b border-charcoal/5 px-4 py-3 sm:px-6">
                                     <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[#dba69b]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#e7c77f]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#a7ba9b]"></span></div>
@@ -575,7 +592,74 @@ onUnmounted(() => {
                                 </div>
                             </div>
                         </div>
-                        <div class="absolute -bottom-5 -left-4 hidden items-center gap-3 rounded-2xl border border-charcoal/5 bg-white px-4 py-3 shadow-xl sm:flex">
+                        <div class="hero-reveal hero-reveal-2 absolute -bottom-6 right-0 z-20 hidden w-[204px] rotate-[2deg] drop-shadow-2xl lg:block xl:-right-3 xl:w-[218px]" aria-hidden="true">
+                            <div class="overflow-hidden rounded-[2.3rem] border-[6px] border-[#2d2d2d] bg-[#2d2d2d]">
+                                <div class="bg-[#fbfaf7] px-3 pb-0 pt-2">
+                                    <div class="mx-auto mb-1.5 h-1 w-9 rounded-full bg-charcoal/15"></div>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-1.5"><span class="font-display text-[12px] font-semibold tracking-tight text-sage">bn</span><span class="text-[7px] font-semibold text-charcoal/75">Dashboard</span></div>
+                                        <div class="flex items-center gap-1"><span class="grid h-5 w-5 place-items-center rounded-md border border-charcoal/10 bg-white text-[6px] text-[#c99c91]">◔</span><span class="grid h-5 w-5 place-items-center rounded-full bg-[#eee6dc] text-[6px] font-bold text-charcoal/60">D</span></div>
+                                    </div>
+                                    <div class="mt-2 border-t border-charcoal/5 pt-2">
+                                        <p class="text-[4.5px] font-bold tracking-[.2em] text-charcoal/45">BISMILLAH NIKAH</p>
+                                        <h3 class="mt-0.5 font-display text-[18px] leading-[1.08] text-charcoal">Ruang<br>persiapanmu</h3>
+                                        <p class="mt-1 text-[6px] leading-[1.5] text-charcoal/50">Sedikit demi sedikit, menuju hari yang paling berarti.</p>
+                                        <div class="mt-1.5 flex gap-1">
+                                            <span class="rounded-full border border-charcoal/10 bg-white px-1.5 py-1 text-[5px] font-semibold">✦ Panduan</span>
+                                            <span class="rounded-full border border-charcoal/10 bg-white px-1.5 py-1 text-[5px] font-semibold">✎ Edit Data Pasangan</span>
+                                        </div>
+                                        <div class="relative mt-2 overflow-hidden rounded-xl bg-[#eef1e3] p-2">
+                                            <span class="absolute -right-4 -top-5 h-16 w-16 rounded-full border border-white/60"></span>
+                                            <span class="absolute -right-1 top-2 h-24 w-24 rounded-full border border-white/45"></span>
+                                            <p class="relative text-[4.5px] font-bold tracking-[.12em] text-charcoal/55">PERJALANAN MENUJU HARI BAHAGIA</p>
+                                            <div class="relative mt-0.5 flex items-start justify-between gap-1.5">
+                                                <div class="min-w-0">
+                                                    <p class="font-display text-[13px] leading-tight text-charcoal">Leli <span class="text-[#b18b5b]">&amp;</span> Bagus</p>
+                                                    <p class="mt-0.5 text-[5px] leading-[1.45] text-charcoal/55">Satu perjalanan, banyak momen indah yang sedang disiapkan.</p>
+                                                    <span class="mt-1 inline-flex items-center gap-0.5 rounded border border-charcoal/10 bg-white/60 px-1 py-0.5 text-[4.5px] font-semibold text-charcoal/70">▦ 3 April 2027</span>
+                                                </div>
+                                                <div class="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/70 bg-white/50 text-center">
+                                                    <div><strong class="block font-display text-[12px] leading-none text-[#4b6654]">112</strong><span class="mt-0.5 block text-[3.5px] font-bold tracking-wide text-[#6c825f]">HARI LAGI</span><span class="mt-0.5 block text-[3.5px] leading-tight text-charcoal/45">menuju hari<br>bahagia</span></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="mt-1.5 grid grid-cols-2 gap-1">
+                                            <div class="rounded-lg border border-charcoal/5 bg-white p-1.5">
+                                                <div class="flex items-start justify-between"><p class="text-[4.5px] leading-tight text-charcoal/45">Anggaran terpakai</p><span class="grid h-3 w-3 shrink-0 place-items-center rounded bg-[#eef1e3] text-[4.5px] text-sage">▤</span></div>
+                                                <strong class="mt-0.5 block font-display text-[7.5px] leading-tight text-charcoal">Rp1.000.000</strong>
+                                                <div class="mt-0.5 flex justify-between text-[4px] text-charcoal/40"><span>Rp29 jt tersisa</span><span>3%</span></div>
+                                                <div class="mt-1 h-0.5 rounded-full bg-cream"><div class="h-full w-[3%] rounded-full bg-sage"></div></div>
+                                            </div>
+                                            <div class="rounded-lg border border-charcoal/5 bg-white p-1.5">
+                                                <div class="flex items-start justify-between"><p class="text-[4.5px] leading-tight text-charcoal/45">Tabungan terkumpul</p><span class="grid h-3 w-3 shrink-0 place-items-center rounded bg-[#f3eedf] text-[4.5px] text-[#a38b50]">◉</span></div>
+                                                <strong class="mt-0.5 block font-display text-[7.5px] leading-tight text-charcoal">Rp3.069.999</strong>
+                                                <div class="mt-0.5 flex justify-between text-[4px] text-charcoal/40"><span>Target Rp10 jt</span><span>31%</span></div>
+                                                <div class="mt-1 h-0.5 rounded-full bg-cream"><div class="h-full w-[31%] rounded-full bg-[#c4a15b]"></div></div>
+                                            </div>
+                                            <div class="rounded-lg border border-charcoal/5 bg-white p-1.5">
+                                                <div class="flex items-start justify-between"><p class="text-[4.5px] leading-tight text-charcoal/45">Persiapan selesai</p><span class="grid h-3 w-3 shrink-0 place-items-center rounded bg-[#e7eef2] text-[4.5px] text-[#5f7f90]">◷</span></div>
+                                                <strong class="mt-0.5 block font-display text-[7.5px] leading-tight text-charcoal">10 / 44</strong>
+                                                <div class="mt-0.5 flex justify-between text-[4px] text-charcoal/40"><span>34 tugas tersisa</span><span>23%</span></div>
+                                                <div class="mt-1 h-0.5 rounded-full bg-cream"><div class="h-full w-[23%] rounded-full bg-[#8fa9b5]"></div></div>
+                                            </div>
+                                            <div class="rounded-lg border border-charcoal/5 bg-white p-1.5">
+                                                <div class="flex items-start justify-between"><p class="text-[4.5px] leading-tight text-charcoal/45">Dokumen siap</p><span class="grid h-3 w-3 shrink-0 place-items-center rounded bg-[#f3e3df] text-[4.5px] text-[#a66e64]">▧</span></div>
+                                                <strong class="mt-0.5 block font-display text-[7.5px] leading-tight text-charcoal">3 / 15</strong>
+                                                <div class="mt-0.5 flex justify-between text-[4px] text-charcoal/40"><span>12 dokumen tersisa</span><span>20%</span></div>
+                                                <div class="mt-1 h-0.5 rounded-full bg-cream"><div class="h-full w-[20%] rounded-full bg-[#c99c91]"></div></div>
+                                            </div>
+                                        </div>
+                                        <div class="-mx-3 mt-1.5 flex items-center justify-around border-t border-charcoal/5 bg-white px-2 pb-1.5 pt-1 text-center">
+                                            <span class="text-[#8A9A5B]"><span class="block text-[8px]">⌂</span><span class="text-[4.5px] font-semibold">Beranda</span></span>
+                                            <span class="text-charcoal/45"><span class="block text-[8px]">●</span><span class="text-[4.5px]">Timeline</span></span>
+                                            <span class="text-charcoal/45"><span class="block text-[8px]">▤</span><span class="text-[4.5px]">Anggaran</span></span>
+                                            <span class="text-charcoal/45"><span class="block text-[8px]">•••</span><span class="text-[4.5px]">Lainnya</span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="hero-reveal hero-reveal-3 absolute -bottom-5 -left-4 hidden items-center gap-3 rounded-2xl border border-charcoal/5 bg-white px-4 py-3 shadow-xl sm:flex">
                             <span class="grid h-9 w-9 place-items-center rounded-full bg-sage/10 text-sage">✓</span><span><strong class="block text-[10px]">Lebih tertata</strong><small class="text-[9px] text-charcoal/45">Satu langkah setiap hari</small></span>
                         </div>
                     </div>

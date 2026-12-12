@@ -3,7 +3,9 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "vite build",
+        "dev:landing": "tailwindcss -i ./resources/css/landing.css -o ./public/css/landing.css --watch",
+        "build": "npm run build:landing && vite build",
+        "build:landing": "tailwindcss -i ./resources/css/landing.css -o ./public/css/landing.css --minify",
         "typecheck": "vue-tsc --noEmit"
     },
     "devDependencies": {
@@ -11,6 +13,7 @@
         "@vitejs/plugin-vue": "^6.1.1",
         "axios": "^1.6.4",
         "laravel-vite-plugin": "^3.2.1",
+        "tailwindcss": "^3.4.17",
         "typescript": "^6.0.3",
         "vite": "^8.4.1",
         "vue-tsc": "^3.4.1"
