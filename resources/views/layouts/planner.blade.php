@@ -16,6 +16,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/wedding-planner.css') }}?v={{ filemtime(public_path('css/wedding-planner.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/toast-alerts.css') }}?v={{ filemtime(public_path('css/toast-alerts.css')) }}">
+    <script>
+        try {
+            if (window.localStorage.getItem('bismillah-sidebar-collapsed') === '1') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+        } catch (error) {
+            // Storage may be unavailable; the toggle still works for this page.
+        }
+    </script>
     @include('components.ad-tracking-head')
 </head>
 <body class="{{ $page === 'rundown' ? 'rundown-print-mode' : ($page === 'playlist' ? 'playlist-print-mode' : '') }}">
@@ -35,7 +44,10 @@
         ];
     @endphp
     <div class="app-shell" id="planner-shell">
-        <aside class="sidebar">
+        <aside class="sidebar" id="planner-sidebar">
+            <button type="button" class="sidebar-close" data-sidebar-close aria-label="Tutup menu navigasi">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
             <a class="brand" href="{{ route('dashboard') }}" aria-label="Bismillah Nikah, beranda">
                 <span class="brand-mark">bn</span>
                 <span class="brand-copy"><strong>Bismillah</strong><small>WEDDING PLANNER</small></span>
@@ -70,10 +82,22 @@
                 </div>
             </div>
         </aside>
+        <div class="sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>
 
         <main class="main-area">
             <header class="topbar">
-                <span class="mobile-menu icon-button" aria-hidden="true">bn</span>
+                <button
+                    type="button"
+                    class="sidebar-toggle icon-button"
+                    data-sidebar-toggle
+                    aria-controls="planner-sidebar"
+                    aria-expanded="true"
+                    aria-label="Tutup menu navigasi"
+                >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" focusable="false" aria-hidden="true">
+                        <path d="M4 7h16M4 12h16M4 17h16"></path>
+                    </svg>
+                </button>
                 <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ $pageTitle }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ now()->translatedFormat('j M Y') }}</span>
@@ -1336,6 +1360,75 @@
                     search.setAttribute('aria-expanded', 'false');
                 }
             });
+            // Sidebar open/collapse toggle (works on desktop and mobile).
+            const sidebarStorageKey = 'bismillah-sidebar-collapsed';
+            const sidebarMobileQuery = window.matchMedia('(max-width: 760px)');
+            const rootElement = document.documentElement;
+
+            const syncSidebarToggle = () => {
+                const isOpen = sidebarMobileQuery.matches
+                    ? rootElement.classList.contains('sidebar-open')
+                    : !rootElement.classList.contains('sidebar-collapsed');
+
+                document.querySelectorAll('[data-sidebar-toggle]').forEach((button) => {
+                    button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    button.setAttribute('aria-label', isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+                });
+            };
+
+            try {
+                if (window.localStorage.getItem(sidebarStorageKey) === '1') {
+                    rootElement.classList.add('sidebar-collapsed');
+                }
+            } catch {
+                // Storage may be unavailable; the toggle still works for this page.
+            }
+
+            document.addEventListener('click', (event) => {
+                if (!(event.target instanceof Element)) {
+                    return;
+                }
+
+                if (event.target.closest('[data-sidebar-toggle]')) {
+                    if (sidebarMobileQuery.matches) {
+                        rootElement.classList.toggle('sidebar-open');
+                    } else {
+                        rootElement.classList.toggle('sidebar-collapsed');
+                        try {
+                            window.localStorage.setItem(sidebarStorageKey, rootElement.classList.contains('sidebar-collapsed') ? '1' : '0');
+                        } catch {
+                            // Ignore unavailable storage.
+                        }
+                    }
+                    syncSidebarToggle();
+                    return;
+                }
+
+                if (event.target.closest('[data-sidebar-close]')) {
+                    rootElement.classList.remove('sidebar-open');
+                    syncSidebarToggle();
+                    return;
+                }
+
+                if (sidebarMobileQuery.matches && event.target.closest('#planner-sidebar a')) {
+                    rootElement.classList.remove('sidebar-open');
+                    syncSidebarToggle();
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && rootElement.classList.contains('sidebar-open')) {
+                    rootElement.classList.remove('sidebar-open');
+                    syncSidebarToggle();
+                }
+            });
+
+            sidebarMobileQuery.addEventListener('change', () => {
+                rootElement.classList.remove('sidebar-open');
+                syncSidebarToggle();
+            });
+
+            syncSidebarToggle();
         })();
     </script>
     @yield('page-scripts')

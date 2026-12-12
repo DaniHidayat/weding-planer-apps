@@ -13,6 +13,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/wedding-planner.css') }}?v={{ filemtime(public_path('css/wedding-planner.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/toast-alerts.css') }}?v={{ filemtime(public_path('css/toast-alerts.css')) }}">
+    <script>
+        try {
+            if (window.localStorage.getItem('bismillah-sidebar-collapsed') === '1') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+        } catch (error) {
+            // Storage may be unavailable; the toggle still works for this page.
+        }
+    </script>
     @include('components.ad-tracking-head')
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
     @inertiaHead

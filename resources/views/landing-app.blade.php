@@ -66,6 +66,8 @@
         .soft-card { border: 1px solid rgba(45,45,45,.08); background: rgba(255,255,255,.76); }
         .faq-answer[hidden], #mobile-menu[hidden] { display: none; }
         .faq-answer { animation: reveal .2s ease-out; }
+        #demo-app { scroll-margin-top: 90px; }
+        .demo-panel { animation: reveal .24s ease-out; }
         @keyframes reveal { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
     </style>

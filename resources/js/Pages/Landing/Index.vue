@@ -84,6 +84,273 @@ const promotionEndsAtLabel = computed(() => {
     }).format(new Date(promotionEndTimestamp));
 });
 const accountCtaLabel = computed(() => promotionActive.value ? 'Mulai gratis' : 'Buat akun');
+
+interface DemoFeatureRow {
+    title: string;
+    meta: string;
+    value: string;
+    progress?: number;
+    tone?: 'sage' | 'gold' | 'rose';
+    state?: 'done' | 'active' | 'todo';
+}
+
+interface DemoFeature {
+    key: string;
+    label: string;
+    icon: string;
+    group: string;
+    eyebrow: string;
+    headline: string;
+    description: string;
+    highlights: string[];
+    stats: { label: string; value: string; hint: string }[];
+    panelTitle: string;
+    panelSubtitle: string;
+    panelChip: string;
+    rows: DemoFeatureRow[];
+}
+
+const demoFeatures: DemoFeature[] = [
+    {
+        key: 'dashboard',
+        label: 'Dashboard',
+        icon: '⌂',
+        group: 'WORKSPACE',
+        eyebrow: 'RINGKASAN',
+        headline: 'Semua yang penting, dalam satu layar.',
+        description: 'Lihat progress persiapan, sisa anggaran, dan tugas berikutnya tanpa harus membuka banyak catatan.',
+        highlights: ['Progress otomatis', 'Tugas berikutnya', 'Sisa anggaran'],
+        stats: [
+            { label: 'Progress persiapan', value: '68%', hint: '12 dari 18 langkah' },
+            { label: 'Anggaran terpakai', value: 'Rp18,4 jt', hint: 'dari Rp50 jt' },
+            { label: 'Menuju hari-H', value: '264 hari', hint: '12 Sep 2027' },
+        ],
+        panelTitle: 'Ringkasan persiapan',
+        panelSubtitle: 'Nina & Ponar · 12 September 2027',
+        panelChip: '68% selesai',
+        rows: [
+            { title: 'Venue & dekorasi', meta: 'Dikonfirmasi', value: 'Rp14 jt', progress: 72, tone: 'sage', state: 'done' },
+            { title: 'Catering', meta: 'DP sudah dibayar', value: 'Rp12,5 jt', progress: 62, tone: 'gold', state: 'active' },
+            { title: 'Dokumentasi', meta: 'Menunggu jadwal', value: 'Rp4 jt', progress: 38, tone: 'rose', state: 'todo' },
+            { title: 'Cicilan venue', meta: 'Jatuh tempo 20 Des', value: 'Rp5 jt', progress: 45, tone: 'sage', state: 'todo' },
+        ],
+    },
+    {
+        key: 'timeline',
+        label: 'Timeline',
+        icon: '◷',
+        group: 'WORKSPACE',
+        eyebrow: 'CHECKLIST',
+        headline: 'Tahu langkah berikutnya, satu per satu.',
+        description: 'Checklist persiapan tersusun berdasarkan waktu. Centang tugas selesai dan lihat apa yang perlu dikerjakan minggu ini.',
+        highlights: ['Urut waktu', 'Filter status', 'Mode mingguan'],
+        stats: [
+            { label: 'Selesai minggu ini', value: '8/12', hint: 'Tugas persiapan' },
+            { label: 'Tugas berikutnya', value: '3 hari', hint: 'Konfirmasi dekorasi' },
+            { label: 'Terlambat', value: '0', hint: 'Semua sesuai jadwal' },
+        ],
+        panelTitle: 'Timeline persiapan',
+        panelSubtitle: 'Minggu ini · Menuju 12 September 2027',
+        panelChip: 'Minggu ini',
+        rows: [
+            { title: 'Tentukan tanggal acara', meta: '12 Sep 2027', value: 'Selesai', state: 'done' },
+            { title: 'Pilih kota venue', meta: 'Bandung', value: 'Selesai', state: 'done' },
+            { title: 'Bandingkan vendor catering', meta: 'Minggu ini', value: 'Berlangsung', state: 'active' },
+            { title: 'Booking venue & dekorasi', meta: 'Bulan ini', value: 'Berikutnya', state: 'todo' },
+            { title: 'Susun daftar tamu', meta: '2 bulan lagi', value: 'Belum mulai', state: 'todo' },
+        ],
+    },
+    {
+        key: 'budget',
+        label: 'Anggaran',
+        icon: '▤',
+        group: 'KEUANGAN',
+        eyebrow: 'BUDGET',
+        headline: 'Setiap rupiah punya tempatnya.',
+        description: 'Bandingkan skenario anggaran, catat pembayaran, dan pantau sisa dana agar rencana tetap realistis.',
+        highlights: ['Skenario budget', 'Catat pembayaran', 'Sisa terpantau'],
+        stats: [
+            { label: 'Total anggaran', value: 'Rp50 jt', hint: 'Skenario terpilih' },
+            { label: 'Sudah terpakai', value: 'Rp18,4 jt', hint: '37% dari total' },
+            { label: 'Sisa anggaran', value: 'Rp31,6 jt', hint: 'Masih aman' },
+        ],
+        panelTitle: 'Alokasi anggaran',
+        panelSubtitle: 'Skenario Rp50 juta · Pembayaran terpantau',
+        panelChip: '37% terpakai',
+        rows: [
+            { title: 'Venue & dekorasi', meta: 'Rp14 jt dari Rp19 jt', value: '72%', progress: 72, tone: 'sage' },
+            { title: 'Catering', meta: 'Rp12,5 jt dari Rp20 jt', value: '62%', progress: 62, tone: 'gold' },
+            { title: 'Dokumentasi', meta: 'Rp4 jt dari Rp10 jt', value: '38%', progress: 38, tone: 'rose' },
+            { title: 'Lain-lain', meta: 'Rp1 jt dari Rp5 jt', value: '20%', progress: 20, tone: 'sage' },
+        ],
+    },
+    {
+        key: 'vendors',
+        label: 'Vendor',
+        icon: '✳',
+        group: 'PERSIAPAN',
+        eyebrow: 'VENDOR LOKAL',
+        headline: 'Temukan vendor di sekitar venue.',
+        description: 'Jelajahi rekomendasi berdasarkan kota, simpan kandidat, dan tandai vendor yang sudah dihubungi.',
+        highlights: ['Rekomendasi kota', 'Simpan kandidat', 'Status follow-up'],
+        stats: [
+            { label: 'Vendor disimpan', value: '6', hint: '2 kategori utama' },
+            { label: 'Kota venue', value: 'Bandung', hint: 'Rekomendasi lokal' },
+            { label: 'Sudah dihubungi', value: '3', hint: 'Menunggu konfirmasi' },
+        ],
+        panelTitle: 'Vendor pilihan kalian',
+        panelSubtitle: 'Rekomendasi untuk venue di Bandung',
+        panelChip: '6 tersimpan',
+        rows: [
+            { title: 'Rasa & Rasa Catering', meta: 'Catering · Bandung', value: 'Tersimpan', state: 'done' },
+            { title: 'Aksara Decor', meta: 'Dekorasi · Bandung', value: 'Dihubungi', state: 'active' },
+            { title: 'Lensa Senja', meta: 'Dokumentasi · Cimahi', value: 'Tersimpan', state: 'done' },
+            { title: 'Ayana Hall', meta: 'Venue · Lembang', value: 'Menunggu', state: 'todo' },
+        ],
+    },
+    {
+        key: 'guests',
+        label: 'Daftar tamu',
+        icon: '♙',
+        group: 'HARI-H',
+        eyebrow: 'TAMU',
+        headline: 'Satu daftar, status yang jelas.',
+        description: 'Kelompokkan tamu, kirim undangan digital, dan pantau konfirmasi kehadiran tanpa catatan terpisah.',
+        highlights: ['Kelompok tamu', 'Undangan digital', 'Status RSVP'],
+        stats: [
+            { label: 'Total tamu', value: '180', hint: 'Dari 2 keluarga' },
+            { label: 'RSVP hadir', value: '96', hint: '53% konfirmasi' },
+            { label: 'Belum konfirmasi', value: '54', hint: 'Perlu diingatkan' },
+        ],
+        panelTitle: 'Daftar tamu & RSVP',
+        panelSubtitle: 'Undangan digital · Konfirmasi kehadiran',
+        panelChip: '96 hadir',
+        rows: [
+            { title: 'Keluarga besar', meta: '80 tamu · Undangan digital', value: '62 hadir', progress: 78, tone: 'sage' },
+            { title: 'Teman kantor', meta: '40 tamu · Undangan digital', value: '24 hadir', progress: 60, tone: 'gold' },
+            { title: 'Tetangga & komunitas', meta: '60 tamu · Undangan cetak', value: '10 hadir', progress: 17, tone: 'rose' },
+        ],
+    },
+    {
+        key: 'rundown',
+        label: 'Rundown acara',
+        icon: '☷',
+        group: 'HARI-H',
+        eyebrow: 'HARI-H',
+        headline: 'Susunan acara yang bisa dibagikan.',
+        description: 'Atur rangkaian acara per jam, tentukan penanggung jawab, lalu ekspor rundown ke PDF untuk tim dan keluarga.',
+        highlights: ['Susunan per jam', 'PIC acara', 'Ekspor PDF'],
+        stats: [
+            { label: 'Durasi acara', value: '6 jam', hint: 'Akad + resepsi' },
+            { label: 'Rangkaian acara', value: '9', hint: 'Sudah tersusun' },
+            { label: 'Petugas', value: '12', hint: 'Tim & keluarga' },
+        ],
+        panelTitle: 'Rundown hari-H',
+        panelSubtitle: 'Sabtu, 12 September 2027 · Bandung',
+        panelChip: '9 rangkaian',
+        rows: [
+            { title: '07.00 · Persiapan venue', meta: 'Tim dekorasi', value: 'Selesai', state: 'done' },
+            { title: '08.30 · Akad nikah', meta: 'Penghulu & keluarga', value: 'Selesai', state: 'done' },
+            { title: '10.00 · Resepsi', meta: 'MC & tim acara', value: 'Berlangsung', state: 'active' },
+            { title: '12.30 · Makan siang', meta: 'Katering', value: 'Berikutnya', state: 'todo' },
+            { title: '14.00 · Foto keluarga', meta: 'Fotografer', value: 'Berikutnya', state: 'todo' },
+        ],
+    },
+];
+
+const activeDemo = ref('dashboard');
+const activeFeature = computed<DemoFeature>(() => demoFeatures.find((feature) => feature.key === activeDemo.value) ?? demoFeatures[0]!);
+const demoGroups = computed(() => {
+    const groups: { name: string; items: DemoFeature[] }[] = [];
+
+    for (const feature of demoFeatures) {
+        const lastGroup = groups[groups.length - 1];
+        if (lastGroup && lastGroup.name === feature.group) {
+            lastGroup.items.push(feature);
+        } else {
+            groups.push({ name: feature.group, items: [feature] });
+        }
+    }
+
+    return groups;
+});
+
+function demoBarClass(tone?: DemoFeatureRow['tone']): string {
+    if (tone === 'gold') {
+        return 'bg-[#c4b38b]';
+    }
+    if (tone === 'rose') {
+        return 'bg-[#c99c91]';
+    }
+
+    return 'bg-sage';
+}
+
+function demoStateClass(state?: DemoFeatureRow['state']): string {
+    if (state === 'done') {
+        return 'bg-sage/10 text-sage';
+    }
+    if (state === 'active') {
+        return 'bg-[#f3eedf] text-[#a38b50]';
+    }
+
+    return 'border border-charcoal/10 text-charcoal/25';
+}
+
+function demoValueClass(state?: DemoFeatureRow['state']): string {
+    if (state === 'done') {
+        return 'text-sage';
+    }
+    if (state === 'active') {
+        return 'text-[#a38b50]';
+    }
+
+    return 'text-charcoal/40';
+}
+
+const demoTimelineRows = demoFeatures.find((feature) => feature.key === 'timeline')!.rows;
+const demoChecked = ref<Record<string, boolean>>({});
+const demoTimelineCheckedCount = computed(() => demoTimelineRows.filter((row) => isDemoRowChecked(row)).length);
+
+function isDemoRowCheckable(row: DemoFeatureRow): boolean {
+    return activeFeature.value.key === 'timeline' && Boolean(row.state);
+}
+
+function isDemoRowChecked(row: DemoFeatureRow): boolean {
+    return demoChecked.value[row.title] ?? row.state === 'done';
+}
+
+function toggleDemoRow(row: DemoFeatureRow): void {
+    if (!isDemoRowCheckable(row)) {
+        return;
+    }
+
+    demoChecked.value = {
+        ...demoChecked.value,
+        [row.title]: !isDemoRowChecked(row),
+    };
+}
+
+function demoRowState(row: DemoFeatureRow): DemoFeatureRow['state'] | undefined {
+    if (!row.state) {
+        return undefined;
+    }
+
+    if (isDemoRowCheckable(row)) {
+        return isDemoRowChecked(row) ? 'done' : 'todo';
+    }
+
+    return row.state;
+}
+
+function demoRowValue(row: DemoFeatureRow): string {
+    if (!isDemoRowCheckable(row)) {
+        return row.value;
+    }
+
+    return isDemoRowChecked(row) ? 'Selesai' : 'Belum selesai';
+}
+
 let promotionTimer: number | undefined;
 let recaptchaWidgetId: number | undefined;
 
@@ -210,6 +477,7 @@ onUnmounted(() => {
                 </a>
                 <div class="hidden items-center gap-8 text-sm text-charcoal/70 md:flex">
                     <a class="transition hover:text-sage" href="#fitur">Fitur</a>
+                    <a class="transition hover:text-sage" href="#demo-app">Demo</a>
                     <a class="transition hover:text-sage" href="#cara-kerja">Cara kerja</a>
                     <a class="transition hover:text-sage" href="#paket">Paket</a>
                     <a class="transition hover:text-sage" href="#faq">FAQ</a>
@@ -230,6 +498,7 @@ onUnmounted(() => {
             <div id="mobile-menu" class="border-t border-charcoal/5 bg-cream px-5 py-4 md:hidden" :hidden="!mobileMenuOpen">
                 <div class="mx-auto grid max-w-7xl gap-1">
                     <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#fitur" @click="mobileMenuOpen = false">Fitur</a>
+                    <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#demo-app" @click="mobileMenuOpen = false">Demo aplikasi</a>
                     <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#cara-kerja" @click="mobileMenuOpen = false">Cara kerja</a>
                     <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#paket" @click="mobileMenuOpen = false">Paket</a>
                     <a class="rounded-xl px-3 py-3 text-sm hover:bg-sage/10" href="#faq" @click="mobileMenuOpen = false">FAQ</a>
@@ -257,8 +526,8 @@ onUnmounted(() => {
                             <a :href="urls.register" class="inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-7 text-sm font-semibold text-white shadow-xl shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">
                                 {{ promotionActive ? 'Mulai Rencanakan Gratis' : 'Mulai Rencanakan' }} <span class="ml-2">→</span>
                             </a>
-                            <a href="#demo" class="inline-flex min-h-12 items-center justify-center rounded-full border border-charcoal/15 bg-white/60 px-7 text-sm font-semibold text-charcoal transition hover:border-sage/50 hover:bg-white">
-                                Lihat Demo Dashboard
+                            <a href="#demo-app" class="inline-flex min-h-12 items-center justify-center rounded-full border border-charcoal/15 bg-white/60 px-7 text-sm font-semibold text-charcoal transition hover:border-sage/50 hover:bg-white">
+                                Lihat Demo Aplikasi
                             </a>
                         </div>
                         <p class="mt-4 text-sm text-charcoal/60">
@@ -269,6 +538,15 @@ onUnmounted(() => {
 
                     <div id="demo" class="relative">
                         <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#e7d8c8]/50 blur-3xl"></div>
+                        <div class="absolute -right-6 -top-14 hidden h-44 w-32 rotate-6 overflow-hidden rounded-[1.5rem] border-4 border-white shadow-2xl lg:block">
+                            <img
+                                :src="'/images/landing/gallery-couple.jpg'"
+                                alt="Potret pasangan pengantin sebagai inspirasi pernikahan"
+                                class="h-full w-full object-cover"
+                                loading="eager"
+                                decoding="async"
+                            >
+                        </div>
                         <div class="dashboard-frame relative rounded-[1.6rem] p-3 sm:rotate-[1.2deg] sm:p-5">
                             <div class="overflow-hidden rounded-[1.1rem] border border-charcoal/5 bg-white">
                                 <div class="flex items-center justify-between border-b border-charcoal/5 px-4 py-3 sm:px-6">
@@ -343,6 +621,197 @@ onUnmounted(() => {
                 </div>
             </section>
 
+            <section id="demo-app" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24">
+                <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                    <div>
+                        <p class="text-[10px] font-bold tracking-[.2em] text-sage">DEMO APLIKASI</p>
+                        <h2 class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Coba menu yang akan kalian pakai setiap hari.</h2>
+                    </div>
+                    <p class="max-w-sm text-sm leading-6 text-charcoal/60">
+                        Klik menu di samping untuk melihat contoh tampilan tiap fitur. Ini pratinjau, bukan data asli.
+                    </p>
+                </div>
+
+                <div class="mt-10 overflow-hidden rounded-[1.8rem] border border-charcoal/10 bg-white shadow-[0_26px_70px_rgba(49,58,39,.12)]">
+                    <div class="flex items-center gap-3 border-b border-charcoal/5 bg-cream/70 px-4 py-3 sm:px-6">
+                        <div class="flex items-center gap-2">
+                            <span class="h-2.5 w-2.5 rounded-full bg-[#dba69b]"></span>
+                            <span class="h-2.5 w-2.5 rounded-full bg-[#e7c77f]"></span>
+                            <span class="h-2.5 w-2.5 rounded-full bg-[#a7ba9b]"></span>
+                        </div>
+                        <span class="mx-auto hidden text-[9px] font-semibold tracking-[.16em] text-charcoal/35 sm:block">BISMILLAH WEDDING PLANNER</span>
+                        <span class="ml-auto rounded-full bg-white px-3 py-1 text-[9px] font-semibold text-charcoal/45 sm:ml-0">DEMO</span>
+                    </div>
+
+                    <div class="grid lg:grid-cols-[250px_1fr]">
+                        <aside class="border-b border-charcoal/5 bg-[#fbfaf7] p-3 lg:border-b-0 lg:border-r lg:p-4">
+                            <div class="mb-3 hidden items-center gap-3 rounded-2xl bg-white px-3 py-3 shadow-sm lg:flex">
+                                <span class="grid h-9 w-9 place-items-center rounded-xl bg-sage/10 text-[10px] font-bold text-sage">N&amp;P</span>
+                                <span class="min-w-0 leading-tight">
+                                    <strong class="block truncate text-[11px] text-charcoal">Nina &amp; Ponar</strong>
+                                    <small class="text-[9px] text-charcoal/45">12 Sep 2027</small>
+                                </span>
+                            </div>
+                            <div role="tablist" aria-label="Menu demo fitur aplikasi" class="flex gap-1.5 overflow-x-auto pb-1 lg:grid lg:gap-1 lg:overflow-visible lg:pb-0">
+                                <template v-for="group in demoGroups" :key="group.name">
+                                    <p class="hidden px-3 pb-1 pt-3 text-[8px] font-bold tracking-[.16em] text-charcoal/35 lg:block">{{ group.name }}</p>
+                                    <button
+                                        v-for="feature in group.items"
+                                        :id="`demo-tab-${feature.key}`"
+                                        :key="feature.key"
+                                        class="flex min-w-[7.5rem] items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[11px] font-semibold transition lg:min-w-0"
+                                        :class="activeDemo === feature.key ? 'bg-sage text-white shadow-lg shadow-sage/20' : 'text-charcoal/60 hover:bg-white hover:text-sage'"
+                                        type="button"
+                                        role="tab"
+                                        :aria-selected="activeDemo === feature.key"
+                                        :aria-controls="`demo-panel-${feature.key}`"
+                                        @click="activeDemo = feature.key"
+                                    >
+                                        <span class="text-sm" aria-hidden="true">{{ feature.icon }}</span>
+                                        <span class="whitespace-nowrap lg:whitespace-normal">{{ feature.label }}</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </aside>
+
+                        <div class="p-4 sm:p-6 lg:p-8">
+                            <div
+                                :id="`demo-panel-${activeFeature.key}`"
+                                :key="activeFeature.key"
+                                class="demo-panel"
+                                role="tabpanel"
+                                :aria-labelledby="`demo-tab-${activeFeature.key}`"
+                                tabindex="0"
+                            >
+                                <div class="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <p class="text-[9px] font-bold tracking-[.2em] text-sage">{{ activeFeature.eyebrow }}</p>
+                                        <h3 class="mt-2 font-display text-xl text-charcoal sm:text-2xl">{{ activeFeature.headline }}</h3>
+                                    </div>
+                                    <span class="rounded-full bg-sage/10 px-3 py-1.5 text-[9px] font-bold text-sage">{{ activeFeature.key === 'timeline' ? `${demoTimelineCheckedCount} dari ${demoTimelineRows.length} selesai` : activeFeature.panelChip }}</span>
+                                </div>
+                                <p class="mt-3 max-w-xl text-sm leading-6 text-charcoal/60">{{ activeFeature.description }}</p>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    <span v-for="highlight in activeFeature.highlights" :key="highlight" class="rounded-full bg-cream px-3 py-1.5 text-[10px] font-semibold text-charcoal/60">
+                                        <span class="mr-1 text-sage">✓</span>{{ highlight }}
+                                    </span>
+                                </div>
+                                <p v-if="activeFeature.key === 'timeline'" class="mt-3 inline-flex items-center gap-2 rounded-full border border-sage/20 bg-sage/5 px-3 py-1.5 text-[10px] font-semibold text-sage" role="status">
+                                    <span aria-hidden="true">☑</span> Klik baris tugas untuk mencentang atau membatalkan.
+                                </p>
+
+                                <div class="mt-5 grid gap-2 sm:grid-cols-3">
+                                    <div v-for="stat in activeFeature.stats" :key="stat.label" class="rounded-2xl bg-cream px-3.5 py-3">
+                                        <p class="text-[8px] font-bold uppercase tracking-[.14em] text-charcoal/40">{{ stat.label }}</p>
+                                        <strong class="mt-1.5 block font-display text-lg text-charcoal">{{ stat.value }}</strong>
+                                        <span class="mt-0.5 block text-[9px] text-charcoal/45">{{ stat.hint }}</span>
+                                    </div>
+                                </div>
+
+                                <div class="mt-5 rounded-2xl border border-charcoal/5 p-3 sm:p-4">
+                                    <div class="flex flex-wrap items-baseline justify-between gap-2 px-1 pb-2">
+                                        <div>
+                                            <p class="text-[11px] font-bold text-charcoal">{{ activeFeature.panelTitle }}</p>
+                                            <p class="mt-0.5 text-[9px] text-charcoal/45">{{ activeFeature.panelSubtitle }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-2">
+                                        <button
+                                            v-for="row in activeFeature.rows"
+                                            :key="row.title"
+                                            class="flex w-full items-start rounded-xl bg-[#fdfcfa] px-3 py-2.5 text-left transition"
+                                            :class="isDemoRowCheckable(row) ? 'cursor-pointer hover:bg-white hover:shadow-sm' : 'cursor-default'"
+                                            type="button"
+                                            :aria-pressed="isDemoRowCheckable(row) ? isDemoRowChecked(row) : undefined"
+                                            :title="isDemoRowCheckable(row) ? 'Klik untuk mencentang atau membatalkan' : undefined"
+                                            @click="toggleDemoRow(row)"
+                                        >
+                                            <div class="flex w-full items-center gap-2.5">
+                                                <span
+                                                    v-if="demoRowState(row)"
+                                                    class="grid h-5 w-5 shrink-0 place-items-center rounded-full text-[9px] transition"
+                                                    :class="demoStateClass(demoRowState(row))"
+                                                    aria-hidden="true"
+                                                >{{ demoRowState(row) === 'done' ? '✓' : demoRowState(row) === 'active' ? '•' : '' }}</span>
+                                                <span v-else class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-charcoal/5 text-[9px] text-charcoal/30" aria-hidden="true">•</span>
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                                        <strong class="text-[11px] font-semibold text-charcoal" :class="{ 'text-charcoal/45 line-through': demoRowState(row) === 'done' }">{{ row.title }}</strong>
+                                                        <span class="text-[9px] font-semibold" :class="demoRowState(row) ? demoValueClass(demoRowState(row)) : 'text-charcoal/55'">{{ demoRowValue(row) }}</span>
+                                                    </div>
+                                                    <p class="mt-0.5 text-[9px] text-charcoal/45">{{ row.meta }}</p>
+                                                    <div v-if="row.progress !== undefined" class="mt-2 h-1.5 overflow-hidden rounded-full bg-charcoal/5">
+                                                        <div class="h-full rounded-full" :class="demoBarClass(row.tone)" :style="{ width: `${row.progress}%` }"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <p class="text-[10px] leading-5 text-charcoal/45">Tampilan contoh. Data asli tersimpan aman di akun kalian.</p>
+                                    <a :href="urls.register" class="inline-flex min-h-10 items-center justify-center rounded-full bg-sage px-4 text-[11px] font-semibold text-white transition hover:bg-[#74834a]">
+                                        Coba di akun kalian <span class="ml-1.5" aria-hidden="true">→</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24">
+                <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                    <div>
+                        <p class="text-[10px] font-bold tracking-[.2em] text-sage">INSPIRASI &amp; SUASANA</p>
+                        <h2 class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Bayangkan hari itu, lalu susun langkahnya.</h2>
+                    </div>
+                    <p class="max-w-sm text-sm leading-6 text-charcoal/60">Dari akad yang tenang sampai resepsi yang hangat—setiap detail punya tempatnya di rencana kalian.</p>
+                </div>
+                <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[220px_220px]">
+                    <figure class="group relative h-[440px] overflow-hidden rounded-[1.7rem] sm:h-[520px] lg:h-auto lg:row-span-2">
+                        <img
+                            :src="'/images/landing/gallery-couple.jpg'"
+                            alt="Pasangan pengantin berfoto bersama dengan nuansa hangat"
+                            class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            loading="lazy"
+                            decoding="async"
+                        >
+                        <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/85 via-[#1f2c24]/30 to-transparent p-6 pt-20 text-white">
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">AKAD &amp; RESEPSI</p>
+                            <p class="mt-2 font-display text-xl leading-snug">Hari yang khidmat, tanpa tergesa.</p>
+                        </figcaption>
+                    </figure>
+                    <figure class="group relative h-60 overflow-hidden rounded-[1.7rem] md:col-span-2 sm:h-64 lg:h-auto lg:col-span-2">
+                        <img
+                            :src="'/images/landing/hero-couple.jpg'"
+                            alt="Pasangan pengantin berjalan bersama di area acara"
+                            class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            loading="lazy"
+                            decoding="async"
+                        >
+                        <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/80 via-[#1f2c24]/20 to-transparent p-5 pt-16 text-white">
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">VENUE &amp; DEKORASI</p>
+                            <p class="mt-1.5 font-display text-lg leading-snug">Suasana yang kalian bayangkan.</p>
+                        </figcaption>
+                    </figure>
+                    <figure class="group relative h-60 overflow-hidden rounded-[1.7rem] md:col-span-2 sm:h-64 lg:h-auto lg:col-span-2">
+                        <img
+                            :src="'/images/landing/gallery-ceremony.jpg'"
+                            alt="Momen upacara pernikahan dengan pencahayaan alami"
+                            class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            loading="lazy"
+                            decoding="async"
+                        >
+                        <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/80 via-[#1f2c24]/20 to-transparent p-5 pt-16 text-white">
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">MOMEN &amp; DOKUMENTASI</p>
+                            <p class="mt-1.5 font-display text-lg leading-snug">Kenangan yang tersimpan rapi.</p>
+                        </figcaption>
+                    </figure>
+                </div>
+            </section>
+
             <section id="fitur" class="bg-[#f0f1e9] py-20 lg:py-28">
                 <div class="mx-auto max-w-7xl px-5 lg:px-8">
                     <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -378,7 +847,13 @@ onUnmounted(() => {
                             <div class="mt-5 flex flex-wrap gap-2"><span class="rounded-full bg-white/75 px-3 py-2 text-[10px] font-semibold">📍 Kota venue</span><span class="rounded-full bg-white/75 px-3 py-2 text-[10px] font-semibold">Pilihan tetap fleksibel</span></div>
                         </article>
                         <article class="relative flex min-h-56 items-end overflow-hidden rounded-[1.7rem] bg-[#d8d8c9] p-6 sm:p-8 lg:col-span-2">
-                            <div class="placeholder-photo absolute inset-0" role="img" aria-label="Aesthetic Pre-wedding Photo (Portrait)"></div>
+                            <img
+                                :src="'/images/landing/gallery-table.jpg'"
+                                alt="Meja resepsi pernikahan dengan dekorasi bunga dan pencahayaan hangat"
+                                class="absolute inset-0 h-full w-full object-cover"
+                                loading="lazy"
+                                decoding="async"
+                            >
                             <div class="absolute inset-0 bg-gradient-to-r from-[#26372d]/80 via-[#26372d]/35 to-transparent"></div>
                             <div class="relative max-w-md text-white"><p class="text-[9px] font-bold tracking-[.2em] text-white/70">BUKAN SEKADAR CHECKLIST</p><h3 class="mt-3 font-display text-2xl sm:text-3xl">Ini tentang perjalanan kalian.</h3><p class="mt-2 text-sm leading-6 text-white/80">Ruang untuk membuat keputusan dengan lebih tenang, dan menikmati prosesnya bersama.</p></div>
                         </article>
@@ -546,8 +1021,16 @@ onUnmounted(() => {
             </section>
 
             <section id="daftar" class="px-5 py-20 lg:px-8 lg:py-24">
-                <div class="mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-[#2f4035] px-6 py-10 text-white sm:px-12 sm:py-14">
-                    <div class="grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
+                <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-[#2f4035] px-6 py-10 text-white sm:px-12 sm:py-14">
+                    <img
+                        :src="'/images/landing/cta-couple.jpg'"
+                        alt="Pasangan pengantin merayakan momen bahagia"
+                        class="absolute inset-0 h-full w-full object-cover opacity-40"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#2f4035] via-[#2f4035]/92 to-[#2f4035]/55"></div>
+                    <div class="relative grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
                         <div><p class="text-[10px] font-bold tracking-[.2em] text-[#cbd7b8]">MULAI DENGAN LANGKAH KECIL</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Siap wujudkan pernikahan impianmu?</h2><p class="mt-4 text-sm leading-6 text-white/65">{{ promotionActive ? 'Buat akun gratis, lalu susun rencana yang terasa paling sesuai untuk kalian.' : 'Buat akun, lalu susun rencana yang terasa paling sesuai untuk kalian.' }}</p></div>
                         <form method="GET" :action="urls.register" class="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 sm:p-5">
                             <label class="grid gap-2 text-xs font-semibold text-charcoal/70 sm:col-span-2">Email aktif

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 type SharedProps = {
     auth: {
@@ -86,11 +87,91 @@ const morePages: Array<{ name: string; href: string; page?: 'scenarios' | 'savin
     { name: 'Rundown acara', href: '/rundown', page: 'rundown' },
     { name: 'Playlist', href: '/playlist', page: 'playlist' },
 ];
+
+const sidebarStorageKey = 'bismillah-sidebar-collapsed';
+const sidebarCollapsed = ref(false);
+const sidebarOpen = ref(false);
+const sidebarIsMobile = ref(false);
+let sidebarMediaQuery: MediaQueryList | null = null;
+
+const sidebarExpanded = computed(() => sidebarIsMobile.value ? sidebarOpen.value : !sidebarCollapsed.value);
+
+function applySidebarState(): void {
+    const root = document.documentElement;
+    root.classList.toggle('sidebar-collapsed', !sidebarIsMobile.value && sidebarCollapsed.value);
+    root.classList.toggle('sidebar-open', sidebarIsMobile.value && sidebarOpen.value);
+}
+
+function toggleSidebar(): void {
+    if (sidebarIsMobile.value) {
+        sidebarOpen.value = !sidebarOpen.value;
+    } else {
+        sidebarCollapsed.value = !sidebarCollapsed.value;
+        try {
+            window.localStorage.setItem(sidebarStorageKey, sidebarCollapsed.value ? '1' : '0');
+        } catch {
+            // Storage may be unavailable; the toggle still works for this page.
+        }
+    }
+
+    applySidebarState();
+}
+
+function closeSidebar(): void {
+    sidebarOpen.value = false;
+    applySidebarState();
+}
+
+function handleSidebarMediaChange(event: MediaQueryListEvent): void {
+    sidebarIsMobile.value = event.matches;
+    sidebarOpen.value = false;
+    applySidebarState();
+}
+
+function handleSidebarKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && sidebarOpen.value) {
+        closeSidebar();
+    }
+}
+
+function handleSidebarNavClick(event: MouseEvent): void {
+    if (!sidebarIsMobile.value) {
+        return;
+    }
+
+    if (event.target instanceof Element && event.target.closest('a')) {
+        closeSidebar();
+    }
+}
+
+onMounted(() => {
+    sidebarMediaQuery = window.matchMedia('(max-width: 760px)');
+    sidebarIsMobile.value = sidebarMediaQuery.matches;
+
+    try {
+        sidebarCollapsed.value = window.localStorage.getItem(sidebarStorageKey) === '1';
+    } catch {
+        sidebarCollapsed.value = false;
+    }
+
+    sidebarMediaQuery.addEventListener('change', handleSidebarMediaChange);
+    window.addEventListener('keydown', handleSidebarKeydown);
+    applySidebarState();
+});
+
+onBeforeUnmount(() => {
+    sidebarMediaQuery?.removeEventListener('change', handleSidebarMediaChange);
+    window.removeEventListener('keydown', handleSidebarKeydown);
+    document.documentElement.classList.remove('sidebar-collapsed', 'sidebar-open');
+});
 </script>
 
 <template>
     <div class="app-shell" id="planner-shell">
-        <aside class="sidebar">
+        <aside id="planner-sidebar" class="sidebar" @click="handleSidebarNavClick">
+            <button type="button" class="sidebar-close" aria-label="Tutup menu navigasi" @click="closeSidebar">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" focusable="false" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+            </button>
             <Link class="brand" href="/dashboard" aria-label="Bismillah Nikah, beranda">
                 <span class="brand-mark">bn</span>
                 <span class="brand-copy"><strong>Bismillah</strong><small>WEDDING PLANNER</small></span>
@@ -138,10 +219,22 @@ const morePages: Array<{ name: string; href: string; page?: 'scenarios' | 'savin
                 </div>
             </div>
         </aside>
+        <div class="sidebar-backdrop" aria-hidden="true" @click="closeSidebar"></div>
 
         <main class="main-area">
             <header class="topbar">
-                <span class="mobile-menu icon-button" aria-hidden="true">bn</span>
+                <button
+                    type="button"
+                    class="sidebar-toggle icon-button"
+                    aria-controls="planner-sidebar"
+                    :aria-expanded="sidebarExpanded ? 'true' : 'false'"
+                    :aria-label="sidebarExpanded ? 'Tutup menu navigasi' : 'Buka menu navigasi'"
+                    @click="toggleSidebar"
+                >
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" focusable="false" aria-hidden="true">
+                        <path d="M4 7h16M4 12h16M4 17h16"></path>
+                    </svg>
+                </button>
                 <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : 'Timeline' }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ navigation.today }}</span>

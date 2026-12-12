@@ -135,6 +135,9 @@ const filterForm = reactive({
     status: props.filters.status,
     q: props.filters.q,
 });
+const hasActiveFilters = computed(
+    () => filterForm.status !== 'all' || filterForm.q.trim() !== '',
+);
 let searchTimeout: number | undefined;
 const isGantt = computed(() => props.view === 'gantt');
 const ganttTaskList = computed(() => props.ganttTasks ?? []);
@@ -259,6 +262,7 @@ function applyFilters(): void {
     router.get('/timeline', filterParams(), {
         preserveScroll: true,
         replace: true,
+        reset: ['tasks'],
     });
 }
 
@@ -278,6 +282,26 @@ function clearSearch(): void {
     router.get('/timeline', params, {
         preserveScroll: true,
         replace: true,
+        reset: ['tasks'],
+    });
+}
+
+function resetFilters(): void {
+    window.clearTimeout(searchTimeout);
+    const params: Record<string, string | number> = {
+        view: props.view ?? 'list',
+        status: 'all',
+    };
+
+    if (isGantt.value && props.gantt) {
+        params.start_date = props.gantt.start_date;
+        params.week = props.gantt.week;
+    }
+
+    router.get('/timeline', params, {
+        preserveScroll: true,
+        replace: true,
+        reset: ['tasks'],
     });
 }
 
@@ -343,6 +367,7 @@ function submitTask(): void {
         : `/planner/timeline-tasks?${queryString()}`;
     const options = {
         preserveScroll: true,
+        reset: ['tasks'],
         onSuccess: closeTaskDialog,
     };
 
@@ -363,6 +388,7 @@ function toggleTask(task: TimelineTask | GanttTask): void {
         status: task.status === 'done' ? 'in_progress' : 'done',
     }, {
         preserveScroll: true,
+        reset: ['tasks'],
         onFinish: () => {
             pendingTaskId.value = null;
         },
@@ -384,6 +410,7 @@ function confirmDelete(): void {
     deleteDialog.value?.close();
     router.delete(`/planner/timeline-tasks/${task.id}?${queryString()}`, {
         preserveScroll: true,
+        reset: ['tasks'],
         onFinish: () => {
             deletingTask.value = null;
             pendingDelete.value = false;
@@ -474,6 +501,15 @@ function confirmDelete(): void {
                         </option>
                     </select>
                 </label>
+                <button
+                    class="button button-quiet button-small"
+                    type="button"
+                    :disabled="!hasActiveFilters"
+                    title="Reset pencarian dan status"
+                    @click="resetFilters"
+                >
+                    Reset
+                </button>
                 <button
                     class="button button-quiet button-small"
                     type="button"
