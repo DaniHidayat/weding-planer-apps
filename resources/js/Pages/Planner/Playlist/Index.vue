@@ -67,6 +67,7 @@ const orderedSongs = ref<PlaylistSong[]>([...props.items.data]);
 const searchQuery = ref('');
 const searchResults = ref<PlaylistSearchResult[]>([]);
 const selectedSong = ref<PlaylistSearchResult | null>(null);
+const playingSongUrl = ref<string | null>(null);
 const searchMessage = ref('');
 const searchError = ref(false);
 const isSearching = ref(false);
@@ -122,6 +123,7 @@ function isSearchResult(value: unknown): value is PlaylistSearchResult {
 
 function clearSearchSelection(): void {
     selectedSong.value = null;
+    playingSongUrl.value = null;
     searchResults.value = [];
     searchMessage.value = '';
     searchError.value = false;
@@ -175,11 +177,30 @@ async function searchSongs(): Promise<void> {
 
 function selectSong(song: PlaylistSearchResult): void {
     selectedSong.value = song;
+    playingSongUrl.value = null;
     createForm.title = song.title;
     createForm.artist = song.artist;
     createForm.url = song.url;
     searchMessage.value = 'Lagu dipilih. Pilih momen lalu simpan.';
     searchError.value = false;
+}
+
+function youtubeVideoId(url: string): string {
+    try {
+        return new URL(url).searchParams.get('v') ?? '';
+    } catch {
+        return '';
+    }
+}
+
+function youtubeEmbedUrl(url: string): string {
+    const videoId = youtubeVideoId(url);
+
+    return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&playsinline=1&modestbranding=1`;
+}
+
+function toggleSongPreview(song: PlaylistSearchResult): void {
+    playingSongUrl.value = playingSongUrl.value === song.url ? null : song.url;
 }
 
 function resetCreateForm(): void {
@@ -193,6 +214,11 @@ function handleCreatePopoverToggle(event: Event): void {
     const details = event.currentTarget;
     if (details instanceof HTMLDetailsElement && details.open && !createForm.hasErrors) {
         resetCreateForm();
+        return;
+    }
+
+    if (details instanceof HTMLDetailsElement && !details.open) {
+        playingSongUrl.value = null;
     }
 }
 
@@ -557,21 +583,48 @@ onBeforeUnmount(() => {
                                 </small>
                             </div>
                             <div class="playlist-search-results" aria-live="polite">
-                                <button
+                                <div
                                     v-for="song in searchResults"
                                     :key="song.url"
                                     class="playlist-search-result"
-                                    type="button"
-                                    :aria-pressed="selectedSong?.url === song.url"
-                                    @click="selectSong(song)"
+                                    :class="{ 'is-selected': selectedSong?.url === song.url, 'is-playing': playingSongUrl === song.url }"
                                 >
                                     <img class="playlist-result-thumbnail" :src="song.thumbnail" alt="" loading="lazy">
                                     <span class="playlist-search-result-copy">
                                         <strong>{{ song.title }}</strong>
                                         <small>{{ song.artist }}</small>
                                     </span>
-                                    <span class="playlist-search-result-action">{{ selectedSong?.url === song.url ? 'Dipilih' : 'Pilih lagu' }}</span>
-                                </button>
+                                    <span class="playlist-search-result-actions">
+                                        <button
+                                            class="playlist-search-play-button"
+                                            type="button"
+                                            :aria-label="playingSongUrl === song.url ? `Hentikan pratinjau ${song.title}` : `Putar pratinjau ${song.title}`"
+                                            :aria-pressed="playingSongUrl === song.url"
+                                            @click="toggleSongPreview(song)"
+                                        >
+                                            <span aria-hidden="true">{{ playingSongUrl === song.url ? '■' : '▶' }}</span>
+                                            {{ playingSongUrl === song.url ? 'Jeda' : 'Putar' }}
+                                        </button>
+                                        <button
+                                            class="playlist-search-result-action"
+                                            type="button"
+                                            :aria-pressed="selectedSong?.url === song.url"
+                                            @click="selectSong(song)"
+                                        >
+                                            {{ selectedSong?.url === song.url ? 'Dipilih' : 'Pilih lagu' }}
+                                        </button>
+                                    </span>
+                                    <div v-if="playingSongUrl === song.url" class="playlist-search-player">
+                                        <iframe
+                                            :src="youtubeEmbedUrl(song.url)"
+                                            :title="`Pratinjau ${song.title}`"
+                                            loading="lazy"
+                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                            referrerpolicy="strict-origin-when-cross-origin"
+                                            allowfullscreen
+                                        ></iframe>
+                                    </div>
+                                </div>
                             </div>
                             <div v-if="selectedSong" class="playlist-song-preview">
                                 <img :src="selectedSong.thumbnail" alt="" loading="lazy">

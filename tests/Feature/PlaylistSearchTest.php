@@ -55,7 +55,8 @@ class PlaylistSearchTest extends TestCase
 
             return ($query['key'] ?? null) === 'test-youtube-key'
                 && ($query['q'] ?? null) === 'Perfect'
-                && ($query['type'] ?? null) === 'video';
+                && ($query['type'] ?? null) === 'video'
+                && ($query['videoCategoryId'] ?? null) === '10';
         });
 
         $this->post('/planner/playlist-songs', [

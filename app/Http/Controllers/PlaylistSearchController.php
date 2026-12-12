@@ -37,6 +37,7 @@ class PlaylistSearchController extends Controller
                     'part' => 'snippet',
                     'q' => $query,
                     'type' => 'video',
+                    'videoCategoryId' => '10', // YouTube "Music" category.
                     'maxResults' => 8,
                 ]);
         } catch (ConnectionException $exception) {
