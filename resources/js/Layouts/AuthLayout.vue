@@ -22,19 +22,41 @@ const page = usePage<SharedProps>();
     <Head :title="title" />
 
     <div class="auth-page">
-        <main class="auth-panel">
-            <Link class="auth-brand" :href="homeUrl" aria-label="Bismillah Nikah, beranda">
-                <strong>Bismillah Nikah</strong>
-                <span>WEDDING PLANNER</span>
-            </Link>
-            <div class="auth-eyebrow">{{ eyebrow }}</div>
-            <h1 class="auth-heading">{{ heading }}</h1>
-            <p class="auth-description">{{ description }}</p>
-            <div v-if="page.props.flash.status" class="auth-status" role="status">
-                {{ page.props.flash.status }}
-            </div>
-            <slot />
-        </main>
+        <div class="auth-shell">
+            <aside class="auth-visual">
+                <img
+                    class="auth-visual-image"
+                    :src="'/images/landing/login-planning.jpg'"
+                    alt="Kalender pernikahan di ponsel dengan cincin dan bunga"
+                    loading="eager"
+                    decoding="async"
+                >
+                <div class="auth-visual-overlay" aria-hidden="true"></div>
+                <div class="auth-visual-content">
+                    <p class="auth-visual-eyebrow">BISMILLAH WEDDING PLANNER</p>
+                    <h2 class="auth-visual-heading">Rencanakan hari istimewa dengan lebih tenang.</h2>
+                    <ul class="auth-visual-benefits">
+                        <li>Timeline dan checklist tersusun rapi</li>
+                        <li>Anggaran terpantau tanpa bocor</li>
+                        <li>Vendor lokal dalam satu tempat</li>
+                    </ul>
+                </div>
+            </aside>
+
+            <main class="auth-panel">
+                <Link class="auth-brand" :href="homeUrl" aria-label="Bismillah Nikah, beranda">
+                    <strong>Bismillah Nikah</strong>
+                    <span>WEDDING PLANNER</span>
+                </Link>
+                <div class="auth-eyebrow">{{ eyebrow }}</div>
+                <h1 class="auth-heading">{{ heading }}</h1>
+                <p class="auth-description">{{ description }}</p>
+                <div v-if="page.props.flash.status" class="auth-status" role="status">
+                    {{ page.props.flash.status }}
+                </div>
+                <slot />
+            </main>
+        </div>
     </div>
 </template>
 
@@ -43,24 +65,119 @@ const page = usePage<SharedProps>();
     display: grid;
     min-height: 100vh;
     place-items: center;
-    padding: 20px;
+    padding: 16px;
     background: #f7f8f4;
     color: #25352e;
     font-family: "Nunito Sans", Arial, sans-serif;
 }
 
-.auth-panel {
-    width: min(440px, 100%);
-    padding: 30px;
+.auth-shell {
+    display: grid;
+    width: min(1120px, 100%);
+    height: min(760px, calc(100vh - 32px));
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+    overflow: hidden;
     border: 1px solid #e8ece5;
-    border-radius: 16px;
+    border-radius: 24px;
     background: #fff;
-    box-shadow: 0 12px 40px #25352e0b;
+    box-shadow: 0 24px 70px #25352e12;
+}
+
+.auth-visual {
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+    background: #25352e;
+}
+
+.auth-visual-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.auth-visual-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(37, 53, 46, .08) 34%, rgba(37, 53, 46, .84) 100%),
+        linear-gradient(90deg, rgba(37, 53, 46, .32), transparent 62%);
+}
+
+.auth-visual-content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 34px 36px 32px;
+    color: #fff;
+}
+
+.auth-visual-eyebrow {
+    margin: 0 0 12px;
+    color: #dce5d5;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.auth-visual-heading {
+    max-width: 400px;
+    margin: 0;
+    font: 600 30px/1.22 Georgia, serif;
+    letter-spacing: -.4px;
+}
+
+.auth-visual-benefits {
+    display: grid;
+    gap: 9px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.auth-visual-benefits li {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: #eef3e9;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.auth-visual-benefits li::before {
+    content: "✓";
+    display: grid;
+    width: 21px;
+    height: 21px;
+    flex: 0 0 21px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, .38);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.auth-panel {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex-direction: column;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 34px 46px;
+    background: #fff;
 }
 
 .auth-brand {
     display: block;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
     color: #4b6654;
     font-size: 12px;
     font-weight: 700;
@@ -91,7 +208,7 @@ const page = usePage<SharedProps>();
 }
 
 .auth-description {
-    margin: 0 0 20px;
+    margin: 0 0 16px;
     color: #829087;
     font-size: 13px;
     line-height: 1.6;
@@ -99,8 +216,8 @@ const page = usePage<SharedProps>();
 
 .auth-form {
     display: grid;
-    gap: 14px;
-    margin-top: 16px;
+    gap: 12px;
+    margin-top: 14px;
 }
 
 .auth-field {
@@ -247,7 +364,7 @@ const page = usePage<SharedProps>();
 }
 
 .auth-footer {
-    margin-top: 18px;
+    margin-top: 12px;
     color: #879289;
     font-size: 12px;
     text-align: center;
@@ -259,10 +376,10 @@ const page = usePage<SharedProps>();
 }
 
 .auth-legal-notice {
-    margin: 16px 0 0;
+    margin: 12px 0 0;
     color: #879289;
     font-size: 11px;
-    line-height: 1.65;
+    line-height: 1.6;
     text-align: center;
 }
 
@@ -284,9 +401,149 @@ const page = usePage<SharedProps>();
     text-align: center;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 900px) {
+    .auth-shell {
+        height: auto;
+        grid-template-columns: 1fr;
+    }
+
+    .auth-visual {
+        min-height: 300px;
+    }
+
+    .auth-visual-content {
+        padding: 30px;
+    }
+
+    .auth-visual-heading {
+        max-width: 420px;
+        font-size: 27px;
+    }
+
+    .auth-visual-benefits {
+        gap: 8px;
+        margin-top: 16px;
+    }
+
+    .auth-visual-benefits li {
+        font-size: 12px;
+    }
+
     .auth-panel {
-        padding: 24px;
+        padding: 38px 34px 40px;
+    }
+}
+
+@media (max-height: 820px) and (min-width: 901px) {
+    .auth-page {
+        padding: 12px;
+    }
+
+    .auth-shell {
+        height: calc(100vh - 24px);
+    }
+
+    .auth-visual-content {
+        padding: 26px 30px;
+    }
+
+    .auth-visual-heading {
+        font-size: 27px;
+    }
+
+    .auth-visual-benefits {
+        gap: 7px;
+        margin-top: 14px;
+    }
+
+    .auth-panel {
+        padding: 24px 38px;
+    }
+
+    .auth-brand {
+        margin-bottom: 14px;
+    }
+
+    .auth-heading {
+        font-size: 24px;
+    }
+
+    .auth-description {
+        margin-bottom: 12px;
+        font-size: 12px;
+    }
+
+    .auth-form {
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .auth-field input {
+        height: 40px;
+    }
+
+    .auth-legal-notice {
+        margin-top: 10px;
+        font-size: 10px;
+    }
+}
+
+@media (max-height: 720px) and (min-width: 901px) {
+    .auth-visual-benefits {
+        display: none;
+    }
+
+    .auth-brand {
+        margin-bottom: 10px;
+    }
+
+    .auth-eyebrow {
+        margin-bottom: 5px;
+    }
+
+    .auth-description {
+        margin-bottom: 8px;
+    }
+
+    .auth-footer {
+        margin-top: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-page {
+        padding: 0;
+    }
+
+    .auth-shell {
+        border: 0;
+        border-radius: 0;
+    }
+
+    .auth-visual {
+        min-height: 215px;
+    }
+
+    .auth-visual-content {
+        padding: 22px 20px;
+    }
+
+    .auth-visual-eyebrow {
+        margin-bottom: 9px;
+        font-size: 9px;
+    }
+
+    .auth-visual-heading {
+        max-width: 300px;
+        font-size: 22px;
+    }
+
+    .auth-visual-benefits {
+        display: none;
+    }
+
+    .auth-panel {
+        padding: 26px 20px 34px;
     }
 }
 </style>
