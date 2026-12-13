@@ -469,16 +469,19 @@ class AdminPanelTest extends TestCase
             [
                 'visitor_date' => now()->subDay()->toDateString(),
                 'visitor_hash' => hash('sha256', 'yesterday-visitor'),
+                'source' => 'Google',
                 'created_at' => now()->subDay(),
             ],
             [
                 'visitor_date' => now()->toDateString(),
                 'visitor_hash' => hash('sha256', 'today-visitor-1'),
+                'source' => 'Instagram',
                 'created_at' => now(),
             ],
             [
                 'visitor_date' => now()->toDateString(),
                 'visitor_hash' => hash('sha256', 'today-visitor-2'),
+                'source' => 'Google',
                 'created_at' => now(),
             ],
         ]);
@@ -498,7 +501,14 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.top_cities.0.wedding_count', 1)
                 ->has('analytics.daily_visitors', 30)
                 ->where('analytics.daily_visitors.28.count', 1)
-                ->where('analytics.daily_visitors.29.count', 2));
+                ->where('analytics.daily_visitors.29.count', 2)
+                ->where('analytics.traffic_total', 3)
+                ->has('analytics.traffic_sources', 2)
+                ->where('analytics.traffic_sources.0.source', 'Google')
+                ->where('analytics.traffic_sources.0.count', 2)
+                ->where('analytics.traffic_sources.0.percent', 66.7)
+                ->where('analytics.traffic_sources.1.source', 'Instagram')
+                ->where('analytics.traffic_sources.1.percent', 33.3));
     }
 
     public function test_homepage_counts_a_browser_once_per_day_and_again_on_a_new_day(): void
@@ -512,13 +522,21 @@ class AdminPanelTest extends TestCase
         $this->assertNotNull($cookie);
         $this->assertDatabaseCount('daily_visitors', 1);
         $this->assertDatabaseMissing('daily_visitors', ['visitor_hash' => $cookie?->getValue()]);
+        $this->assertDatabaseHas('daily_visitors', ['source' => 'Langsung']);
 
         $this->withCookie('bn_visitor_id', $cookie->getValue())->get('/')->assertOk();
         $this->assertDatabaseCount('daily_visitors', 1);
 
         $this->travelTo(now()->addDay());
-        $this->withCookie('bn_visitor_id', $cookie->getValue())->get('/')->assertOk();
+        $this->withCookie('bn_visitor_id', $cookie->getValue())
+            ->withHeader('Referer', 'https://www.google.com/search?q=wedding')
+            ->get('/')
+            ->assertOk();
         $this->assertDatabaseCount('daily_visitors', 2);
+        $this->assertDatabaseHas('daily_visitors', [
+            'visitor_date' => now()->toDateString(),
+            'source' => 'Google',
+        ]);
 
         $this->travelBack();
     }

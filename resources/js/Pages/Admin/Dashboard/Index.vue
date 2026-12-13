@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 
@@ -45,6 +46,13 @@ type DailyVisitor = {
     height: number;
 };
 
+type TrafficSource = {
+    source: string;
+    count: number;
+    percent: number;
+    color: string;
+};
+
 type Analytics = {
     stats: {
         weddings: number;
@@ -56,6 +64,8 @@ type Analytics = {
     upcoming_months: UpcomingMonth[];
     top_cities: TopCity[];
     daily_visitors: DailyVisitor[];
+    traffic_sources: TrafficSource[];
+    traffic_total: number;
 };
 
 const props = defineProps<{
@@ -75,6 +85,22 @@ const props = defineProps<{
 function sectionUrl(key: string): string {
     return props.sections.find((section) => section.key === key)?.url ?? props.urls.dashboard;
 }
+
+const trafficGradient = computed(() => {
+    if (!props.analytics.traffic_total || !props.analytics.traffic_sources.length) {
+        return 'conic-gradient(#e9e7e1 0% 100%)';
+    }
+
+    let cursor = 0;
+    const stops = props.analytics.traffic_sources.map((source) => {
+        const start = cursor;
+        cursor += (source.count / props.analytics.traffic_total) * 100;
+
+        return `${source.color} ${start}% ${cursor}%`;
+    });
+
+    return `conic-gradient(${stops.join(', ')})`;
+});
 </script>
 
 <template>
@@ -246,6 +272,33 @@ function sectionUrl(key: string): string {
                             <small>{{ day.label }}</small>
                         </div>
                     </div>
+                </section>
+                <section class="card admin-analytics-panel admin-analytics-panel-wide">
+                    <div class="admin-analytics-panel-heading">
+                        <div><h3>Sumber trafik</h3><p>Asal kunjungan unik dalam 30 hari terakhir.</p></div>
+                    </div>
+                    <div v-if="analytics.traffic_sources.length" class="admin-traffic">
+                        <div
+                            class="admin-traffic-donut"
+                            :style="{ background: trafficGradient }"
+                            role="img"
+                            :aria-label="`Total ${analytics.traffic_total} visitor unik dari ${analytics.traffic_sources.length} sumber trafik`"
+                        >
+                            <div class="admin-traffic-donut-center">
+                                <strong>{{ analytics.traffic_total }}</strong>
+                                <small>visitor unik</small>
+                            </div>
+                        </div>
+                        <ul class="admin-traffic-legend">
+                            <li v-for="source in analytics.traffic_sources" :key="source.source">
+                                <span class="admin-traffic-dot" :style="{ background: source.color }" aria-hidden="true"></span>
+                                <span class="admin-traffic-name" :title="source.source">{{ source.source }}</span>
+                                <strong>{{ source.count }}</strong>
+                                <small>{{ source.percent }}%</small>
+                            </li>
+                        </ul>
+                    </div>
+                    <p v-else class="admin-analytics-empty">Belum ada data kunjungan.</p>
                 </section>
             </div>
         </section>

@@ -25,10 +25,15 @@ class TrackDailyVisitors
             $visitorId = (string) Str::uuid();
         }
 
+        $referrer = $request->headers->get('referer');
+        $referrer = is_string($referrer) && $referrer !== '' ? Str::limit($referrer, 255, '') : null;
+
         $now = now();
         DB::table('daily_visitors')->insertOrIgnore([
             'visitor_date' => $now->toDateString(),
             'visitor_hash' => hash_hmac('sha256', $visitorId, (string) config('app.key')),
+            'source' => $this->detectSource($request, $referrer),
+            'referrer' => $referrer,
             'created_at' => $now,
         ]);
 
@@ -45,5 +50,63 @@ class TrackDailyVisitors
         ));
 
         return $response;
+    }
+
+    private function detectSource(Request $request, ?string $referrer): string
+    {
+        $utmSource = Str::lower(trim((string) $request->query('utm_source', '')));
+        $referrerHost = Str::lower((string) parse_url((string) $referrer, PHP_URL_HOST));
+        $referrerHost = (string) preg_replace('/^www\./', '', $referrerHost);
+        $appHost = (string) preg_replace('/^www\./', '', Str::lower((string) parse_url((string) config('app.url'), PHP_URL_HOST)));
+
+        if (in_array($referrerHost, array_filter([$appHost, 'localhost', '127.0.0.1']), true)) {
+            $referrerHost = '';
+        }
+
+        if ($utmSource !== '') {
+            if (in_array($utmSource, ['direct', 'langsung'], true)) {
+                return 'Langsung';
+            }
+
+            return match (true) {
+                Str::contains($utmSource, 'instagram') || in_array($utmSource, ['ig', 'insta'], true) => 'Instagram',
+                Str::contains($utmSource, 'tiktok') => 'TikTok',
+                Str::contains($utmSource, 'facebook') || in_array($utmSource, ['fb', 'meta'], true) => 'Facebook',
+                Str::contains($utmSource, 'whatsapp') || in_array($utmSource, ['wa', 'waba'], true) => 'WhatsApp',
+                Str::contains($utmSource, 'youtube') || $utmSource === 'yt' => 'YouTube',
+                Str::contains($utmSource, 'twitter') || in_array($utmSource, ['x', 'xcom'], true) => 'X / Twitter',
+                Str::contains($utmSource, 'pinterest') => 'Pinterest',
+                Str::contains($utmSource, 'google') => 'Google',
+                Str::contains($utmSource, 'bing') => 'Bing',
+                Str::contains($utmSource, ['email', 'newsletter', 'mailchimp']) => 'Email',
+                default => Str::title(str_replace(['_', '-'], ' ', $utmSource)),
+            };
+        }
+
+        if ($referrerHost === '') {
+            return 'Langsung';
+        }
+
+        $domains = [
+            'Google' => ['google.com', 'google.co.id', 'google.co.uk', 'googleapis.com'],
+            'TikTok' => ['tiktok.com'],
+            'Instagram' => ['instagram.com', 'ig.me'],
+            'Facebook' => ['facebook.com', 'fb.com', 'fb.me'],
+            'WhatsApp' => ['wa.me', 'whatsapp.com'],
+            'YouTube' => ['youtube.com', 'youtu.be'],
+            'X / Twitter' => ['x.com', 'twitter.com', 't.co'],
+            'Pinterest' => ['pinterest.com', 'pin.it'],
+            'Bing' => ['bing.com'],
+        ];
+
+        foreach ($domains as $label => $hosts) {
+            foreach ($hosts as $host) {
+                if ($referrerHost === $host || str_ends_with($referrerHost, '.'.$host)) {
+                    return $label;
+                }
+            }
+        }
+
+        return $referrerHost;
     }
 }

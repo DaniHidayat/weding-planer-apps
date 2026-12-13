@@ -222,6 +222,33 @@ class AdminController extends Controller
                 ];
             });
 
+        $trafficRows = DB::table('daily_visitors')
+            ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
+            ->selectRaw("COALESCE(NULLIF(source, ''), 'Tidak diketahui') as source, COUNT(*) as visitor_count")
+            ->groupBy(DB::raw("COALESCE(NULLIF(source, ''), 'Tidak diketahui')"))
+            ->orderByDesc('visitor_count')
+            ->get();
+        $trafficTotal = (int) $trafficRows->sum('visitor_count');
+        $trafficRows = $trafficRows->values()->all();
+        if (count($trafficRows) > 6) {
+            $rest = array_splice($trafficRows, 5);
+            $trafficRows[] = (object) [
+                'source' => 'Lainnya',
+                'visitor_count' => array_sum(array_map(static fn (object $row): int => (int) $row->visitor_count, $rest)),
+            ];
+        }
+        $trafficPalette = ['#8A9A5B', '#C4A15B', '#C99C91', '#8FA9B5', '#A38B50', '#6C825F'];
+        $trafficSources = collect($trafficRows)->values()->map(function (object $row, int $index) use ($trafficTotal, $trafficPalette): array {
+            $count = (int) $row->visitor_count;
+
+            return [
+                'source' => (string) $row->source,
+                'count' => $count,
+                'percent' => $trafficTotal > 0 ? round($count / $trafficTotal * 100, 1) : 0,
+                'color' => $trafficPalette[$index % count($trafficPalette)],
+            ];
+        });
+
         return [
             'stats' => [
                 'weddings' => Wedding::query()->count(),
@@ -235,6 +262,8 @@ class AdminController extends Controller
             'upcoming_months' => $upcomingMonths,
             'top_cities' => $topCities,
             'daily_visitors' => $dailyVisitors,
+            'traffic_sources' => $trafficSources,
+            'traffic_total' => $trafficTotal,
         ];
     }
 
