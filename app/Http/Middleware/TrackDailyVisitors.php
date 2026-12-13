@@ -83,6 +83,22 @@ class TrackDailyVisitors
             };
         }
 
+        $appSources = [
+            'com.instagram.android' => 'Instagram',
+            'com.zhiliaoapp.musically' => 'TikTok',
+            'com.ss.android.ugc.trill' => 'TikTok',
+            'com.facebook.katana' => 'Facebook',
+            'com.facebook.orca' => 'Facebook',
+            'com.whatsapp' => 'WhatsApp',
+            'com.twitter.android' => 'X / Twitter',
+        ];
+
+        foreach ($appSources as $package => $label) {
+            if (str_contains(Str::lower((string) $referrer), $package)) {
+                return $label;
+            }
+        }
+
         if ($referrerHost === '') {
             return 'Langsung';
         }
@@ -91,7 +107,7 @@ class TrackDailyVisitors
             'Google' => ['google.com', 'google.co.id', 'google.co.uk', 'googleapis.com'],
             'TikTok' => ['tiktok.com'],
             'Instagram' => ['instagram.com', 'ig.me'],
-            'Facebook' => ['facebook.com', 'fb.com', 'fb.me'],
+            'Facebook' => ['facebook.com', 'fb.com', 'fb.me', 'fb.watch'],
             'WhatsApp' => ['wa.me', 'whatsapp.com'],
             'YouTube' => ['youtube.com', 'youtu.be'],
             'X / Twitter' => ['x.com', 'twitter.com', 't.co'],
