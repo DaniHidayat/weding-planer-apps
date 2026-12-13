@@ -321,6 +321,22 @@ const demoTimelineRows = demoFeatures.find((feature) => feature.key === 'timelin
 const demoChecked = ref<Record<string, boolean>>({});
 const demoTimelineCheckedCount = computed(() => demoTimelineRows.filter((row) => isDemoRowChecked(row)).length);
 
+const demoStatIcons = ['◷', '▤', '✦'];
+const demoMoreFeatures = computed(() => demoFeatures.filter((feature) => !['dashboard', 'timeline', 'budget'].includes(feature.key)));
+const demoMoreActive = computed(() => demoMoreFeatures.value.some((feature) => feature.key === activeDemo.value));
+
+function demoStatIcon(index: number): string {
+    return demoStatIcons[index % demoStatIcons.length] ?? '✦';
+}
+
+function selectDemo(key: string, event?: Event): void {
+    activeDemo.value = key;
+    const details = (event?.target as HTMLElement | null)?.closest('details');
+    if (details) {
+        details.open = false;
+    }
+}
+
 function isDemoRowCheckable(row: DemoFeatureRow): boolean {
     return activeFeature.value.key === 'timeline' && Boolean(row.state);
 }
@@ -824,12 +840,12 @@ onUnmounted(() => {
                         <h2 class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Coba menu yang akan kalian pakai setiap hari.</h2>
                     </div>
                     <p class="max-w-sm text-sm leading-6 text-charcoal/60">
-                        Klik menu di samping untuk melihat contoh tampilan tiap fitur. Ini pratinjau, bukan data asli.
+                        Pilih menu untuk melihat contoh tampilan tiap fitur. Ini pratinjau, bukan data asli.
                     </p>
                 </div>
 
                 <div class="mt-10 overflow-hidden rounded-[1.8rem] border border-charcoal/10 bg-white shadow-[0_26px_70px_rgba(49,58,39,.12)]">
-                    <div class="flex items-center gap-3 border-b border-charcoal/5 bg-cream/70 px-4 py-3 sm:px-6">
+                    <div class="hidden items-center gap-3 border-b border-charcoal/5 bg-cream/70 px-4 py-3 sm:flex sm:px-6">
                         <div class="flex items-center gap-2">
                             <span class="h-2.5 w-2.5 rounded-full bg-[#dba69b]"></span>
                             <span class="h-2.5 w-2.5 rounded-full bg-[#e7c77f]"></span>
@@ -839,8 +855,19 @@ onUnmounted(() => {
                         <span class="ml-auto rounded-full bg-white px-3 py-1 text-[9px] font-semibold text-charcoal/45 sm:ml-0">DEMO</span>
                     </div>
 
+                    <div class="flex items-center justify-between border-b border-charcoal/5 px-4 py-3 sm:hidden">
+                        <div class="flex items-center gap-2">
+                            <span class="font-display text-base font-semibold tracking-tight text-sage">bn</span>
+                            <span class="text-[11px] font-semibold text-charcoal/70">{{ activeFeature.label }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="grid h-7 w-7 place-items-center rounded-lg border border-charcoal/10 bg-white text-[11px] text-[#c99c91]" aria-hidden="true">◔</span>
+                            <span class="grid h-7 w-7 place-items-center rounded-full bg-[#eee6dc] text-[10px] font-bold text-charcoal/60" aria-hidden="true">D</span>
+                        </div>
+                    </div>
+
                     <div class="grid lg:grid-cols-[250px_1fr]">
-                        <aside class="border-b border-charcoal/5 bg-[#fbfaf7] p-3 lg:border-b-0 lg:border-r lg:p-4">
+                        <aside class="hidden border-b border-charcoal/5 bg-[#fbfaf7] p-3 lg:block lg:border-b-0 lg:border-r lg:p-4">
                             <div class="mb-3 hidden items-center gap-3 rounded-2xl bg-white px-3 py-3 shadow-sm lg:flex">
                                 <span class="grid h-9 w-9 place-items-center rounded-xl bg-sage/10 text-[10px] font-bold text-sage">N&amp;P</span>
                                 <span class="min-w-0 leading-tight">
@@ -882,12 +909,12 @@ onUnmounted(() => {
                                 <div class="flex flex-wrap items-start justify-between gap-3">
                                     <div>
                                         <p class="text-[9px] font-bold tracking-[.2em] text-sage">{{ activeFeature.eyebrow }}</p>
-                                        <h3 class="mt-2 font-display text-xl text-charcoal sm:text-2xl">{{ activeFeature.headline }}</h3>
+                                        <h3 class="mt-2 font-display text-[26px] leading-tight text-charcoal sm:text-2xl">{{ activeFeature.headline }}</h3>
                                     </div>
-                                    <span class="rounded-full bg-sage/10 px-3 py-1.5 text-[9px] font-bold text-sage">{{ activeFeature.key === 'timeline' ? `${demoTimelineCheckedCount} dari ${demoTimelineRows.length} selesai` : activeFeature.panelChip }}</span>
+                                    <span class="hidden rounded-full bg-sage/10 px-3 py-1.5 text-[9px] font-bold text-sage sm:inline-block">{{ activeFeature.key === 'timeline' ? `${demoTimelineCheckedCount} dari ${demoTimelineRows.length} selesai` : activeFeature.panelChip }}</span>
                                 </div>
-                                <p class="mt-3 max-w-xl text-sm leading-6 text-charcoal/60">{{ activeFeature.description }}</p>
-                                <div class="mt-3 flex flex-wrap gap-2">
+                                <p class="mt-3 max-w-xl text-xs leading-5 text-charcoal/60 sm:text-sm sm:leading-6">{{ activeFeature.description }}</p>
+                                <div class="mt-3 hidden flex-wrap gap-2 sm:flex">
                                     <span v-for="highlight in activeFeature.highlights" :key="highlight" class="rounded-full bg-cream px-3 py-1.5 text-[10px] font-semibold text-charcoal/60">
                                         <span class="mr-1 text-sage">✓</span>{{ highlight }}
                                     </span>
@@ -896,10 +923,13 @@ onUnmounted(() => {
                                     <span aria-hidden="true">☑</span> Klik baris tugas untuk mencentang atau membatalkan.
                                 </p>
 
-                                <div class="mt-5 grid gap-2 sm:grid-cols-3">
-                                    <div v-for="stat in activeFeature.stats" :key="stat.label" class="rounded-2xl bg-cream px-3.5 py-3">
-                                        <p class="text-[8px] font-bold uppercase tracking-[.14em] text-charcoal/40">{{ stat.label }}</p>
-                                        <strong class="mt-1.5 block font-display text-lg text-charcoal">{{ stat.value }}</strong>
+                                <div class="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                                    <div v-for="(stat, statIndex) in activeFeature.stats" :key="stat.label" class="rounded-2xl border border-charcoal/5 bg-white px-3.5 py-3 shadow-sm sm:border-0 sm:bg-cream sm:shadow-none">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <p class="text-[9px] font-semibold leading-tight text-charcoal/50 sm:text-[8px] sm:font-bold sm:uppercase sm:tracking-[.14em] sm:text-charcoal/40">{{ stat.label }}</p>
+                                            <span class="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-sage/10 text-[10px] text-sage sm:hidden" aria-hidden="true">{{ demoStatIcon(statIndex) }}</span>
+                                        </div>
+                                        <strong class="mt-2 block font-display text-lg leading-tight text-charcoal sm:mt-1.5">{{ stat.value }}</strong>
                                         <span class="mt-0.5 block text-[9px] text-charcoal/45">{{ stat.hint }}</span>
                                     </div>
                                 </div>
@@ -954,6 +984,32 @@ onUnmounted(() => {
                             </div>
                         </div>
                     </div>
+
+                    <nav class="flex items-stretch justify-around border-t border-charcoal/5 bg-white px-1.5 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 sm:hidden" aria-label="Navigasi demo aplikasi">
+                        <button type="button" class="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1 text-[9px] font-semibold transition" :class="activeDemo === 'dashboard' ? 'text-[#a77d3f]' : 'text-charcoal/50'" @click="selectDemo('dashboard')">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"></path><path d="M5 9v12h14V9"></path><path d="M9 21v-6h6v6"></path></svg>
+                            Beranda
+                        </button>
+                        <button type="button" class="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1 text-[9px] font-semibold transition" :class="activeDemo === 'timeline' ? 'text-[#a77d3f]' : 'text-charcoal/50'" @click="selectDemo('timeline')">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+                            Timeline
+                        </button>
+                        <button type="button" class="flex flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1 text-[9px] font-semibold transition" :class="activeDemo === 'budget' ? 'text-[#a77d3f]' : 'text-charcoal/50'" @click="selectDemo('budget')">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"></rect><path d="M8 9h8M8 13h8M8 17h8"></path></svg>
+                            Anggaran
+                        </button>
+                        <details class="relative flex flex-1 flex-col items-center">
+                            <summary class="flex w-full cursor-pointer list-none flex-col items-center gap-1 rounded-xl px-1 py-1 text-[9px] font-semibold [&::-webkit-details-marker]:hidden" :class="demoMoreActive ? 'text-[#a77d3f]' : 'text-charcoal/50'">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"></circle><circle cx="12" cy="12" r="1.5"></circle><circle cx="19" cy="12" r="1.5"></circle></svg>
+                                Lainnya
+                            </summary>
+                            <div class="absolute bottom-full right-0 mb-2 w-48 overflow-hidden rounded-2xl border border-charcoal/10 bg-white p-1 shadow-xl">
+                                <button v-for="feature in demoMoreFeatures" :key="feature.key" type="button" class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-semibold transition" :class="activeDemo === feature.key ? 'bg-sage text-white' : 'text-charcoal/65 hover:bg-cream'" @click="selectDemo(feature.key, $event)">
+                                    <span aria-hidden="true">{{ feature.icon }}</span>{{ feature.label }}
+                                </button>
+                            </div>
+                        </details>
+                    </nav>
                 </div>
             </section>
 
