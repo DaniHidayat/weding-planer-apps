@@ -183,6 +183,11 @@
 
             slot.dataset.requested = 'true';
             const requestAd = () => window.adsbygoogle.push({});
+            window.setTimeout(() => {
+                if (slot.dataset.adStatus !== 'filled') {
+                    container.hidden = true;
+                }
+            }, 10000);
             if ('IntersectionObserver' in window) {
                 const observer = new IntersectionObserver((entries) => {
                     if (entries.some((entry) => entry.isIntersecting)) {

@@ -13,6 +13,11 @@
     display: none;
 }
 
+/* Sembunyikan ruang iklan saat AdSense belum mengisi unit (mis. situs masih ditinjau). */
+.adsense-placement:has(ins[data-ad-status="unfilled"]) {
+    display: none;
+}
+
 .ad-consent-banner,
 .ad-consent-settings {
     position: fixed;
