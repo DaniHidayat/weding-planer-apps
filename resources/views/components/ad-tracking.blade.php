@@ -25,7 +25,6 @@
                 <button type="button" class="ad-consent-button ad-consent-accept" data-ad-consent="accept">Izinkan</button>
             </div>
         </section>
-        <button type="button" class="ad-consent-settings" id="ad-consent-settings" data-ad-consent="settings" aria-controls="ad-consent-banner" hidden>Pengaturan privasi</button>
     </div>
     <script defer src="{{ asset('js/ad-tracking.js') }}?v={{ filemtime(public_path('js/ad-tracking.js')) }}"></script>
 @endif

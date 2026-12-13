@@ -1247,7 +1247,7 @@ onUnmounted(() => {
             <div class="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-xs text-charcoal/50 sm:flex-row sm:items-center sm:justify-between lg:px-8">
                 <a :href="urls.home" class="font-display text-lg font-semibold text-charcoal">Bismillah Wedding Planner</a>
                 <p>Semoga ikhtiar kalian dipenuhi ketenangan dan keberkahan.</p>
-                <div class="flex gap-5"><a class="hover:text-sage" :href="urls.login">Masuk</a><a class="hover:text-sage" :href="urls.register">{{ promotionActive ? 'Daftar gratis' : 'Buat akun' }}</a></div>
+                <div class="flex gap-5"><a class="hover:text-sage" :href="urls.login">Masuk</a><a class="hover:text-sage" :href="urls.register">{{ promotionActive ? 'Daftar gratis' : 'Buat akun' }}</a><button type="button" class="hover:text-sage" data-ad-consent="settings" aria-controls="ad-consent-banner">Pengaturan privasi</button></div>
             </div>
         </footer>
     </div>

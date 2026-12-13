@@ -96,6 +96,7 @@ withDefaults(
             <footer class="mt-12 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-charcoal/10 pt-6 text-xs text-charcoal/55">
                 <a class="font-semibold text-sage hover:underline" href="/terms-and-conditions">Syarat &amp; Ketentuan</a>
                 <a class="font-semibold text-sage hover:underline" href="/privacy-policy">Kebijakan Privasi</a>
+                <button type="button" class="font-semibold text-sage hover:underline" data-ad-consent="settings" aria-controls="ad-consent-banner">Pengaturan privasi</button>
                 <a class="font-semibold text-sage hover:underline" href="/">Kembali ke aplikasi</a>
                 <span class="ml-auto">© {{ new Date().getFullYear() }} Bismillah Wedding Planner</span>
             </footer>

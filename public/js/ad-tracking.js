@@ -5,7 +5,6 @@
     }
 
     const banner = document.getElementById('ad-consent-banner');
-    const settingsButton = document.getElementById('ad-consent-settings');
     const warning = root.querySelector('[data-ad-consent-warning]');
     const acceptButton = root.querySelector('[data-ad-consent="accept"]');
     const consentKey = 'bismillah_nikah_ad_consent_v2';
@@ -349,7 +348,6 @@
                 return;
             }
             banner.hidden = true;
-            settingsButton.hidden = false;
             grantConsent(true, false);
         });
     });
@@ -359,23 +357,25 @@
             saveConsent('denied');
             revokeConsent();
             banner.hidden = true;
-            settingsButton.hidden = false;
         });
     });
 
-    settingsButton.addEventListener('click', () => {
+    // Tombol "Pengaturan privasi" ada di footer halaman (bukan mengambang).
+    document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-ad-consent="settings"]');
+        if (!trigger) {
+            return;
+        }
+        event.preventDefault();
         banner.hidden = false;
-        settingsButton.hidden = true;
         acceptButton.focus();
     });
 
     sanitizeCurrentUrl();
     observeAdSenseSlots();
     if (consent === 'granted' && storageAvailable) {
-        settingsButton.hidden = false;
         grantConsent(true, true);
-    } else {
+    } else if (!consent) {
         banner.hidden = false;
-        settingsButton.hidden = true;
     }
 })();
