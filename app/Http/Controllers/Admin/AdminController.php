@@ -249,6 +249,22 @@ class AdminController extends Controller
             ];
         });
 
+        $visitorsLast7Days = collect(range(0, 6))
+            ->sum(fn (int $daysAgo): int => (int) $dailyVisitorCounts->get($now->copy()->startOfDay()->subDays($daysAgo)->toDateString(), 0));
+        $visitorsPrevious7Days = collect(range(7, 13))
+            ->sum(fn (int $daysAgo): int => (int) $dailyVisitorCounts->get($now->copy()->startOfDay()->subDays($daysAgo)->toDateString(), 0));
+        $visitorsChange = $visitorsPrevious7Days > 0
+            ? round(($visitorsLast7Days - $visitorsPrevious7Days) / $visitorsPrevious7Days * 100, 1)
+            : ($visitorsLast7Days > 0 ? 100.0 : null);
+        $topTraffic = $trafficSources->first();
+        $newCustomersThisMonth = User::query()
+            ->where('role', 'customer')
+            ->where('created_at', '>=', $currentMonth)
+            ->count();
+        $newWeddingsThisMonth = Wedding::query()
+            ->where('created_at', '>=', $currentMonth)
+            ->count();
+
         return [
             'stats' => [
                 'weddings' => Wedding::query()->count(),
@@ -264,6 +280,17 @@ class AdminController extends Controller
             'daily_visitors' => $dailyVisitors,
             'traffic_sources' => $trafficSources,
             'traffic_total' => $trafficTotal,
+            'summary' => [
+                'visitors_today' => (int) $dailyVisitorCounts->get($today, 0),
+                'visitors_7_days' => $visitorsLast7Days,
+                'visitors_change' => $visitorsChange,
+                'new_customers_month' => $newCustomersThisMonth,
+                'new_weddings_month' => $newWeddingsThisMonth,
+                'top_traffic_source' => $topTraffic['source'] ?? null,
+                'top_traffic_percent' => $topTraffic['percent'] ?? 0,
+                'top_traffic_count' => $topTraffic['count'] ?? 0,
+                'generated_at' => now()->toIso8601String(),
+            ],
         ];
     }
 

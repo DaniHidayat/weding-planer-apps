@@ -66,6 +66,17 @@ type Analytics = {
     daily_visitors: DailyVisitor[];
     traffic_sources: TrafficSource[];
     traffic_total: number;
+    summary: {
+        visitors_today: number;
+        visitors_7_days: number;
+        visitors_change: number | null;
+        new_customers_month: number;
+        new_weddings_month: number;
+        top_traffic_source: string | null;
+        top_traffic_percent: number;
+        top_traffic_count: number;
+        generated_at: string;
+    };
 };
 
 const props = defineProps<{
@@ -101,6 +112,43 @@ const trafficGradient = computed(() => {
 
     return `conic-gradient(${stops.join(', ')})`;
 });
+
+const formattedToday = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+}).format(new Date());
+
+const generatedTime = computed(() => {
+    const date = new Date(props.analytics.summary.generated_at);
+
+    return Number.isNaN(date.getTime())
+        ? '-'
+        : new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(date);
+});
+
+const averageVisitors = computed(() => Math.round(props.analytics.traffic_total / 30));
+
+const visitorsChangeTone = computed(() => {
+    const change = props.analytics.summary.visitors_change;
+
+    if (change === null || change === 0) {
+        return 'flat';
+    }
+
+    return change > 0 ? 'up' : 'down';
+});
+
+const visitorsChangeLabel = computed(() => {
+    const change = props.analytics.summary.visitors_change;
+
+    if (change === null) {
+        return '';
+    }
+
+    return `${change > 0 ? '+' : ''}${change}%`;
+});
 </script>
 
 <template>
@@ -112,151 +160,96 @@ const trafficGradient = computed(() => {
         active-page="dashboard"
         page-title="Ringkasan"
     >
-        <div class="page-heading">
-            <div>
-                <div class="eyebrow">BISMILLAH NIKAH</div>
-                <h1>Panel administrator</h1>
-                <p class="page-subtitle">Kelola akun dan data referensi yang dipakai bersama oleh seluruh rencana.</p>
+        <section class="dash-hero">
+            <div class="dash-hero-copy">
+                <p class="dash-eyebrow">RINGKASAN ADMIN</p>
+                <h1>Selamat datang, {{ props.userName || 'Admin' }}</h1>
+                <p class="dash-subtitle">Pantau trafik, pertumbuhan, dan data master Bismillah Wedding Planner dalam satu tampilan.</p>
+                <div class="dash-hero-meta">
+                    <span class="dash-meta-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+                        {{ formattedToday }}
+                    </span>
+                    <span class="dash-meta-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>
+                        Diperbarui {{ generatedTime }}
+                    </span>
+                </div>
             </div>
-        </div>
+            <div class="dash-hero-actions">
+                <Link class="button button-primary button-small" :href="sectionUrl('cities')">+ Tambah kota</Link>
+                <a class="button button-quiet button-small" href="/" target="_blank" rel="noopener">Lihat situs <span aria-hidden="true">↗</span></a>
+            </div>
+        </section>
 
-        <div class="admin-stat-grid">
-            <a class="card card-pad admin-stat-card" :href="props.urls.users">
-                <div class="admin-stat-heading">
-                    <div class="admin-stat-icon blue" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    </div>
-                    <small>Total akun</small>
+        <div class="dash-kpis">
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon sage" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                    </span>
+                    <span class="dash-kpi-label">Visitor hari ini</span>
+                    <span v-if="analytics.summary.visitors_change !== null" class="dash-trend" :class="visitorsChangeTone">
+                        {{ visitorsChangeLabel }}
+                    </span>
                 </div>
-                <strong>{{ counts.users }}</strong><span>{{ counts.customers }} customer</span>
-            </a>
-            <Link class="card card-pad admin-stat-card" :href="sectionUrl('cities')">
-                <div class="admin-stat-heading">
-                    <div class="admin-stat-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
-                    </div>
-                    <small>Kota venue</small>
+                <strong class="dash-kpi-value">{{ analytics.summary.visitors_today }}</strong>
+                <p class="dash-kpi-meta">{{ analytics.summary.visitors_7_days }} visitor dalam 7 hari terakhir</p>
+            </article>
+
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11Z"></path></svg>
+                    </span>
+                    <span class="dash-kpi-label">Rencana pernikahan</span>
                 </div>
-                <strong>{{ counts.cities }}</strong><span>Data kota tersedia</span>
-            </Link>
-            <Link class="card card-pad admin-stat-card" :href="sectionUrl('vendors')">
-                <div class="admin-stat-heading">
-                    <div class="admin-stat-icon gold" aria-hidden="true">
+                <strong class="dash-kpi-value">{{ analytics.stats.weddings }}</strong>
+                <p class="dash-kpi-meta">+{{ analytics.summary.new_weddings_month }} bulan ini · {{ analytics.stats.dated_weddings }} tanggal terisi</p>
+            </article>
+
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon gold" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"></circle><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>
+                    </span>
+                    <span class="dash-kpi-label">Akun customer</span>
+                </div>
+                <strong class="dash-kpi-value">{{ counts.customers }}</strong>
+                <p class="dash-kpi-meta">+{{ analytics.summary.new_customers_month }} akun baru bulan ini</p>
+            </article>
+
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon rose" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2"></path></svg>
-                    </div>
-                    <small>Katalog vendor</small>
+                    </span>
+                    <span class="dash-kpi-label">Vendor katalog</span>
                 </div>
-                <strong>{{ counts.vendors }}</strong><span>{{ counts.vendor_categories }} kategori</span>
-            </Link>
-            <a class="card card-pad admin-stat-card" :href="sectionUrl('gift-templates')">
-                <div class="admin-stat-heading">
-                    <div class="admin-stat-icon rose" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="2"></rect><path d="M12 10v11M2 7h20v3H2zM12 7c-2.8 0-5-1-5-2.5S9 2 12 7Zm0 0c2.8 0 5-1 5-2.5S15 2 12 7Z"></path></svg>
-                    </div>
-                    <small>Template seserahan</small>
-                </div>
-                <strong>{{ counts.gift_templates }}</strong><span>Master item bersama</span>
-            </a>
-            <a class="card card-pad admin-stat-card" :href="sectionUrl('budget-scenarios')">
-                <div class="admin-stat-heading">
-                    <div class="admin-stat-icon gold" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2"></path></svg>
-                    </div>
-                    <small>Skenario anggaran</small>
-                </div>
-                <strong>{{ counts.budget_scenarios }}</strong><span>Template alokasi budget</span>
-            </a>
-            <a class="card card-pad admin-stat-card" :href="props.urls.settings">
-                <div class="admin-stat-heading">
-                    <div class="admin-stat-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.4.8l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.4-.8l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.6l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.4-.8l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.4.8l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.6Z"></path></svg>
-                    </div>
-                    <small>Pengaturan</small>
-                </div>
-                <strong>Tautan donasi</strong><span>Atur tujuan tombol donasi</span>
-            </a>
+                <strong class="dash-kpi-value">{{ counts.vendors }}</strong>
+                <p class="dash-kpi-meta">{{ counts.vendor_categories }} kategori vendor</p>
+            </article>
         </div>
 
-        <section class="admin-analytics" aria-labelledby="admin-analytics-title">
-            <div class="admin-analytics-heading">
+        <section class="dash-section" aria-labelledby="admin-analytics-title">
+            <div class="dash-section-head">
                 <div>
-                    <h2 class="section-title" id="admin-analytics-title">Analitik aplikasi</h2>
-                    <p>Ringkasan pertumbuhan akun dan rencana pernikahan.</p>
+                    <h2 class="dash-section-title" id="admin-analytics-title">Performa &amp; trafik</h2>
+                    <p>Kunjungan halaman utama dan asal trafik 30 hari terakhir.</p>
                 </div>
-                <span class="admin-analytics-period">6 bulan terakhir</span>
+                <span class="dash-period">30 hari terakhir</span>
             </div>
-            <div class="admin-analytics-stats">
-                <article class="card admin-analytics-stat"><small>Total rencana</small><strong>{{ analytics.stats.weddings }}</strong></article>
-                <article class="card admin-analytics-stat"><small>Tanggal terisi</small><strong>{{ analytics.stats.dated_weddings }}</strong></article>
-                <article class="card admin-analytics-stat"><small>Pernikahan dalam 90 hari</small><strong>{{ analytics.stats.upcoming_90_days }}</strong></article>
-                <article class="card admin-analytics-stat"><small>Kota venue digunakan</small><strong>{{ analytics.stats.cities_in_use }}</strong></article>
-            </div>
-            <div class="admin-analytics-grid">
-                <section class="card admin-analytics-panel">
-                    <div class="admin-analytics-panel-heading">
-                        <div><h3>Pertumbuhan akun &amp; rencana</h3><p>Customer baru dan rencana yang dibuat per bulan.</p></div>
-                    </div>
-                    <div class="admin-chart-legend" aria-hidden="true">
-                        <span><i class="customer-legend"></i>Akun customer</span>
-                        <span><i class="wedding-legend"></i>Rencana</span>
-                    </div>
-                    <div class="admin-monthly-chart" role="list">
-                        <div
-                            v-for="month in analytics.growth"
-                            :key="month.label"
-                            class="admin-month-column"
-                            role="listitem"
-                            :aria-label="`${month.label}: ${month.customers} akun baru, ${month.weddings} rencana baru`"
-                        >
-                            <div class="admin-month-bars" aria-hidden="true">
-                                <span class="admin-month-bar customers" :style="{ height: `${month.customer_height}%` }"></span>
-                                <span class="admin-month-bar weddings" :style="{ height: `${month.wedding_height}%` }"></span>
-                            </div>
-                            <strong>{{ month.label }}</strong>
-                            <small>{{ month.customers }} / {{ month.weddings }}</small>
+            <div class="dash-grid dash-grid-3">
+                <article class="card dash-panel dash-span-2">
+                    <div class="dash-panel-head">
+                        <div><h3>Visitor unik harian</h3><p>Browser unik yang mengunjungi halaman utama.</p></div>
+                        <div class="dash-mini-stats">
+                            <span><small>Total</small><strong>{{ analytics.traffic_total }}</strong></span>
+                            <span><small>Rata-rata/hari</small><strong>{{ averageVisitors }}</strong></span>
+                            <span><small>Hari ini</small><strong>{{ analytics.summary.visitors_today }}</strong></span>
                         </div>
                     </div>
-                    <p class="admin-chart-footnote">Angka di bawah tiap bulan: akun baru / rencana dibuat.</p>
-                </section>
-                <section class="card admin-analytics-panel">
-                    <div class="admin-analytics-panel-heading">
-                        <div><h3>Jadwal pernikahan</h3><p>Tanggal pernikahan enam bulan ke depan.</p></div>
-                    </div>
-                    <div class="admin-analytics-list" role="list">
-                        <div
-                            v-for="month in analytics.upcoming_months"
-                            :key="month.label"
-                            class="admin-analytics-row"
-                            role="listitem"
-                            :aria-label="`${month.label}: ${month.count} pernikahan`"
-                        >
-                            <div class="admin-analytics-row-heading"><span>{{ month.label }}</span><strong>{{ month.count }}</strong></div>
-                            <div class="admin-analytics-track" aria-hidden="true"><span :style="{ width: `${month.width}%` }"></span></div>
-                        </div>
-                    </div>
-                </section>
-                <section class="card admin-analytics-panel admin-analytics-panel-wide">
-                    <div class="admin-analytics-panel-heading">
-                        <div><h3>Kota venue populer</h3><p>Lima kota dengan rencana pernikahan terbanyak.</p></div>
-                    </div>
-                    <template v-if="analytics.top_cities.length">
-                        <div
-                            v-for="city in analytics.top_cities"
-                            :key="city.name"
-                            class="admin-analytics-row admin-city-row"
-                            :aria-label="`${city.name}: ${city.wedding_count} rencana`"
-                        >
-                            <div class="admin-analytics-row-heading"><span>{{ city.name }}</span><strong>{{ city.wedding_count }}</strong></div>
-                            <div class="admin-analytics-track" aria-hidden="true"><span :style="{ width: `${city.width}%` }"></span></div>
-                        </div>
-                    </template>
-                    <p v-else class="admin-analytics-empty">Belum ada rencana dengan kota venue yang dipilih.</p>
-                </section>
-                <section class="card admin-analytics-panel admin-analytics-panel-wide">
-                    <div class="admin-analytics-panel-heading">
-                        <div><h3>Visitor unik harian</h3><p>Browser unik yang mengunjungi halaman utama dalam 30 hari terakhir.</p></div>
-                    </div>
-                    <div class="admin-daily-visitors-chart" role="list" aria-label="Visitor unik per hari">
+                    <div class="admin-daily-visitors-chart dash-visitors-chart" role="list" aria-label="Visitor unik per hari">
                         <div
                             v-for="day in analytics.daily_visitors"
                             :key="day.date"
@@ -272,12 +265,12 @@ const trafficGradient = computed(() => {
                             <small>{{ day.label }}</small>
                         </div>
                     </div>
-                </section>
-                <section class="card admin-analytics-panel admin-analytics-panel-wide">
-                    <div class="admin-analytics-panel-heading">
-                        <div><h3>Sumber trafik</h3><p>Asal kunjungan unik dalam 30 hari terakhir.</p></div>
+                </article>
+                <article class="card dash-panel">
+                    <div class="dash-panel-head">
+                        <div><h3>Sumber trafik</h3><p>Asal kunjungan unik 30 hari terakhir.</p></div>
                     </div>
-                    <div v-if="analytics.traffic_sources.length" class="admin-traffic">
+                    <div v-if="analytics.traffic_sources.length" class="admin-traffic dash-traffic">
                         <div
                             class="admin-traffic-donut"
                             :style="{ background: trafficGradient }"
@@ -299,7 +292,129 @@ const trafficGradient = computed(() => {
                         </ul>
                     </div>
                     <p v-else class="admin-analytics-empty">Belum ada data kunjungan.</p>
-                </section>
+                </article>
+            </div>
+        </section>
+
+        <section class="dash-section" aria-labelledby="dash-growth-title">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title" id="dash-growth-title">Pertumbuhan &amp; sebaran</h2>
+                    <p>Akun baru, rencana pernikahan, dan kota dengan permintaan tertinggi.</p>
+                </div>
+                <span class="dash-period">6 bulan terakhir</span>
+            </div>
+            <div class="dash-grid dash-grid-3">
+                <article class="card dash-panel dash-span-2">
+                    <div class="dash-panel-head">
+                        <div><h3>Pertumbuhan akun &amp; rencana</h3><p>Customer baru dan rencana yang dibuat per bulan.</p></div>
+                        <div class="admin-chart-legend" aria-hidden="true">
+                            <span><i class="customer-legend"></i>Akun customer</span>
+                            <span><i class="wedding-legend"></i>Rencana</span>
+                        </div>
+                    </div>
+                    <div class="admin-monthly-chart" role="list">
+                        <div
+                            v-for="month in analytics.growth"
+                            :key="month.label"
+                            class="admin-month-column"
+                            role="listitem"
+                            :aria-label="`${month.label}: ${month.customers} akun baru, ${month.weddings} rencana baru`"
+                        >
+                            <div class="admin-month-bars" aria-hidden="true">
+                                <span class="admin-month-bar customers" :style="{ height: `${month.customer_height}%` }"></span>
+                                <span class="admin-month-bar weddings" :style="{ height: `${month.wedding_height}%` }"></span>
+                            </div>
+                            <strong>{{ month.label }}</strong>
+                            <small>{{ month.customers }} / {{ month.weddings }}</small>
+                        </div>
+                    </div>
+                    <p class="admin-chart-footnote">Angka di bawah tiap bulan: akun baru / rencana dibuat.</p>
+                </article>
+                <article class="card dash-panel">
+                    <div class="dash-panel-head">
+                        <div><h3>Jadwal pernikahan</h3><p>Tanggal pernikahan enam bulan ke depan.</p></div>
+                        <span class="dash-pill">{{ analytics.stats.upcoming_90_days }} dalam 90 hari</span>
+                    </div>
+                    <div class="admin-analytics-list" role="list">
+                        <div
+                            v-for="month in analytics.upcoming_months"
+                            :key="month.label"
+                            class="admin-analytics-row"
+                            role="listitem"
+                            :aria-label="`${month.label}: ${month.count} pernikahan`"
+                        >
+                            <div class="admin-analytics-row-heading"><span>{{ month.label }}</span><strong>{{ month.count }}</strong></div>
+                            <div class="admin-analytics-track" aria-hidden="true"><span :style="{ width: `${month.width}%` }"></span></div>
+                        </div>
+                    </div>
+                </article>
+                <article class="card dash-panel dash-span-3">
+                    <div class="dash-panel-head">
+                        <div><h3>Kota venue populer</h3><p>Lima kota dengan rencana pernikahan terbanyak.</p></div>
+                        <span class="dash-pill">{{ analytics.stats.cities_in_use }} kota dipakai</span>
+                    </div>
+                    <template v-if="analytics.top_cities.length">
+                        <div class="dash-city-grid">
+                            <div
+                                v-for="city in analytics.top_cities"
+                                :key="city.name"
+                                class="admin-analytics-row admin-city-row"
+                                :aria-label="`${city.name}: ${city.wedding_count} rencana`"
+                            >
+                                <div class="admin-analytics-row-heading"><span>{{ city.name }}</span><strong>{{ city.wedding_count }}</strong></div>
+                                <div class="admin-analytics-track" aria-hidden="true"><span :style="{ width: `${city.width}%` }"></span></div>
+                            </div>
+                        </div>
+                    </template>
+                    <p v-else class="admin-analytics-empty">Belum ada rencana dengan kota venue yang dipilih.</p>
+                </article>
+            </div>
+        </section>
+        <section class="dash-section" aria-labelledby="dash-master-title">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title" id="dash-master-title">Data master</h2>
+                    <p>Data referensi yang dipakai bersama oleh seluruh rencana customer.</p>
+                </div>
+                <Link class="dash-text-link" :href="sectionUrl('cities')">Kelola data <span aria-hidden="true">→</span></Link>
+            </div>
+            <div class="dash-shortcuts">
+                <Link class="card dash-shortcut" :href="sectionUrl('cities')">
+                    <span class="dash-shortcut-icon sage" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
+                    </span>
+                    <span class="dash-shortcut-copy"><small>Kota venue</small><strong>{{ counts.cities }}</strong><span>Data kota tersedia</span></span>
+                    <span class="dash-shortcut-arrow" aria-hidden="true">→</span>
+                </Link>
+                <Link class="card dash-shortcut" :href="sectionUrl('vendor-categories')">
+                    <span class="dash-shortcut-icon blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v7H4zM13 5h7v7h-7zM4 14h7v7H4zM13 14h7v7h-7z"></path></svg>
+                    </span>
+                    <span class="dash-shortcut-copy"><small>Kategori vendor</small><strong>{{ counts.vendor_categories }}</strong><span>Jenis layanan vendor</span></span>
+                    <span class="dash-shortcut-arrow" aria-hidden="true">→</span>
+                </Link>
+                <Link class="card dash-shortcut" :href="sectionUrl('gift-templates')">
+                    <span class="dash-shortcut-icon rose" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="2"></rect><path d="M12 10v11M2 7h20v3H2zM12 7c-2.8 0-5-1-5-2.5S9 2 12 7Zm0 0c2.8 0 5-1 5-2.5S15 2 12 7Z"></path></svg>
+                    </span>
+                    <span class="dash-shortcut-copy"><small>Template seserahan</small><strong>{{ counts.gift_templates }}</strong><span>Master item bersama</span></span>
+                    <span class="dash-shortcut-arrow" aria-hidden="true">→</span>
+                </Link>
+                <Link class="card dash-shortcut" :href="sectionUrl('budget-scenarios')">
+                    <span class="dash-shortcut-icon gold" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2"></path></svg>
+                    </span>
+                    <span class="dash-shortcut-copy"><small>Skenario anggaran</small><strong>{{ counts.budget_scenarios }}</strong><span>Template alokasi budget</span></span>
+                    <span class="dash-shortcut-arrow" aria-hidden="true">→</span>
+                </Link>
+                <a class="card dash-shortcut" :href="props.urls.settings">
+                    <span class="dash-shortcut-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.4.8l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.4-.8l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.6l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.4-.8l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.4.8l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.6Z"></path></svg>
+                    </span>
+                    <span class="dash-shortcut-copy"><small>Pengaturan situs</small><strong>Donasi</strong><span>Atur tujuan tombol donasi</span></span>
+                    <span class="dash-shortcut-arrow" aria-hidden="true">→</span>
+                </a>
             </div>
         </section>
 

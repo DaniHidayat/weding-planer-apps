@@ -918,6 +918,83 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .admin-traffic-donut { flex-basis: 140px; width: 140px; height: 140px; }
   .admin-traffic-donut-center { inset: 24px; }
 }
+/* Dashboard overview */
+.dash-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; padding: 24px 26px; border: 1px solid #e3ebe1; border-radius: 18px; background: linear-gradient(135deg,#f7faf4 0%,#fff 55%,#fbf6ec 100%); }
+.dash-hero-copy { max-width: 640px; }
+.dash-eyebrow { margin: 0 0 7px; color: var(--sage); font-size: 9px; font-weight: 800; letter-spacing: 1.6px; }
+.dash-hero h1 { margin: 0; color: var(--ink); font: 600 30px/1.15 "Playfair Display",serif; }
+.dash-subtitle { max-width: 540px; margin: 9px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.dash-hero-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
+.dash-meta-item { display: inline-flex; align-items: center; gap: 6px; color: #6d7b72; font-size: 10px; font-weight: 600; }
+.dash-meta-item svg { width: 13px; height: 13px; color: var(--sage); }
+.dash-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dash-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; margin-bottom: 8px; }
+.dash-kpi { display: grid; gap: 8px; padding: 18px; }
+.dash-kpi-head { display: flex; align-items: center; gap: 8px; }
+.dash-kpi-icon { display: grid; width: 32px; height: 32px; flex: 0 0 32px; place-items: center; border-radius: 10px; background: var(--sage-light); color: var(--sage-dark); }
+.dash-kpi-icon svg { width: 17px; height: 17px; }
+.dash-kpi-icon.blue { background: #eef3f5; color: #698793; }
+.dash-kpi-icon.gold { background: var(--gold-light); color: #ae884c; }
+.dash-kpi-icon.rose { background: var(--rose-light); color: #a96d68; }
+.dash-kpi-label { color: #6d7b72; font-size: 10px; font-weight: 700; letter-spacing: .3px; }
+.dash-trend { margin-left: auto; padding: 3px 7px; border-radius: 999px; font-size: 9px; font-weight: 700; }
+.dash-trend.up { background: #e9f3ea; color: #4b7a52; }
+.dash-trend.down { background: #f8eceb; color: #a95f58; }
+.dash-trend.flat { background: #f1f3ee; color: var(--muted); }
+.dash-kpi-value { color: var(--ink); font: 600 32px/1 "Playfair Display",serif; }
+.dash-kpi-meta { margin: 0; color: var(--muted); font-size: 10px; }
+.dash-section { margin-top: 28px; }
+.dash-section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+.dash-section-title { margin: 0; color: var(--ink); font: 600 19px "Playfair Display",serif; }
+.dash-section-head p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+.dash-period { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; background: var(--sage-light); color: var(--sage-dark); font-size: 9px; font-weight: 700; }
+.dash-text-link { color: var(--sage-dark); font-size: 10px; font-weight: 700; }
+.dash-text-link:hover { text-decoration: underline; }
+.dash-grid { display: grid; gap: 13px; }
+.dash-grid-3 { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.dash-panel { min-width: 0; padding: 18px; }
+.dash-span-2 { grid-column: span 2; }
+.dash-span-3 { grid-column: 1 / -1; }
+.dash-panel-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.dash-panel-head h3 { margin: 0 0 4px; color: var(--ink); font-size: 13px; font-weight: 700; }
+.dash-panel-head p { margin: 0; color: var(--muted); font-size: 10px; }
+.dash-pill { flex: 0 0 auto; padding: 5px 9px; border-radius: 999px; background: #f4f6f1; color: #6d7b72; font-size: 9px; font-weight: 700; }
+.dash-mini-stats { display: flex; gap: 16px; }
+.dash-mini-stats span { display: grid; gap: 2px; }
+.dash-mini-stats small { color: var(--muted); font-size: 9px; }
+.dash-mini-stats strong { color: var(--ink); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dash-traffic { flex-direction: column; align-items: stretch; gap: 16px; }
+.dash-traffic .admin-traffic-donut { align-self: center; }
+.dash-traffic .admin-traffic-legend { flex: 1 1 auto; min-width: 0; }
+.dash-visitors-chart { padding-top: 2px; }
+.dash-city-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 26px; }
+.dash-shortcuts { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 13px; }
+.dash-shortcut { display: flex; align-items: center; gap: 12px; padding: 16px 17px; color: var(--ink); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.dash-shortcut:hover { transform: translateY(-2px); border-color: #d8e3d5; box-shadow: 0 14px 34px rgba(37,53,46,.08); }
+.dash-shortcut-icon { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border-radius: 11px; background: var(--sage-light); color: var(--sage-dark); }
+.dash-shortcut-icon svg { width: 18px; height: 18px; }
+.dash-shortcut-icon.blue { background: #eef3f5; color: #698793; }
+.dash-shortcut-icon.gold { background: var(--gold-light); color: #ae884c; }
+.dash-shortcut-icon.rose { background: var(--rose-light); color: #a96d68; }
+.dash-shortcut-copy { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.dash-shortcut-copy small { color: #6d7b72; font-size: 10px; font-weight: 700; }
+.dash-shortcut-copy strong { color: var(--ink); font: 600 21px/1.1 "Playfair Display",serif; }
+.dash-shortcut-copy span { overflow: hidden; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.dash-shortcut-arrow { color: #b6c1b7; font-size: 15px; transition: transform .15s, color .15s; }
+.dash-shortcut:hover .dash-shortcut-arrow { transform: translateX(3px); color: var(--sage-dark); }
+@media (max-width: 1080px) {
+  .dash-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dash-grid-3 { grid-template-columns: 1fr; }
+  .dash-grid-3 > .dash-panel { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+  .dash-hero { padding: 20px; }
+  .dash-hero h1 { font-size: 24px; }
+  .dash-kpis { grid-template-columns: 1fr; }
+  .dash-city-grid { grid-template-columns: 1fr; }
+  .dash-mini-stats { gap: 12px; }
+  .dash-panel { padding: 14px; }
+}
 .admin-notice { margin-top: 15px; }
 .admin-notice p { margin: 6px 0 13px; color: var(--muted); font-size: 12px; }
 .admin-tabs { display: flex; gap: 7px; overflow-x: auto; margin: -5px 0 16px; }
