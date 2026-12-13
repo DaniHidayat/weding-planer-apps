@@ -124,7 +124,7 @@
 
     <section class="card card-pad admin-form-card">
         <h2 class="section-title">Google AdSense</h2>
-        <p class="page-subtitle">Iklan responsif ditampilkan maksimal satu unit di bagian bawah landing page dan satu di bagian bawah dashboard customer. Area kerja lain, halaman autentikasi, dan admin tetap bebas iklan.</p>
+        <p class="page-subtitle">Iklan responsif ditampilkan di antara bagian cara kerja dan demo aplikasi pada landing page, serta satu di bagian bawah dashboard customer. Area kerja lain, halaman autentikasi, dan admin tetap bebas iklan.</p>
         <form method="POST" action="{{ route('admin.settings.adsense.update') }}" class="admin-grid-form ad-tracking-form">
             @csrf
             @method('PUT')

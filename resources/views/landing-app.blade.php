@@ -62,7 +62,6 @@
 </head>
 <body>
     @inertia
-    @include('components.adsense-unit', ['placement' => 'landing'])
     @include('components.ad-tracking', [
         'trackPageView' => true,
         'hasAdSensePlacement' => $adSense['enabled'] && $adSense['publisher_id'] && $adSense['landing_slot_id'],

@@ -990,8 +990,12 @@ class AdminPanelTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('id="ad-consent-banner"', false)
-            ->assertSee('data-ad-slot="1234567890"', false)
-            ->assertSee('data-adsense-slot', false)
+            ->assertSee('data-adsense-enabled="true"', false)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Landing/Index')
+                ->where('adSense.enabled', true)
+                ->where('adSense.publisherId', 'ca-pub-1234567890123456')
+                ->where('adSense.landingSlotId', '1234567890'))
             ->assertDontSee('pagead2.googlesyndication.com', false);
 
         $customer = $this->makeUser('adsense-customer@example.test');

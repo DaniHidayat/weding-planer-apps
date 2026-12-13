@@ -41,6 +41,11 @@ const props = defineProps<{
         enabled: boolean;
         siteKey: string | null;
     };
+    adSense: {
+        enabled: boolean;
+        publisherId: string;
+        landingSlotId: string;
+    };
 }>();
 
 const mobileMenuOpen = ref(false);
@@ -85,6 +90,9 @@ const promotionEndsAtLabel = computed(() => {
     }).format(new Date(promotionEndTimestamp));
 });
 const accountCtaLabel = computed(() => promotionActive.value ? 'Mulai gratis' : 'Buat akun');
+const showLandingAd = computed(() => props.adSense.enabled
+    && props.adSense.publisherId !== ''
+    && props.adSense.landingSlotId !== '');
 
 interface DemoFeatureRow {
     title: string;
@@ -792,6 +800,21 @@ onUnmounted(() => {
                         <div class="mt-5 border-t border-charcoal/5 pt-4"><p class="text-[10px] font-bold tracking-wider text-sage">JADI LEBIH TERBUKA</p><p class="mt-2 text-sm leading-6 text-charcoal/65">Bandingkan skenario dan lihat konsekuensi pilihan dengan lebih jelas.</p></div>
                     </article>
                 </div>
+            </section>
+
+            <section v-if="showLandingAd" class="mx-auto max-w-5xl px-5 pt-12 lg:px-8 lg:pt-16" aria-label="Iklan">
+                <p class="mb-1 text-center text-[9px] font-semibold uppercase tracking-[.24em] text-charcoal/30">Iklan</p>
+                <aside class="adsense-placement" data-adsense-container hidden>
+                    <ins
+                        class="adsbygoogle"
+                        style="display:block;min-height:250px"
+                        :data-ad-client="props.adSense.publisherId"
+                        :data-ad-slot="props.adSense.landingSlotId"
+                        data-ad-format="auto"
+                        data-full-width-responsive="true"
+                        data-adsense-slot
+                    ></ins>
+                </aside>
             </section>
 
             <section id="demo-app" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24">

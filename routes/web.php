@@ -42,6 +42,9 @@ Route::get('/', function () {
         ? Carbon::parse($promotionEndValue)->setTimezone(config('app.timezone'))
         : null;
     $organizerContact = WeddingOrganizerContact::current();
+    $adSenseSettings = DB::table('app_settings')
+        ->whereIn('key', ['adsense_enabled', 'adsense_publisher_id', 'adsense_landing_slot_id'])
+        ->pluck('value', 'key');
 
     return Inertia::render('Landing/Index', [
         'urls' => [
@@ -50,6 +53,11 @@ Route::get('/', function () {
             'register' => route('register'),
             'trackEvent' => route('landing-events.store'),
             'organizerInquiry' => route('wedding-organizer.inquiries.store'),
+        ],
+        'adSense' => [
+            'enabled' => $adSenseSettings->get('adsense_enabled') === '1',
+            'publisherId' => (string) $adSenseSettings->get('adsense_publisher_id', ''),
+            'landingSlotId' => (string) $adSenseSettings->get('adsense_landing_slot_id', ''),
         ],
         'minWeddingDate' => now()->toDateString(),
         'promotionEndsAt' => $promotionEndsAt?->toIso8601String(),
