@@ -40,8 +40,9 @@ jobs:
           script: |
             cd /var/www/weding-planer-apps
             
-            # 1. Ambil code terbaru
-            git pull origin main
+            # 1. Ambil code terbaru (reset bersih agar build lokal tidak bentrok)
+            git fetch origin main
+            git reset --hard origin/main
             
             # 2. Install dependency backend
             composer install --no-dev --optimize-autoloader
