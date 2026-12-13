@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\WeddingController;
 use App\Http\Controllers\Api\WeddingResourceController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\LandingEventController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
@@ -47,6 +48,7 @@ Route::get('/', function () {
             'home' => route('home'),
             'login' => route('login'),
             'register' => route('register'),
+            'trackEvent' => route('landing-events.store'),
             'organizerInquiry' => route('wedding-organizer.inquiries.store'),
         ],
         'minWeddingDate' => now()->toDateString(),
@@ -63,6 +65,10 @@ Route::get('/', function () {
         ],
     ]);
 })->middleware(TrackDailyVisitors::class)->name('home');
+
+Route::post('/events/track', [LandingEventController::class, 'store'])
+    ->middleware('throttle:60,1')
+    ->name('landing-events.store');
 
 Route::post('/wedding-organizer/inquiries', [WeddingOrganizerInquiryController::class, 'store'])
     ->middleware('throttle:5,1')

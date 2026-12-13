@@ -967,6 +967,19 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .dash-traffic .admin-traffic-donut { align-self: center; }
 .dash-traffic .admin-traffic-legend { flex: 1 1 auto; min-width: 0; }
 .dash-visitors-chart { padding-top: 2px; }
+.dash-event-panel { margin-top: 13px; }
+.dash-event-grid { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr); gap: 22px; align-items: start; }
+.dash-event-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.dash-event-stats span { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #fafbf8; }
+.dash-event-stats small { color: var(--muted); font-size: 9px; }
+.dash-event-stats strong { color: var(--ink); font: 600 22px/1 "Playfair Display",serif; font-variant-numeric: tabular-nums; }
+.dash-event-caption { margin: 0 0 8px; color: var(--muted); font-size: 10px; }
+.dash-event-positions { display: grid; gap: 9px; min-width: 0; }
+.dash-event-position { display: grid; gap: 5px; }
+.dash-event-position-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #6d7b72; font-size: 10px; }
+.dash-event-position-head strong { color: var(--ink); font-size: 10px; font-variant-numeric: tabular-nums; }
+.dash-event-track { height: 6px; overflow: hidden; border-radius: 999px; background: #edf0eb; }
+.dash-event-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sage), #9bb07f); }
 .dash-city-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 26px; }
 .dash-shortcuts { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 13px; }
 .dash-shortcut { display: flex; align-items: center; gap: 12px; padding: 16px 17px; color: var(--ink); transition: transform .15s, box-shadow .15s, border-color .15s; }
@@ -986,6 +999,7 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .dash-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .dash-grid-3 { grid-template-columns: 1fr; }
   .dash-grid-3 > .dash-panel { grid-column: 1 / -1; }
+  .dash-event-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
   .dash-hero { padding: 20px; }

@@ -511,6 +511,39 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.traffic_sources.1.percent', 33.3));
     }
 
+    public function test_landing_register_button_clicks_are_tracked_and_shown_in_dashboard(): void
+    {
+        $admin = $this->makeUser('event-admin@example.test', 'admin');
+        $visitorId = (string) Str::uuid();
+
+        $this->withCookie('bn_visitor_id', $visitorId)
+            ->postJson(route('landing-events.store'), [
+                'name' => 'register_click',
+                'label' => 'Header',
+            ])->assertNoContent();
+
+        $this->withCookie('bn_visitor_id', $visitorId)
+            ->postJson(route('landing-events.store'), [
+                'name' => 'register_click',
+                'label' => 'Form pendaftaran',
+            ])->assertNoContent();
+
+        $this->assertDatabaseCount('landing_events', 2);
+        $this->assertDatabaseHas('landing_events', ['name' => 'register_click', 'label' => 'Header']);
+
+        $this->postJson(route('landing-events.store'), ['name' => 'unknown_event'])
+            ->assertUnprocessable();
+
+        $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.register_events.clicks_today', 2)
+                ->where('analytics.register_events.clicks_30_days', 2)
+                ->where('analytics.register_events.unique_30_days', 1)
+                ->has('analytics.register_events.positions', 2));
+    }
+
     public function test_homepage_counts_a_browser_once_per_day_and_again_on_a_new_day(): void
     {
         $this->travelTo(now()->startOfDay());

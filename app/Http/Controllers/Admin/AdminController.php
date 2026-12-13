@@ -265,6 +265,45 @@ class AdminController extends Controller
             ->where('created_at', '>=', $currentMonth)
             ->count();
 
+        $eventWindowStart = $now->copy()->startOfDay()->subDays(29);
+        $registerClicks = DB::table('landing_events')
+            ->where('name', 'register_click')
+            ->whereBetween('created_at', [$eventWindowStart, $now])
+            ->selectRaw('DATE(created_at) as event_date, COUNT(*) as click_count')
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->pluck('click_count', 'event_date');
+        $maxRegisterClicks = max(1, (int) $registerClicks->max());
+        $registerDaily = collect(range(29, 0))
+            ->map(function (int $daysAgo) use ($now, $registerClicks, $maxRegisterClicks): array {
+                $date = $now->copy()->startOfDay()->subDays($daysAgo);
+                $count = (int) $registerClicks->get($date->toDateString(), 0);
+
+                return [
+                    'date' => $date->toDateString(),
+                    'label' => $date->format('d/m'),
+                    'count' => $count,
+                    'height' => $count > 0 ? (int) max(5, round($count / $maxRegisterClicks * 100)) : 0,
+                ];
+            });
+        $registerClicksTotal = (int) $registerClicks->sum();
+        $registerUniqueTotal = DB::table('landing_events')
+            ->where('name', 'register_click')
+            ->whereBetween('created_at', [$eventWindowStart, $now])
+            ->distinct()
+            ->count('visitor_hash');
+        $registerPositions = DB::table('landing_events')
+            ->where('name', 'register_click')
+            ->whereBetween('created_at', [$eventWindowStart, $now])
+            ->selectRaw("COALESCE(NULLIF(label, ''), 'Halaman') as label, COUNT(*) as click_count")
+            ->groupBy(DB::raw("COALESCE(NULLIF(label, ''), 'Halaman')"))
+            ->orderByDesc('click_count')
+            ->get()
+            ->map(fn (object $row): array => [
+                'label' => (string) $row->label,
+                'count' => (int) $row->click_count,
+            ])
+            ->values();
+
         return [
             'stats' => [
                 'weddings' => Wedding::query()->count(),
@@ -280,6 +319,14 @@ class AdminController extends Controller
             'daily_visitors' => $dailyVisitors,
             'traffic_sources' => $trafficSources,
             'traffic_total' => $trafficTotal,
+            'register_events' => [
+                'clicks_today' => (int) $registerClicks->get($today, 0),
+                'clicks_30_days' => $registerClicksTotal,
+                'unique_30_days' => $registerUniqueTotal,
+                'conversion' => $trafficTotal > 0 ? round($registerUniqueTotal / $trafficTotal * 100, 1) : 0.0,
+                'daily' => $registerDaily,
+                'positions' => $registerPositions,
+            ],
             'summary' => [
                 'visitors_today' => (int) $dailyVisitorCounts->get($today, 0),
                 'visitors_7_days' => $visitorsLast7Days,

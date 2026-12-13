@@ -53,6 +53,18 @@ type TrafficSource = {
     color: string;
 };
 
+type RegisterPosition = {
+    label: string;
+    count: number;
+};
+
+type RegisterEventDay = {
+    date: string;
+    label: string;
+    count: number;
+    height: number;
+};
+
 type Analytics = {
     stats: {
         weddings: number;
@@ -66,6 +78,14 @@ type Analytics = {
     daily_visitors: DailyVisitor[];
     traffic_sources: TrafficSource[];
     traffic_total: number;
+    register_events: {
+        clicks_today: number;
+        clicks_30_days: number;
+        unique_30_days: number;
+        conversion: number;
+        daily: RegisterEventDay[];
+        positions: RegisterPosition[];
+    };
     summary: {
         visitors_today: number;
         visitors_7_days: number;
@@ -149,6 +169,11 @@ const visitorsChangeLabel = computed(() => {
 
     return `${change > 0 ? '+' : ''}${change}%`;
 });
+
+const maxRegisterPosition = computed(() => Math.max(
+    1,
+    ...props.analytics.register_events.positions.map((position) => position.count),
+));
 </script>
 
 <template>
@@ -294,6 +319,32 @@ const visitorsChangeLabel = computed(() => {
                     <p v-else class="admin-analytics-empty">Belum ada data kunjungan.</p>
                 </article>
             </div>
+
+            <article class="card dash-panel dash-event-panel">
+                <div class="dash-panel-head">
+                    <div><h3>Event: klik tombol Daftar</h3><p>Pencatatan klik tombol pendaftaran di landing page, 30 hari terakhir.</p></div>
+                    <span class="dash-pill">{{ analytics.register_events.conversion }}% konversi</span>
+                </div>
+                <div class="dash-event-grid">
+                    <div class="dash-event-stats">
+                        <span><small>Hari ini</small><strong>{{ analytics.register_events.clicks_today }}</strong></span>
+                        <span><small>Total klik</small><strong>{{ analytics.register_events.clicks_30_days }}</strong></span>
+                        <span><small>Visitor unik</small><strong>{{ analytics.register_events.unique_30_days }}</strong></span>
+                    </div>
+                    <div v-if="analytics.register_events.positions.length" class="dash-event-positions">
+                        <p class="dash-event-caption">Paling banyak diklik dari</p>
+                        <div
+                            v-for="position in analytics.register_events.positions"
+                            :key="position.label"
+                            class="dash-event-position"
+                        >
+                            <div class="dash-event-position-head"><span>{{ position.label }}</span><strong>{{ position.count }}</strong></div>
+                            <div class="dash-event-track" aria-hidden="true"><span :style="{ width: `${Math.round(position.count / maxRegisterPosition * 100)}%` }"></span></div>
+                        </div>
+                    </div>
+                    <p v-else class="admin-analytics-empty">Belum ada klik tombol Daftar. Data muncul setelah pengunjung mengklik CTA pendaftaran.</p>
+                </div>
+            </article>
         </section>
 
         <section class="dash-section" aria-labelledby="dash-growth-title">

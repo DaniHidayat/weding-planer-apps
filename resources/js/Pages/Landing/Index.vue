@@ -26,6 +26,7 @@ const props = defineProps<{
         home: string;
         login: string;
         register: string;
+        trackEvent: string;
         organizerInquiry: string;
     };
     minWeddingDate: string;
@@ -441,8 +442,94 @@ function loadRecaptcha(): void {
     }, { once: true });
 }
 
+const registerEventPositionLabels: Record<string, string> = {
+    daftar: 'Form pendaftaran',
+    paket: 'Paket harga',
+    faq: 'FAQ',
+    'demo-app': 'Demo aplikasi',
+    'cara-kerja': 'Cara kerja',
+    fitur: 'Fitur',
+};
+
+function resolveEventPosition(element: Element | null): string {
+    let node: Element | null = element;
+
+    while (node) {
+        if (node instanceof HTMLElement) {
+            if (node.dataset.trackPosition) {
+                return node.dataset.trackPosition;
+            }
+            if (node.tagName === 'HEADER') {
+                return 'Header';
+            }
+            if (node.tagName === 'FOOTER') {
+                return 'Footer';
+            }
+            if (node.tagName === 'SECTION' && node.id) {
+                return registerEventPositionLabels[node.id] ?? 'Halaman';
+            }
+        }
+
+        node = node.parentElement;
+    }
+
+    return 'Halaman';
+}
+
+function sendLandingEvent(name: string, label: string): void {
+    if (typeof window === 'undefined' || !props.urls.trackEvent) {
+        return;
+    }
+
+    const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
+    void fetch(props.urls.trackEvent, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': token,
+        },
+        body: JSON.stringify({ name, label }),
+        credentials: 'same-origin',
+        keepalive: true,
+    }).catch(() => {});
+}
+
+function isRegisterHref(href: string): boolean {
+    try {
+        return new URL(href, window.location.origin).pathname
+            === new URL(props.urls.register, window.location.origin).pathname;
+    } catch {
+        return false;
+    }
+}
+
+function handleLandingClick(event: MouseEvent): void {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+        return;
+    }
+
+    const anchor = target.closest('a[href]');
+    if (!(anchor instanceof HTMLAnchorElement)) {
+        return;
+    }
+
+    if (!isRegisterHref(anchor.getAttribute('href') ?? '')) {
+        return;
+    }
+
+    sendLandingEvent('register_click', resolveEventPosition(anchor));
+}
+
+function handleRegisterFormSubmit(): void {
+    sendLandingEvent('register_click', 'Form pendaftaran');
+}
+
 onMounted(() => {
     loadRecaptcha();
+    document.addEventListener('click', handleLandingClick, true);
 
     if (promotionEndTimestamp !== null) {
         promotionTimer = window.setInterval(() => {
@@ -456,6 +543,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+    document.removeEventListener('click', handleLandingClick, true);
+
     if (recaptchaWidgetId !== undefined) {
         window.grecaptcha?.reset(recaptchaWidgetId);
     }
@@ -1116,7 +1205,7 @@ onUnmounted(() => {
                     <div class="absolute inset-0 bg-gradient-to-r from-[#2f4035] via-[#2f4035]/92 to-[#2f4035]/55"></div>
                     <div class="relative grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
                         <div><p class="text-[10px] font-bold tracking-[.2em] text-[#cbd7b8]">MULAI DENGAN LANGKAH KECIL</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Siap wujudkan pernikahan impianmu?</h2><p class="mt-4 text-sm leading-6 text-white/65">{{ promotionActive ? 'Buat akun gratis, lalu susun rencana yang terasa paling sesuai untuk kalian.' : 'Buat akun, lalu susun rencana yang terasa paling sesuai untuk kalian.' }}</p></div>
-                        <form method="GET" :action="urls.register" class="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 sm:p-5">
+                        <form method="GET" :action="urls.register" class="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 sm:p-5" @submit="handleRegisterFormSubmit">
                             <label class="grid gap-2 text-xs font-semibold text-charcoal/70 sm:col-span-2">Email aktif
                                 <input class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm text-charcoal outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/10" type="email" name="email" autocomplete="email" placeholder="kamu@email.com" required>
                             </label>
