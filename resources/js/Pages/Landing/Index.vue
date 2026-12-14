@@ -88,17 +88,17 @@ const seserahanLoop = computed(() => [...seserahanItems, ...seserahanItems]);
 const isLaunching = computed(() => socialProof.value.launching ?? (socialProof.value.couples < 10 && socialProof.value.vendors < 10));
 const launchStats = computed(() => [
     { value: `${(socialProof.value.citiesAvailable ?? 0).toLocaleString('id-ID')}`, label: 'Kota pilihan venue', hint: 'Tersedia sejak hari pertama' },
-    ...((socialProof.value.vendorCategoryCount ?? socialProof.value.vendorCategories?.length ?? 0) > 0 ? [{ value: `${socialProof.value.vendorCategoryCount ?? socialProof.value.vendorCategories!.length}`, label: 'Kategori vendor', hint: 'Katering, MUA, dekorasi, dokumentasi & lainnya' }] : []),
+    ...((socialProof.value.vendorCategoryCount ?? socialProof.value.vendorCategories?.length ?? 0) > 0 ? [{ value: `${socialProof.value.vendorCategoryCount ?? socialProof.value.vendorCategories!.length}`, label: 'Kategori vendor', hint: 'Dari katering sampai dokumentasi' }] : []),
 ].filter((stat) => stat.value !== '0'));
 
 const mobileMenuOpen = ref(false);
 // Latar hero berganti otomatis: 3 desain bernuansa pernikahan Indonesia.
 const heroSlides = [
     {
-        src: '/images/landing/hero-pelaminan-1.jpg',
-        alt: 'Dekorasi pelaminan putih dengan sofa pengantin dan rangkaian bunga',
-        position: 'object-[50%_52%]',
-        overlay: 'hero-overlay-cream',
+        src: '/images/landing/hero-pelaminan-3.jpg',
+        alt: 'Dekorasi pelaminan hijau dengan sofa putih dan lampu hangat',
+        position: 'object-[50%_54%]',
+        overlay: 'hero-overlay-sage',
     },
     {
         src: '/images/landing/hero-pelaminan-2.jpg',
@@ -107,10 +107,10 @@ const heroSlides = [
         overlay: 'hero-overlay-gold',
     },
     {
-        src: '/images/landing/hero-pelaminan-3.jpg',
-        alt: 'Dekorasi pelaminan hijau dengan sofa putih dan lampu hangat',
-        position: 'object-[50%_54%]',
-        overlay: 'hero-overlay-sage',
+        src: '/images/landing/hero-pelaminan-1.jpg',
+        alt: 'Dekorasi pelaminan putih dengan sofa pengantin dan rangkaian bunga',
+        position: 'object-[50%_52%]',
+        overlay: 'hero-overlay-cream',
     },
 ];
 const heroSlide = ref(0);
@@ -774,10 +774,6 @@ onUnmounted(() => {
                                     :fetchpriority="index === 0 ? 'high' : 'low'"
                                 >
                             </div>
-                            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/60 to-transparent px-4 pb-3 pt-10">
-                                <p class="text-[9px] font-bold uppercase tracking-[.18em] text-[#f0dcc0]">Pengajian &bull; Siraman &bull; Akad &bull; Resepsi</p>
-                                <p class="mt-1 text-[10px] text-white/85">Hari yang sedang kalian siapkan dengan tenang</p>
-                            </div>
                         </div>
                         <div class="mb-4 flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center gap-2 rounded-full border border-sage/20 bg-white/70 px-4 py-2 text-[10px] font-bold tracking-[.16em] text-sage">
@@ -951,13 +947,13 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section id="cara-kerja" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-28">
+            <section id="cara-kerja" class="mx-auto max-w-7xl px-5 py-14 sm:py-20 lg:px-8 lg:py-28">
                 <div class="mx-auto max-w-2xl text-center">
                     <p class="text-[10px] font-bold tracking-[.2em] text-sage">LEBIH RINGAN BERSAMA</p>
                     <h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Banyak yang perlu dipikirkan.<br class="hidden sm:block"> Jangan hadapi semuanya sekaligus.</h2>
                     <p class="mt-4 text-sm leading-6 text-charcoal/60">Bismillah bantu mengurai persiapan besar menjadi langkah-langkah kecil yang bisa kalian sepakati bersama.</p>
                 </div>
-                <div class="mt-12 grid gap-5 md:grid-cols-3">
+                <div class="mt-8 grid gap-4 sm:mt-12 sm:gap-5 md:grid-cols-3">
                     <article class="soft-card rounded-3xl p-6 sm:p-7">
                         <span class="grid h-11 w-11 place-items-center rounded-2xl bg-[#f5e8e4] text-lg text-[#a66e64]">↗</span>
                         <p class="mt-6 text-[10px] font-bold tracking-[.15em] text-charcoal/40">YANG SERING TERJADI</p>
@@ -997,7 +993,7 @@ onUnmounted(() => {
                 </aside>
             </section>
 
-            <section id="demo-app" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24">
+            <section id="demo-app" class="mx-auto max-w-7xl px-5 py-14 sm:py-20 lg:px-8 lg:py-24">
                 <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                     <div>
                         <p class="text-[10px] font-bold tracking-[.2em] text-sage">DEMO APLIKASI</p>
@@ -1008,7 +1004,7 @@ onUnmounted(() => {
                     </p>
                 </div>
 
-                <div class="mt-10 overflow-hidden rounded-[1.8rem] border border-charcoal/10 bg-white shadow-[0_26px_70px_rgba(49,58,39,.12)]">
+                <div class="mt-8 overflow-hidden rounded-[1.8rem] border border-charcoal/10 bg-white shadow-[0_26px_70px_rgba(49,58,39,.12)] sm:mt-10">
                     <div class="hidden items-center gap-3 border-b border-charcoal/5 bg-cream/70 px-4 py-3 sm:flex sm:px-6">
                         <div class="flex items-center gap-2">
                             <span class="h-2.5 w-2.5 rounded-full bg-[#dba69b]"></span>
@@ -1177,7 +1173,7 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24">
+            <section class="mx-auto max-w-7xl px-5 py-14 sm:py-20 lg:px-8 lg:py-24">
                 <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                     <div>
                         <p class="text-[10px] font-bold tracking-[.2em] text-sage">INSPIRASI &amp; SUASANA</p>
@@ -1185,8 +1181,8 @@ onUnmounted(() => {
                     </div>
                     <p class="max-w-sm text-sm leading-6 text-charcoal/60">Dari pengajian keluarga, akad yang tenang, sampai resepsi yang hangat — setiap detail punya tempatnya di rencana kalian.</p>
                 </div>
-                <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[220px_220px]">
-                    <figure class="group relative h-[440px] overflow-hidden rounded-[1.7rem] sm:h-[520px] lg:h-auto lg:row-span-2">
+                <div class="mt-8 grid gap-4 sm:mt-10 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[220px_220px]">
+                    <figure class="group relative h-[360px] overflow-hidden rounded-[1.7rem] sm:h-[520px] lg:h-auto lg:row-span-2">
                         <img
                             :src="'/images/landing/gallery-akad.jpg'"
                             alt="Pengantin pria berbaju adat dan pengantin wanita berkebaya serta hijab di hari akad nikah"
@@ -1239,7 +1235,7 @@ onUnmounted(() => {
                     </div>
                 </div>
 
-                <div class="seserahan-marquee mt-10" role="region" aria-label="Daftar ide isi kotak seserahan">
+                <div class="seserahan-marquee mt-8 sm:mt-10" role="region" aria-label="Daftar ide isi kotak seserahan">
                     <div class="seserahan-track">
                         <article
                             v-for="(item, index) in seserahanLoop"
@@ -1273,22 +1269,22 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section v-if="hasSocialProof" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24" aria-label="Bukti sosial">
-                <div class="rounded-[2rem] border border-charcoal/5 bg-white/70 px-6 py-10 sm:px-10">
+            <section v-if="hasSocialProof" class="mx-auto max-w-7xl px-5 py-14 sm:py-20 lg:px-8 lg:py-24" aria-label="Bukti sosial">
+                <div class="rounded-[2rem] border border-charcoal/5 bg-white/70 px-5 py-8 sm:px-10 sm:py-10">
                     <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                         <div>
                             <p v-if="isLaunching" class="text-[10px] font-bold tracking-[.2em] text-sage">BARU SAJA DILUNCURKAN</p>
                             <p v-else class="text-[10px] font-bold tracking-[.2em] text-sage">SUDAH DIPERGUNAKAN</p>
-                            <h2 v-if="isLaunching" class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Baru diluncurkan untuk pasangan Indonesia — jadilah yang pertama merencanakan dengan tenang.</h2>
-                            <h2 v-else class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Dipercaya pasangan yang sedang mempersiapkan hari bahagianya.</h2>
+                            <h2 v-if="isLaunching" class="mt-4 max-w-xl font-display text-[1.7rem] leading-tight sm:text-4xl">Baru diluncurkan untuk pasangan Indonesia — jadilah yang pertama merencanakan dengan tenang.</h2>
+                            <h2 v-else class="mt-4 max-w-xl font-display text-[1.7rem] leading-tight sm:text-4xl">Dipercaya pasangan yang sedang mempersiapkan hari bahagianya.</h2>
                         </div>
                         <p v-if="isLaunching" class="max-w-sm text-sm leading-6 text-charcoal/60">Baru saja diluncurkan: ratusan kota pilihan venue dan kategori vendor sudah tersedia sejak hari pertama.</p>
                         <p v-else class="max-w-sm text-sm leading-6 text-charcoal/60">Angka di bawah diambil langsung dari aplikasi — pasangan terdaftar dan vendor yang sudah masuk katalog.</p>
                     </div>
-                    <div v-if="isLaunching" class="mt-8 grid gap-4 sm:grid-cols-2">
-                        <div v-for="stat in launchStats" :key="stat.label" class="rounded-3xl bg-cream px-6 py-6 text-center">
-                            <strong class="font-display text-4xl text-charcoal">{{ stat.value }}</strong>
-                            <p class="mt-2 text-sm font-semibold text-charcoal">{{ stat.label }}</p>
+                    <div v-if="isLaunching" class="mt-7 grid grid-cols-2 gap-3 sm:gap-4">
+                        <div v-for="stat in launchStats" :key="stat.label" class="rounded-3xl bg-cream px-4 py-5 text-center sm:px-6 sm:py-6">
+                            <strong class="font-display text-3xl text-charcoal sm:text-4xl">{{ stat.value }}</strong>
+                            <p class="mt-2 text-[13px] font-semibold text-charcoal sm:text-sm">{{ stat.label }}</p>
                             <p class="mt-1 text-xs leading-5 text-charcoal/55">{{ stat.hint }}</p>
                         </div>
                     </div>
@@ -1319,13 +1315,13 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section id="fitur" class="bg-[#f0f1e9] py-20 lg:py-28">
+            <section id="fitur" class="bg-[#f0f1e9] py-14 sm:py-20 lg:py-28">
                 <div class="mx-auto max-w-7xl px-5 lg:px-8">
                     <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                         <div><p class="text-[10px] font-bold tracking-[.2em] text-sage">SATU TEMPAT, LEBIH BANYAK KETENANGAN</p><h2 class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Semua detail penting, tersusun dengan rapi.</h2></div>
                         <p class="max-w-sm text-sm leading-6 text-charcoal/60">Mulai dari gambaran besar sampai detail kecil di hari-H—kalian tetap tahu apa yang perlu dilakukan.</p>
                     </div>
-                    <div class="mt-10 grid gap-4 lg:grid-cols-3 lg:grid-rows-[250px_230px]">
+                    <div class="mt-8 grid gap-4 sm:mt-10 lg:grid-cols-3 lg:grid-rows-[250px_230px]">
                         <article class="relative overflow-hidden rounded-[1.7rem] bg-white p-6 sm:p-8 lg:col-span-2">
                             <div class="relative z-10 max-w-sm"><span class="rounded-full bg-sage/10 px-3 py-1.5 text-[9px] font-bold tracking-wider text-sage">01 · ANGGARAN</span><h3 class="mt-5 font-display text-2xl">Pilih skenario yang terasa realistis.</h3><p class="mt-3 text-sm leading-6 text-charcoal/60">Bandingkan alokasi dari Rp10 juta, Rp20 juta, hingga rencana yang lebih besar—lalu sesuaikan dengan prioritas kalian.</p></div>
                             <div class="absolute bottom-5 right-5 hidden w-[43%] rounded-2xl border border-charcoal/5 bg-cream p-4 sm:block">
@@ -1368,7 +1364,7 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section id="paket" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-28">
+            <section id="paket" class="mx-auto max-w-7xl px-5 py-14 sm:py-20 lg:px-8 lg:py-28">
                 <div class="mx-auto max-w-2xl text-center">
                     <p class="text-[10px] font-bold tracking-[.2em] text-sage">{{ promotionActive ? 'SPECIAL LAUNCHING' : 'INFORMASI PAKET' }}</p>
                     <h2 class="mt-4 font-display text-3xl sm:text-4xl">
@@ -1434,7 +1430,7 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section id="wo-contact" class="bg-cream px-5 py-20 lg:px-8 lg:py-24">
+            <section id="wo-contact" class="bg-cream px-5 py-14 sm:py-20 lg:px-8 lg:py-24">
                 <div class="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[.8fr_1.2fr] lg:items-start">
                     <div>
                         <p class="text-[10px] font-bold tracking-[.2em] text-sage">KOLABORASI WEDDING ORGANIZER</p>
@@ -1512,7 +1508,7 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section id="faq" class="bg-white py-20 lg:py-24">
+            <section id="faq" class="bg-white py-14 sm:py-20 lg:py-24">
                 <div class="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-[.75fr_1.25fr] lg:px-8">
                     <div><p class="text-[10px] font-bold tracking-[.2em] text-sage">MASIH ADA YANG INGIN DITANYAKAN?</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Jawaban yang jelas, supaya lebih tenang.</h2><p class="mt-4 text-sm leading-6 text-charcoal/60">Kalau belum menemukan jawabannya, kalian bisa membuat akun dan melihat alurnya langsung.</p><a :href="urls.register" class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-sage">Coba sekarang <span>→</span></a></div>
                     <div class="divide-y divide-charcoal/10">
@@ -1535,7 +1531,7 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section id="daftar" class="px-5 py-20 lg:px-8 lg:py-24">
+            <section id="daftar" class="px-5 py-14 sm:py-20 lg:px-8 lg:py-24">
                 <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-[#2f4035] px-6 py-10 text-white sm:px-12 sm:py-14">
                     <img
                         :src="'/images/landing/cta-couple.jpg'"

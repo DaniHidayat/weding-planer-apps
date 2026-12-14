@@ -161,13 +161,24 @@
             if (!container) {
                 return;
             }
-            container.hidden = false;
             if (slot.dataset.requested === 'true') {
                 return;
             }
 
             slot.dataset.requested = 'true';
             const requestAd = () => window.adsbygoogle.push({});
+            const revealWhenFilled = () => {
+                if (slot.dataset.adStatus === 'filled') {
+                    container.hidden = false;
+                }
+            };
+            if ('MutationObserver' in window) {
+                new MutationObserver(revealWhenFilled).observe(slot, {
+                    attributes: true,
+                    attributeFilter: ['data-ad-status'],
+                });
+            }
+            revealWhenFilled();
             window.setTimeout(() => {
                 if (slot.dataset.adStatus !== 'filled') {
                     container.hidden = true;
