@@ -1083,41 +1083,41 @@ onUnmounted(() => {
                 <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[220px_220px]">
                     <figure class="group relative h-[440px] overflow-hidden rounded-[1.7rem] sm:h-[520px] lg:h-auto lg:row-span-2">
                         <img
-                            :src="'/images/landing/gallery-couple.jpg'"
-                            alt="Pasangan pengantin berfoto bersama dengan nuansa hangat"
-                            class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            :src="'/images/landing/gallery-akad.jpg'"
+                            alt="Pengantin pria berbaju adat dan pengantin wanita berkebaya serta hijab di hari akad nikah"
+                            class="absolute inset-0 h-full w-full object-cover object-[center_28%] transition duration-700 group-hover:scale-105"
                             loading="lazy"
                             decoding="async"
                         >
                         <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/85 via-[#1f2c24]/30 to-transparent p-6 pt-20 text-white">
                             <p class="text-[9px] font-bold tracking-[.2em] text-white/70">AKAD NIKAH</p>
-                            <p class="mt-2 font-display text-xl leading-snug">Yang khidmat, tanpa tergesa — ijab kabul dengan tenang.</p>
+                            <p class="mt-2 font-display text-xl leading-snug">Kebaya, baju adat, dan ijab kabul yang khidmat.</p>
                         </figcaption>
                     </figure>
                     <figure class="group relative h-60 overflow-hidden rounded-[1.7rem] md:col-span-2 sm:h-64 lg:h-auto lg:col-span-2">
                         <img
-                            :src="'/images/landing/hero-couple.jpg'"
-                            alt="Pasangan pengantin berjalan bersama di area acara"
-                            class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            :src="'/images/landing/gallery-seserahan.jpg'"
+                            alt="Prosesi seserahan di pelaminan adat dengan dekorasi bunga"
+                            class="absolute inset-0 h-full w-full object-cover object-[center_62%] transition duration-700 group-hover:scale-105"
                             loading="lazy"
                             decoding="async"
                         >
                         <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/80 via-[#1f2c24]/20 to-transparent p-5 pt-16 text-white">
-                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">PELAMINAN &amp; DEKORASI</p>
-                            <p class="mt-1.5 font-display text-lg leading-snug">Bunga segar, kain, dan cahaya sore yang hangat.</p>
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">SESERAHAN &amp; PELAMINAN</p>
+                            <p class="mt-1.5 font-display text-lg leading-snug">Batik, bunga, dan hantaran penuh makna.</p>
                         </figcaption>
                     </figure>
                     <figure class="group relative h-60 overflow-hidden rounded-[1.7rem] md:col-span-2 sm:h-64 lg:h-auto lg:col-span-2">
                         <img
-                            :src="'/images/landing/gallery-ceremony.jpg'"
-                            alt="Momen upacara pernikahan dengan pencahayaan alami"
-                            class="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                            :src="'/images/landing/gallery-momen.jpg'"
+                            alt="Pasangan pengantin Indonesia tersenyum bahagia di hari resepsi"
+                            class="absolute inset-0 h-full w-full object-cover object-[center_35%] transition duration-700 group-hover:scale-105"
                             loading="lazy"
                             decoding="async"
                         >
                         <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/80 via-[#1f2c24]/20 to-transparent p-5 pt-16 text-white">
-                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">KELUARGA &amp; DOKUMENTASI</p>
-                            <p class="mt-1.5 font-display text-lg leading-snug">Foto keluarga, tamu, dan momen yang tersimpan rapi.</p>
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">MOMEN &amp; DOKUMENTASI</p>
+                            <p class="mt-1.5 font-display text-lg leading-snug">Senyum lebar, tawa keluarga, kenangan yang tersimpan rapi.</p>
                         </figcaption>
                     </figure>
                 </div>
