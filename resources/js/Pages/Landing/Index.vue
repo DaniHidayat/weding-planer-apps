@@ -46,7 +46,35 @@ const props = defineProps<{
         publisherId: string;
         landingSlotId: string;
     };
+    socialProof?: {
+        launching?: boolean;
+        couples: number;
+        vendors: number;
+        cities: number;
+        citiesAvailable?: number;
+        vendorCategoryCount?: number;
+        vendorCategories?: string[];
+        featuredVendors: Array<{ name: string; category: string | null; city: string | null }>;
+    };
 }>();
+
+// Bukti sosial hanya dari data asli; blok kosong tidak ditampilkan sama sekali.
+const socialProof = computed(() => props.socialProof ?? { couples: 0, vendors: 0, cities: 0, featuredVendors: [] });
+const hasSocialProof = computed(() => socialProof.value.couples > 0 || socialProof.value.vendors > 0 || (socialProof.value.citiesAvailable ?? 0) > 0);
+const socialProofStats = computed(() => [
+    { value: socialProof.value.couples, label: 'Pasangan terdaftar', hint: 'Sedang merencanakan hari bahagianya' },
+    { value: socialProof.value.vendors, label: 'Vendor di katalog', hint: 'Katering, MUA, dekorasi, dokumentasi & lainnya' },
+    { value: socialProof.value.cities, label: 'Kota jangkauan', hint: 'Tempat vendor dan venue tersedia' },
+].filter((stat) => stat.value > 0));
+
+// Fase launching: pengguna/vendor masih sedikit, jadi yang ditonjolkan metrik
+// yang sudah besar sejak hari pertama (kota pilihan & kategori vendor) —
+// tetap angka asli, tanpa menampilkan jumlah pengguna awal yang kecil.
+const isLaunching = computed(() => socialProof.value.launching ?? (socialProof.value.couples < 10 && socialProof.value.vendors < 10));
+const launchStats = computed(() => [
+    { value: `${(socialProof.value.citiesAvailable ?? 0).toLocaleString('id-ID')}`, label: 'Kota pilihan venue', hint: 'Tersedia sejak hari pertama' },
+    ...((socialProof.value.vendorCategoryCount ?? socialProof.value.vendorCategories?.length ?? 0) > 0 ? [{ value: `${socialProof.value.vendorCategoryCount ?? socialProof.value.vendorCategories!.length}`, label: 'Kategori vendor', hint: 'Katering, MUA, dekorasi, dokumentasi & lainnya' }] : []),
+].filter((stat) => stat.value !== '0'));
 
 const mobileMenuOpen = ref(false);
 const openFaq = ref<number | null>(null);
@@ -138,10 +166,10 @@ const demoFeatures: DemoFeature[] = [
         panelSubtitle: 'Nina & Ponar · 12 September 2027',
         panelChip: '68% selesai',
         rows: [
-            { title: 'Venue & dekorasi', meta: 'Dikonfirmasi', value: 'Rp14 jt', progress: 72, tone: 'sage', state: 'done' },
-            { title: 'Catering', meta: 'DP sudah dibayar', value: 'Rp12,5 jt', progress: 62, tone: 'gold', state: 'active' },
-            { title: 'Dokumentasi', meta: 'Menunggu jadwal', value: 'Rp4 jt', progress: 38, tone: 'rose', state: 'todo' },
-            { title: 'Cicilan venue', meta: 'Jatuh tempo 20 Des', value: 'Rp5 jt', progress: 45, tone: 'sage', state: 'todo' },
+            { title: 'Gedung & pelaminan', meta: 'Dikonfirmasi', value: 'Rp7,2 jt', progress: 48, tone: 'sage', state: 'done' },
+            { title: 'Katering', meta: 'DP sudah dibayar', value: 'Rp6 jt', progress: 30, tone: 'gold', state: 'active' },
+            { title: 'Dokumentasi', meta: 'Menunggu jadwal', value: 'Rp3,8 jt', progress: 38, tone: 'rose', state: 'todo' },
+            { title: 'Lain-lain', meta: 'Anggaran cadangan', value: 'Rp1,4 jt', progress: 28, tone: 'sage', state: 'todo' },
         ],
     },
     {
@@ -164,7 +192,7 @@ const demoFeatures: DemoFeature[] = [
         rows: [
             { title: 'Tentukan tanggal acara', meta: '12 Sep 2027', value: 'Selesai', state: 'done' },
             { title: 'Pilih kota venue', meta: 'Bandung', value: 'Selesai', state: 'done' },
-            { title: 'Bandingkan vendor catering', meta: 'Minggu ini', value: 'Berlangsung', state: 'active' },
+            { title: 'Bandingkan vendor katering', meta: 'Minggu ini', value: 'Berlangsung', state: 'active' },
             { title: 'Booking venue & dekorasi', meta: 'Bulan ini', value: 'Berikutnya', state: 'todo' },
             { title: 'Susun daftar tamu', meta: '2 bulan lagi', value: 'Belum mulai', state: 'todo' },
         ],
@@ -187,10 +215,10 @@ const demoFeatures: DemoFeature[] = [
         panelSubtitle: 'Skenario Rp50 juta · Pembayaran terpantau',
         panelChip: '37% terpakai',
         rows: [
-            { title: 'Venue & dekorasi', meta: 'Rp14 jt dari Rp19 jt', value: '72%', progress: 72, tone: 'sage' },
-            { title: 'Catering', meta: 'Rp12,5 jt dari Rp20 jt', value: '62%', progress: 62, tone: 'gold' },
-            { title: 'Dokumentasi', meta: 'Rp4 jt dari Rp10 jt', value: '38%', progress: 38, tone: 'rose' },
-            { title: 'Lain-lain', meta: 'Rp1 jt dari Rp5 jt', value: '20%', progress: 20, tone: 'sage' },
+            { title: 'Gedung & pelaminan', meta: 'Rp7,2 jt dari Rp15 jt', value: '48%', progress: 48, tone: 'sage' },
+            { title: 'Katering', meta: 'Rp6 jt dari Rp20 jt', value: '30%', progress: 30, tone: 'gold' },
+            { title: 'Dokumentasi', meta: 'Rp3,8 jt dari Rp10 jt', value: '38%', progress: 38, tone: 'rose' },
+            { title: 'Lain-lain', meta: 'Rp1,4 jt dari Rp5 jt', value: '28%', progress: 28, tone: 'sage' },
         ],
     },
     {
@@ -211,7 +239,7 @@ const demoFeatures: DemoFeature[] = [
         panelSubtitle: 'Rekomendasi untuk venue di Bandung',
         panelChip: '6 tersimpan',
         rows: [
-            { title: 'Rasa & Rasa Catering', meta: 'Catering · Bandung', value: 'Tersimpan', state: 'done' },
+            { title: 'Rasa & Rasa Katering', meta: 'Katering · Bandung', value: 'Tersimpan', state: 'done' },
             { title: 'Aksara Decor', meta: 'Dekorasi · Bandung', value: 'Dihubungi', state: 'active' },
             { title: 'Lensa Senja', meta: 'Dokumentasi · Cimahi', value: 'Tersimpan', state: 'done' },
             { title: 'Ayana Hall', meta: 'Venue · Lembang', value: 'Menunggu', state: 'todo' },
@@ -387,8 +415,8 @@ const faqItems = computed(() => [
     {
         question: 'Apakah ada biaya selama special launching?',
         answer: promotionActive.value
-            ? 'Semua paket gratis selama periode special launching.'
-            : 'Periode gratis special launching telah berakhir. Informasi harga akan diumumkan kemudian.',
+            ? 'Selama special launching semua paket gratis. Harga normalnya Rp49.000/bln untuk Bismillah Pro dan Rp299.000/bln untuk Wedding Organizer — setelah promo berakhir, harga itulah yang berlaku. Paket dasar tetap gratis.'
+            : 'Paket dasar tetap gratis. Harga normal Bismillah Pro Rp49.000/bln dan Wedding Organizer Rp299.000/bln.',
     },
     {
         question: 'Bisa berbagi akses langsung dengan pasangan?',
@@ -638,27 +666,50 @@ onUnmounted(() => {
         </header>
 
         <main>
-            <section class="hero-wash overflow-hidden">
+            <section class="relative isolate overflow-hidden">
+                <div class="absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" aria-hidden="true"></div>
+                <div class="absolute inset-0 -z-10 hidden sm:block" aria-hidden="true">
+                    <img
+                        :src="'/images/landing/hero-couple.jpg'"
+                        alt=""
+                        class="h-full w-full object-cover object-[64%_42%] lg:object-[58%_48%]"
+                        loading="eager"
+                        decoding="async"
+                        fetchpriority="high"
+                    >
+                    <div class="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/72 to-cream/15"></div>
+                    <div class="absolute inset-0 bg-gradient-to-b from-cream/30 via-transparent to-cream"></div>
+                    <div class="batik-pattern absolute inset-0 opacity-[.13] mix-blend-multiply [mask-image:linear-gradient(90deg,black,transparent_62%)]"></div>
+                </div>
                 <div class="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-5 md:pb-16 md:pt-7 lg:grid-cols-[.95fr_1.05fr] lg:gap-8 lg:px-8 lg:pb-20 lg:pt-8">
                     <div class="relative z-10">
-                        <div class="pointer-events-none absolute -inset-x-4 -inset-y-8 -z-10 overflow-hidden rounded-[2rem] [mask-image:radial-gradient(125%_115%_at_30%_45%,black_32%,transparent_80%)] sm:-inset-x-8 sm:rounded-[2.5rem]" aria-hidden="true">
+                        <div class="hero-indonesia-frame relative mb-6 overflow-hidden rounded-[1.7rem] border border-white/60 sm:hidden">
                             <img
-                                :src="'/images/landing/gallery-couple.jpg'"
-                                alt=""
-                                class="h-full w-full object-cover object-[center_42%] opacity-25 sm:opacity-30"
+                                :src="'/images/landing/hero-couple.jpg'"
+                                alt="Pasangan pengantin berfoto dengan buket bunga di bawah cahaya matahari"
+                                class="h-52 w-full object-cover object-[center_38%]"
                                 loading="eager"
                                 decoding="async"
+                                fetchpriority="high"
                             >
-                            <div class="absolute inset-0 bg-gradient-to-r from-cream via-cream/80 to-cream/25"></div>
+                            <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/60 to-transparent px-4 pb-3 pt-10">
+                                <p class="text-[9px] font-bold uppercase tracking-[.18em] text-[#f0dcc0]">Pengajian &bull; Siraman &bull; Akad &bull; Resepsi</p>
+                                <p class="mt-1 text-[10px] text-white/85">Hari yang sedang kalian siapkan dengan tenang</p>
+                            </div>
                         </div>
-                        <span class="mb-6 inline-flex items-center gap-2 rounded-full border border-sage/20 bg-white/70 px-4 py-2 text-[10px] font-bold tracking-[.16em] text-sage">
-                            <span class="h-1.5 w-1.5 rounded-full bg-sage"></span> BISMILLAH, KITA MULAI
-                        </span>
+                        <div class="mb-4 flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-2 rounded-full border border-sage/20 bg-white/70 px-4 py-2 text-[10px] font-bold tracking-[.16em] text-sage">
+                                <span class="h-1.5 w-1.5 rounded-full bg-sage"></span> BISMILLAH, KITA MULAI
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/30 bg-[#f6efe1]/80 px-3 py-2 text-[10px] font-semibold tracking-[.08em] text-[#9a7b45]">
+                                <span aria-hidden="true">✿</span> Dari lamaran sampai resepsi
+                            </span>
+                        </div>
                         <h1 class="max-w-2xl font-display text-4xl leading-[1.13] tracking-tight text-charcoal sm:text-5xl lg:text-[3.55rem]">
                             Persiapan Nikah Harusnya Jadi Momen Bahagia, Bukan Sumber Stres.
                         </h1>
                         <p class="mt-6 max-w-xl text-base leading-7 text-charcoal/65 sm:text-lg">
-                            Rencanakan hari istimewamu tanpa drama dan tanpa over-budget—timeline, anggaran, dan pilihan vendor dalam satu tempat.
+                            Dari pengajian dan siraman, akad nikah, seserahan, sampai resepsi — semua direncanakan tanpa drama dan tanpa over-budget, dalam satu tempat.
                         </p>
                         <p class="mt-3 text-sm italic text-sage">Satu langkah kecil hari ini, untuk ikhtiar yang lebih tenang bersama.</p>
                         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -673,6 +724,12 @@ onUnmounted(() => {
                             Sudah punya akun?
                             <a :href="urls.login" class="font-bold text-sage underline-offset-4 hover:underline">Masuk</a>
                         </p>
+                        <div class="mt-6 flex flex-wrap gap-2" aria-label="Rangkaian acara pernikahan Indonesia">
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Akad nikah</span>
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Seserahan &amp; hantaran</span>
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Katering &amp; buku tamu</span>
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ MUA, pelaminan &amp; MC</span>
+                        </div>
                     </div>
 
                     <div id="demo" class="relative">
@@ -690,9 +747,10 @@ onUnmounted(() => {
                                         <div class="rounded-2xl bg-cream p-4">
                                             <div class="flex items-start justify-between"><div><p class="text-[9px] text-charcoal/50">Skenario anggaran</p><strong class="mt-1 block font-display text-xl text-charcoal">Rp50.000.000</strong></div><span class="rounded-full bg-sage/10 px-2.5 py-1 text-[8px] font-bold text-sage">DIPILIH</span></div>
                                             <div class="mt-4 space-y-3">
-                                                <div><div class="mb-1.5 flex justify-between text-[9px]"><span class="text-charcoal/60">Venue &amp; dekorasi</span><strong>Rp14 jt</strong></div><div class="h-1.5 rounded-full bg-white"><div class="h-full w-[72%] rounded-full bg-sage"></div></div></div>
-                                                <div><div class="mb-1.5 flex justify-between text-[9px]"><span class="text-charcoal/60">Catering</span><strong>Rp12,5 jt</strong></div><div class="h-1.5 rounded-full bg-white"><div class="h-full w-[62%] rounded-full bg-[#c4b38b]"></div></div></div>
-                                                <div><div class="mb-1.5 flex justify-between text-[9px]"><span class="text-charcoal/60">Dokumentasi</span><strong>Rp4 jt</strong></div><div class="h-1.5 rounded-full bg-white"><div class="h-full w-[38%] rounded-full bg-[#c99c91]"></div></div></div>
+                                                <div><div class="mb-1.5 flex justify-between text-[9px]"><span class="text-charcoal/60">Gedung &amp; pelaminan</span><strong>Rp7,2 jt</strong></div><div class="h-1.5 rounded-full bg-white"><div class="h-full w-[48%] rounded-full bg-sage"></div></div></div>
+                                                <div><div class="mb-1.5 flex justify-between text-[9px]"><span class="text-charcoal/60">Katering</span><strong>Rp6 jt</strong></div><div class="h-1.5 rounded-full bg-white"><div class="h-full w-[30%] rounded-full bg-[#c4b38b]"></div></div></div>
+                                                <div><div class="mb-1.5 flex justify-between text-[9px]"><span class="text-charcoal/60">Dokumentasi</span><strong>Rp3,8 jt</strong></div><div class="h-1.5 rounded-full bg-white"><div class="h-full w-[38%] rounded-full bg-[#c99c91]"></div></div></div>
+                                                <div><div class="mb-1.5 flex justify-between text-[9px]"><span class="text-charcoal/60">Lain-lain</span><strong>Rp1,4 jt</strong></div><div class="h-1.5 rounded-full bg-white"><div class="h-full w-[28%] rounded-full bg-sage/60"></div></div></div>
                                             </div>
                                         </div>
                                         <div class="flex items-center justify-between rounded-xl border border-charcoal/5 px-3 py-2.5"><span class="text-[9px] text-charcoal/55">Checklist minggu ini</span><span class="text-[9px] font-bold text-sage">8 dari 12 selesai</span></div>
@@ -700,7 +758,7 @@ onUnmounted(() => {
                                     <div class="hidden space-y-3 sm:block">
                                         <div class="rounded-2xl border border-charcoal/5 p-4"><div class="flex items-center justify-between"><p class="text-[9px] text-charcoal/50">Progress persiapan</p><span class="text-[9px] font-bold text-sage">68%</span></div><div class="mt-3 h-2 rounded-full bg-cream"><div class="h-full w-[68%] rounded-full bg-sage"></div></div><p class="mt-2 text-[8px] text-charcoal/40">Kalian sudah selangkah lebih dekat.</p></div>
                                         <div class="rounded-2xl bg-[#f7f4ed] p-4"><p class="text-[9px] font-bold tracking-wider text-charcoal/45">TUGAS BERIKUTNYA</p><div class="mt-3 flex gap-2.5"><span class="grid h-8 w-8 place-items-center rounded-xl bg-white text-sage">♡</span><div><strong class="block text-[9px]">Konfirmasi vendor dekorasi</strong><span class="mt-1 block text-[8px] text-charcoal/45">Minggu ini · Lamaran</span></div></div></div>
-                                        <div class="rounded-2xl border border-charcoal/5 p-4"><p class="text-[9px] font-bold tracking-wider text-charcoal/45">PENGELUARAN</p><div class="mt-2 flex items-end justify-between"><strong class="font-display text-lg">Rp18,4 jt</strong><span class="text-[8px] text-charcoal/45">dari Rp50 jt</span></div><div class="mt-2 flex h-2 gap-1"><span class="w-[36%] rounded-full bg-sage"></span><span class="w-[25%] rounded-full bg-[#c4b38b]"></span><span class="w-[39%] rounded-full bg-cream"></span></div></div>
+                                        <div class="rounded-2xl border border-charcoal/5 p-4"><p class="text-[9px] font-bold tracking-wider text-charcoal/45">PENGELUARAN</p><div class="mt-2 flex items-end justify-between"><strong class="font-display text-lg">Rp18,4 jt</strong><span class="text-[8px] text-charcoal/45">dari Rp50 jt</span></div><div class="mt-2 flex h-2 gap-1"><span class="w-[37%] rounded-full bg-sage"></span><span class="flex-1 rounded-full bg-cream"></span></div></div>
                                     </div>
                                 </div>
                             </div>
@@ -778,8 +836,9 @@ onUnmounted(() => {
                     </div>
                 </div>
             </section>
+            <div class="batik-strip h-9 border-y border-[#c9a86a]/30 opacity-70" aria-hidden="true"></div>
 
-            <section class="border-y border-charcoal/5 bg-white/75">
+            <section class="border-b border-charcoal/5 bg-white/75">
                 <div class="mx-auto grid max-w-7xl gap-5 px-5 py-6 text-center sm:grid-cols-3 lg:px-8">
                     <div class="flex items-center justify-center gap-3 text-sm font-semibold text-charcoal/70"><span class="text-sage">✦</span> Ikhtiar menuju keluarga sakinah</div>
                     <div class="flex items-center justify-center gap-3 text-sm font-semibold text-charcoal/70"><span class="text-sage">▤</span> Rundown siap diekspor ke PDF</div>
@@ -1019,7 +1078,7 @@ onUnmounted(() => {
                         <p class="text-[10px] font-bold tracking-[.2em] text-sage">INSPIRASI &amp; SUASANA</p>
                         <h2 class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Bayangkan hari itu, lalu susun langkahnya.</h2>
                     </div>
-                    <p class="max-w-sm text-sm leading-6 text-charcoal/60">Dari akad yang tenang sampai resepsi yang hangat—setiap detail punya tempatnya di rencana kalian.</p>
+                    <p class="max-w-sm text-sm leading-6 text-charcoal/60">Dari pengajian keluarga, akad yang tenang, sampai resepsi yang hangat — setiap detail punya tempatnya di rencana kalian.</p>
                 </div>
                 <div class="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-[220px_220px]">
                     <figure class="group relative h-[440px] overflow-hidden rounded-[1.7rem] sm:h-[520px] lg:h-auto lg:row-span-2">
@@ -1031,8 +1090,8 @@ onUnmounted(() => {
                             decoding="async"
                         >
                         <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/85 via-[#1f2c24]/30 to-transparent p-6 pt-20 text-white">
-                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">AKAD &amp; RESEPSI</p>
-                            <p class="mt-2 font-display text-xl leading-snug">Hari yang khidmat, tanpa tergesa.</p>
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">AKAD NIKAH</p>
+                            <p class="mt-2 font-display text-xl leading-snug">Yang khidmat, tanpa tergesa — ijab kabul dengan tenang.</p>
                         </figcaption>
                     </figure>
                     <figure class="group relative h-60 overflow-hidden rounded-[1.7rem] md:col-span-2 sm:h-64 lg:h-auto lg:col-span-2">
@@ -1044,8 +1103,8 @@ onUnmounted(() => {
                             decoding="async"
                         >
                         <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/80 via-[#1f2c24]/20 to-transparent p-5 pt-16 text-white">
-                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">VENUE &amp; DEKORASI</p>
-                            <p class="mt-1.5 font-display text-lg leading-snug">Suasana yang kalian bayangkan.</p>
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">PELAMINAN &amp; DEKORASI</p>
+                            <p class="mt-1.5 font-display text-lg leading-snug">Bunga segar, kain, dan cahaya sore yang hangat.</p>
                         </figcaption>
                     </figure>
                     <figure class="group relative h-60 overflow-hidden rounded-[1.7rem] md:col-span-2 sm:h-64 lg:h-auto lg:col-span-2">
@@ -1057,10 +1116,56 @@ onUnmounted(() => {
                             decoding="async"
                         >
                         <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1f2c24]/80 via-[#1f2c24]/20 to-transparent p-5 pt-16 text-white">
-                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">MOMEN &amp; DOKUMENTASI</p>
-                            <p class="mt-1.5 font-display text-lg leading-snug">Kenangan yang tersimpan rapi.</p>
+                            <p class="text-[9px] font-bold tracking-[.2em] text-white/70">KELUARGA &amp; DOKUMENTASI</p>
+                            <p class="mt-1.5 font-display text-lg leading-snug">Foto keluarga, tamu, dan momen yang tersimpan rapi.</p>
                         </figcaption>
                     </figure>
+                </div>
+            </section>
+
+            <section v-if="hasSocialProof" class="mx-auto max-w-7xl px-5 pb-20 lg:px-8 lg:pb-24" aria-label="Bukti sosial">
+                <div class="rounded-[2rem] border border-charcoal/5 bg-white/70 px-6 py-10 sm:px-10">
+                    <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                        <div>
+                            <p v-if="isLaunching" class="text-[10px] font-bold tracking-[.2em] text-sage">BARU SAJA DILUNCURKAN</p>
+                            <p v-else class="text-[10px] font-bold tracking-[.2em] text-sage">SUDAH DIPERGUNAKAN</p>
+                            <h2 v-if="isLaunching" class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Baru diluncurkan untuk pasangan Indonesia — jadilah yang pertama merencanakan dengan tenang.</h2>
+                            <h2 v-else class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Dipercaya pasangan yang sedang mempersiapkan hari bahagianya.</h2>
+                        </div>
+                        <p v-if="isLaunching" class="max-w-sm text-sm leading-6 text-charcoal/60">Baru saja diluncurkan: ratusan kota pilihan venue dan kategori vendor sudah tersedia sejak hari pertama.</p>
+                        <p v-else class="max-w-sm text-sm leading-6 text-charcoal/60">Angka di bawah diambil langsung dari aplikasi — pasangan terdaftar dan vendor yang sudah masuk katalog.</p>
+                    </div>
+                    <div v-if="isLaunching" class="mt-8 grid gap-4 sm:grid-cols-2">
+                        <div v-for="stat in launchStats" :key="stat.label" class="rounded-3xl bg-cream px-6 py-6 text-center">
+                            <strong class="font-display text-4xl text-charcoal">{{ stat.value }}</strong>
+                            <p class="mt-2 text-sm font-semibold text-charcoal">{{ stat.label }}</p>
+                            <p class="mt-1 text-xs leading-5 text-charcoal/55">{{ stat.hint }}</p>
+                        </div>
+                    </div>
+                    <div v-else class="mt-8 grid gap-4 sm:grid-cols-3">
+                        <div v-for="stat in socialProofStats" :key="stat.label" class="rounded-3xl bg-cream px-6 py-6 text-center">
+                            <strong class="font-display text-4xl text-charcoal">{{ stat.value.toLocaleString('id-ID') }}</strong>
+                            <p class="mt-2 text-sm font-semibold text-charcoal">{{ stat.label }}</p>
+                            <p class="mt-1 text-xs leading-5 text-charcoal/55">{{ stat.hint }}</p>
+                        </div>
+                    </div>
+                    <div v-if="isLaunching && !socialProof.featuredVendors.length && socialProof.vendorCategories?.length" class="mt-8">
+                        <p class="text-[10px] font-bold tracking-[.2em] text-charcoal/45">KATEGORI VENDOR YANG BISA DICARI</p>
+                        <div class="mt-4 flex flex-wrap gap-2.5">
+                            <span v-for="category in socialProof.vendorCategories" :key="category" class="inline-flex items-center gap-2 rounded-full border border-charcoal/10 bg-white px-4 py-2 text-xs font-semibold text-charcoal">
+                                <span class="text-sage">✿</span>{{ category }}
+                            </span>
+                        </div>
+                    </div>
+                    <div v-if="socialProof.featuredVendors.length" class="mt-8">
+                        <p class="text-[10px] font-bold tracking-[.2em] text-charcoal/45">SEBAGIAN VENDOR DI KATALOG KAMI</p>
+                        <div class="mt-4 flex flex-wrap gap-2.5">
+                            <span v-for="vendor in socialProof.featuredVendors" :key="vendor.name" class="inline-flex items-center gap-2 rounded-full border border-charcoal/10 bg-white px-4 py-2 text-xs font-semibold text-charcoal">
+                                <span class="text-sage">✿</span>{{ vendor.name }}
+                                <span v-if="vendor.category || vendor.city" class="font-normal text-charcoal/50">{{ [vendor.category, vendor.city].filter(Boolean).join(' · ') }}</span>
+                            </span>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -1077,26 +1182,26 @@ onUnmounted(() => {
                                 <div class="flex items-center justify-between"><span class="text-[9px] text-charcoal/45">Skenario terpilih</span><span class="text-[8px] font-bold text-sage">● AKTIF</span></div>
                                 <strong class="mt-1 block font-display text-xl">Rp30.000.000</strong>
                                 <div class="mt-4 space-y-2.5">
-                                    <div class="flex items-center justify-between text-[8px]"><span>Catering</span><b>Rp7,5 jt</b></div><div class="h-1 rounded-full bg-white"><div class="h-full w-3/4 rounded-full bg-sage"></div></div>
-                                    <div class="flex items-center justify-between text-[8px]"><span>Venue &amp; dekorasi</span><b>Rp6,3 jt</b></div><div class="h-1 rounded-full bg-white"><div class="h-full w-1/2 rounded-full bg-[#c5b88e]"></div></div>
+                                    <div class="flex items-center justify-between text-[8px]"><span>Katering</span><b>Rp7,5 jt</b></div><div class="h-1 rounded-full bg-white"><div class="h-full w-3/4 rounded-full bg-sage"></div></div>
+                                    <div class="flex items-center justify-between text-[8px]"><span>Gedung &amp; pelaminan</span><b>Rp6,3 jt</b></div><div class="h-1 rounded-full bg-white"><div class="h-full w-1/2 rounded-full bg-[#c5b88e]"></div></div>
                                 </div>
                             </div>
                         </article>
                         <article class="rounded-[1.7rem] bg-[#2f4035] p-6 text-white sm:p-8">
                             <span class="rounded-full bg-white/10 px-3 py-1.5 text-[9px] font-bold tracking-wider text-[#d9e3cb]">02 · TIMELINE</span>
                             <h3 class="mt-5 font-display text-2xl">Tahu langkah berikutnya.</h3>
-                            <p class="mt-2 text-sm leading-6 text-white/65">Checklist persiapan membantumu bergerak satu per satu.</p>
+                            <p class="mt-2 text-sm leading-6 text-white/65">Dari siraman dan seserahan sampai hari-H — checklist membantumu bergerak satu per satu.</p>
                             <div class="mt-5 space-y-2 rounded-2xl bg-white/10 p-3 text-[10px]">
                                 <div class="flex gap-2.5"><span class="text-[#c6d6aa]">✓</span><span class="text-white/55 line-through">Tentukan tanggal acara</span></div>
                                 <div class="flex gap-2.5"><span class="text-[#c6d6aa]">✓</span><span class="text-white/55 line-through">Pilih kota venue</span></div>
-                                <div class="flex gap-2.5"><span class="text-[#e7c77f]">○</span><strong>Bandingkan vendor catering</strong></div>
+                                <div class="flex gap-2.5"><span class="text-[#e7c77f]">○</span><strong>Bandingkan vendor katering</strong></div>
                             </div>
                         </article>
                         <article class="rounded-[1.7rem] bg-[#e8dfd1] p-6 sm:p-8">
                             <span class="rounded-full bg-white/60 px-3 py-1.5 text-[9px] font-bold tracking-wider text-[#8a7156]">03 · VENDOR LOKAL</span>
                             <h3 class="mt-5 font-display text-2xl">Mulai dari kota venue kalian.</h3>
-                            <p class="mt-3 text-sm leading-6 text-charcoal/60">Jelajahi rekomendasi vendor berdasarkan kota, lalu simpan pilihan yang paling cocok.</p>
-                            <div class="mt-5 flex flex-wrap gap-2"><span class="rounded-full bg-white/75 px-3 py-2 text-[10px] font-semibold">📍 Kota venue</span><span class="rounded-full bg-white/75 px-3 py-2 text-[10px] font-semibold">Pilihan tetap fleksibel</span></div>
+                            <p class="mt-3 text-sm leading-6 text-charcoal/60">MUA, dekorasi pelaminan, katering, fotografer, MC, sampai sound system — jelajahi berdasarkan kota venue, lalu simpan yang paling cocok.</p>
+                            <div class="mt-5 flex flex-wrap gap-2"><span class="rounded-full bg-white/75 px-3 py-2 text-[10px] font-semibold">📍 Kota venue</span><span class="rounded-full bg-white/75 px-3 py-2 text-[10px] font-semibold">✿ Dekorasi pelaminan</span><span class="rounded-full bg-white/75 px-3 py-2 text-[10px] font-semibold">Pilihan tetap fleksibel</span></div>
                         </article>
                         <article class="relative flex min-h-56 items-end overflow-hidden rounded-[1.7rem] bg-[#d8d8c9] p-6 sm:p-8 lg:col-span-2">
                             <img
@@ -1122,7 +1227,7 @@ onUnmounted(() => {
                     <p class="mt-4 text-sm leading-6 text-charcoal/60">
                         {{ promotionActive
                             ? 'Rayakan special launching bersama kami—nikmati semua paket tanpa biaya dan mulai rencanakan hari istimewa kalian.'
-                            : 'Program gratis special launching telah berakhir. Informasi harga paket akan diumumkan kemudian.' }}
+                            : 'Program gratis special launching telah berakhir. Berikut harga normal setiap paket.' }}
                     </p>
                     <div v-if="promotionCountdown" class="mx-auto mt-7 max-w-md rounded-2xl border border-sage/15 bg-white p-5 shadow-sm" role="timer" aria-live="off">
                         <p class="text-xs font-semibold text-charcoal/60">Promo berakhir {{ promotionEndsAtLabel }} ({{ promotionTimezone }})</p>
@@ -1143,8 +1248,8 @@ onUnmounted(() => {
                     <article class="soft-card flex flex-col rounded-3xl p-7">
                         <p class="text-xs font-bold tracking-widest text-sage">MULAI DULU</p><h3 class="mt-3 font-display text-2xl">{{ promotionActive ? 'Gratis' : 'Paket awal' }}</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Untuk pasangan dengan rencana di bawah Rp50 juta yang ingin mulai lebih terarah.</p>
                         <div class="my-6 border-y border-charcoal/5 py-5">
-                            <template v-if="promotionActive"><strong class="font-display text-3xl">Rp0</strong><span class="text-sm text-charcoal/50"> / selama special launching</span></template>
-                            <strong v-else class="font-display text-sm">Harga diumumkan kemudian</strong>
+                            <strong class="font-display text-3xl">Rp0</strong><span class="text-sm text-charcoal/50"> / selamanya</span>
+                            <span v-if="promotionActive" class="mt-1 block text-xs text-charcoal/50">Paket dasar gratis, termasuk selama special launching.</span>
                         </div>
                         <ul class="flex-1 space-y-3 text-sm text-charcoal/70"><li>✓ Timeline dasar</li><li>✓ Satu skenario anggaran</li><li>✓ Catat vendor dan checklist</li></ul>
                         <a :href="urls.register" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-sage/30 px-5 text-sm font-semibold text-sage transition hover:bg-sage/5">{{ accountCtaLabel }}</a>
@@ -1153,8 +1258,12 @@ onUnmounted(() => {
                         <span class="absolute -top-3 left-7 rounded-full bg-sage px-4 py-1.5 text-[9px] font-bold tracking-wider text-white">PALING POPULER</span>
                         <p class="mt-3 text-xs font-bold tracking-widest text-sage">UNTUK RENCANA LEBIH BESAR</p><h3 class="mt-3 font-display text-2xl">Bismillah Pro</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Untuk kebutuhan kompleks dan anggaran di atas Rp50 juta.</p>
                         <div class="my-6 border-y border-charcoal/5 py-5">
-                            <template v-if="promotionActive"><strong class="font-display text-2xl">Rp0</strong><span class="mt-1 block text-xs text-charcoal/50">Gratis selama special launching.</span></template>
-                            <strong v-else class="font-display text-sm">Harga diumumkan kemudian</strong>
+                            <template v-if="promotionActive">
+                                <span class="text-sm font-medium text-charcoal/40 line-through">Rp49.000/bln</span>
+                                <div class="mt-1"><strong class="font-display text-4xl text-sage">Rp0</strong><span class="text-sm text-charcoal/50"> /bulan</span></div>
+                                <span class="mt-2 inline-block rounded-full bg-sage/10 px-3 py-1 text-[10px] font-bold tracking-wider text-sage">HEMAT Rp49.000/BLN SELAMA LAUNCHING</span>
+                            </template>
+                            <template v-else><strong class="font-display text-3xl">Rp49.000</strong><span class="text-sm text-charcoal/50"> /bulan</span></template>
                         </div>
                         <ul class="flex-1 space-y-3 text-sm text-charcoal/70"><li>✓ Skenario anggaran tanpa batas</li><li>✓ Ekspor PDF siap dibagikan</li><li>✓ Prioritas rekomendasi vendor lokal</li></ul>
                         <a :href="urls.register" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-5 text-sm font-semibold text-white transition hover:bg-[#74834a]">{{ accountCtaLabel }}</a>
@@ -1162,8 +1271,12 @@ onUnmounted(() => {
                     <article class="soft-card flex flex-col rounded-3xl p-7">
                         <p class="text-xs font-bold tracking-widest text-sage">UNTUK PROFESIONAL</p><h3 class="mt-3 font-display text-2xl">Wedding Organizer</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Lisensi B2B untuk WO yang ingin mengelola rencana klien dengan lebih terstruktur.</p>
                         <div class="my-6 border-y border-charcoal/5 py-5">
-                            <template v-if="promotionActive"><strong class="font-display text-2xl">Rp0</strong><span class="mt-1 block text-xs text-charcoal/50">Gratis selama special launching.</span></template>
-                            <strong v-else class="font-display text-sm">Harga diumumkan kemudian</strong>
+                            <template v-if="promotionActive">
+                                <span class="text-sm font-medium text-charcoal/40 line-through">Rp299.000/bln</span>
+                                <div class="mt-1"><strong class="font-display text-4xl text-sage">Rp0</strong><span class="text-sm text-charcoal/50"> /bulan</span></div>
+                                <span class="mt-2 inline-block rounded-full bg-sage/10 px-3 py-1 text-[10px] font-bold tracking-wider text-sage">HEMAT Rp299.000/BLN SELAMA LAUNCHING</span>
+                            </template>
+                            <template v-else><strong class="font-display text-3xl">Rp299.000</strong><span class="text-sm text-charcoal/50"> /bulan</span></template>
                         </div>
                         <ul class="flex-1 space-y-3 text-sm text-charcoal/70"><li>✓ Alur kerja yang rapi</li><li>✓ Rundown siap dibagikan</li><li>✓ Diskusikan kebutuhan tim</li></ul>
                         <a href="#wo-contact" class="mt-8 inline-flex min-h-12 items-center justify-center rounded-full border border-sage/30 px-5 text-sm font-semibold text-sage transition hover:bg-sage/5">Ajukan demo</a>
@@ -1303,7 +1416,7 @@ onUnmounted(() => {
             <div class="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 text-xs text-charcoal/50 sm:flex-row sm:items-center sm:justify-between lg:px-8">
                 <a :href="urls.home" class="font-display text-lg font-semibold text-charcoal">Bismillah Wedding Planner</a>
                 <p>Semoga ikhtiar kalian dipenuhi ketenangan dan keberkahan.</p>
-                <div class="flex gap-5"><a class="hover:text-sage" :href="urls.login">Masuk</a><a class="hover:text-sage" :href="urls.register">{{ promotionActive ? 'Daftar gratis' : 'Buat akun' }}</a><button type="button" class="hover:text-sage" data-ad-consent="settings" aria-controls="ad-consent-banner">Pengaturan privasi</button></div>
+                <div class="flex gap-5"><a class="hover:text-sage" :href="urls.login">Masuk</a><a class="hover:text-sage" :href="urls.register">{{ promotionActive ? 'Daftar gratis' : 'Buat akun' }}</a></div>
             </div>
         </footer>
     </div>

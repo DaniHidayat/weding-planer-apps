@@ -142,7 +142,7 @@
             <label>ID slot dashboard customer
                 <input name="adsense_dashboard_slot_id" type="text" inputmode="numeric" maxlength="20" value="{{ old('adsense_dashboard_slot_id', $adSense['dashboard_slot_id']) }}" placeholder="0987654321">
             </label>
-            <p class="ad-tracking-note">Buat dua unit Display responsif terpisah di AdSense, lalu masukkan ID-nya di sini. Iklan baru tampil jika konfigurasi aktif dan pengunjung memilih “Izinkan”. Untuk pengunjung di EEA, Inggris, dan Swiss, siapkan Google-certified CMP sesuai persyaratan AdSense.</p>
+            <p class="ad-tracking-note">Buat dua unit Display responsif terpisah di AdSense, lalu masukkan ID-nya di sini. Iklan tampil otomatis saat konfigurasi aktif dan unit sudah terisi. Untuk pengunjung di EEA, Inggris, dan Swiss, siapkan Google-certified CMP sesuai persyaratan AdSense.</p>
             <button class="button button-primary" type="submit">Simpan pengaturan AdSense</button>
         </form>
     </section>

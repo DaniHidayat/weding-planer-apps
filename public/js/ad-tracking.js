@@ -4,10 +4,6 @@
         return;
     }
 
-    const banner = document.getElementById('ad-consent-banner');
-    const warning = root.querySelector('[data-ad-consent-warning]');
-    const acceptButton = root.querySelector('[data-ad-consent="accept"]');
-    const consentKey = 'bismillah_nikah_ad_consent_v2';
     const pageViewEnabled = root.dataset.trackPageview === 'true';
     const pixelsEnabled = root.dataset.pixelsEnabled === 'true';
     const metaPixelId = pixelsEnabled ? root.dataset.metaPixelId : '';
@@ -18,20 +14,10 @@
     const eventName = root.dataset.event;
     const hasPixel = Boolean(metaPixelId || tiktokPixelId || googleAdsConversionId);
     const hasAdsense = Boolean(adsensePublisherId && root.dataset.adsenseEnabled === 'true');
-    let consent = null;
-    let storageAvailable = true;
     let integrationsInitialized = false;
 
     if (!hasPixel && !hasAdsense) {
         return;
-    }
-
-    try {
-        consent = window.localStorage.getItem(consentKey);
-    } catch (error) {
-        storageAvailable = false;
-        warning.hidden = false;
-        acceptButton.disabled = true;
     }
 
     function sanitizeCurrentUrl() {
@@ -207,12 +193,10 @@
         }
 
         const observer = new MutationObserver(() => {
-            if (consent === 'granted' && storageAvailable) {
-                const hasUnrequestedSlot = [...document.querySelectorAll('[data-adsense-slot]')]
-                    .some((slot) => slot.dataset.requested !== 'true');
-                if (hasUnrequestedSlot) {
-                    initializeAdSense();
-                }
+            const hasUnrequestedSlot = [...document.querySelectorAll('[data-adsense-slot]')]
+                .some((slot) => slot.dataset.requested !== 'true');
+            if (hasUnrequestedSlot) {
+                initializeAdSense();
             }
         });
         observer.observe(document.body, { childList: true, subtree: true });
@@ -295,87 +279,16 @@
         }
     }
 
-    function grantConsent(sendPageView, sendConversion) {
+    function startTracking() {
         initializeIntegrations();
-        consent = 'granted';
-        if (sendPageView) {
-            trackPageView();
-        }
-        if (sendConversion && eventName) {
+        trackPageView();
+        if (eventName) {
             trackConversion();
         }
     }
 
-    function revokeConsent() {
-        consent = 'denied';
-        if (window.fbq) {
-            window.fbq('consent', 'revoke');
-        }
-        if (window.ttq && window.ttq.revokeConsent) {
-            window.ttq.revokeConsent();
-        }
-        if (window.gtag) {
-            window.gtag('consent', 'update', {
-                ad_storage: 'denied',
-                ad_user_data: 'denied',
-                ad_personalization: 'denied',
-                analytics_storage: 'denied',
-            });
-        }
-        if (window.adsbygoogle) {
-            window.adsbygoogle.requestNonPersonalizedAds = 1;
-        }
-    }
-
-    function saveConsent(value) {
-        try {
-            window.localStorage.setItem(consentKey, value);
-            storageAvailable = true;
-            warning.hidden = true;
-            acceptButton.disabled = false;
-            return true;
-        } catch (error) {
-            storageAvailable = false;
-            warning.hidden = false;
-            acceptButton.disabled = true;
-            return false;
-        }
-    }
-
-    root.querySelectorAll('[data-ad-consent="accept"]').forEach((button) => {
-        button.addEventListener('click', () => {
-            if (!storageAvailable || !saveConsent('granted')) {
-                return;
-            }
-            banner.hidden = true;
-            grantConsent(true, false);
-        });
-    });
-
-    root.querySelectorAll('[data-ad-consent="reject"]').forEach((button) => {
-        button.addEventListener('click', () => {
-            saveConsent('denied');
-            revokeConsent();
-            banner.hidden = true;
-        });
-    });
-
-    // Tombol "Pengaturan privasi" ada di footer halaman (bukan mengambang).
-    document.addEventListener('click', (event) => {
-        const trigger = event.target.closest('[data-ad-consent="settings"]');
-        if (!trigger) {
-            return;
-        }
-        event.preventDefault();
-        banner.hidden = false;
-        acceptButton.focus();
-    });
-
     sanitizeCurrentUrl();
     observeAdSenseSlots();
-    if (consent === 'granted' && storageAvailable) {
-        grantConsent(true, true);
-    } else if (!consent) {
-        banner.hidden = false;
-    }
+    startTracking();
+    window.addEventListener('load', initializeAdSense);
 })();

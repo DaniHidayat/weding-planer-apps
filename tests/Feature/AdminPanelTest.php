@@ -708,6 +708,47 @@ class AdminPanelTest extends TestCase
             ->assertSee('role="alert"', false);
     }
 
+    public function test_landing_shows_real_social_proof_counts_and_featured_vendors(): void
+    {
+        $customer = $this->makeUser('social-proof@example.test');
+        $city = City::create(['name' => 'Bandung Kota Uji']);
+        $category = VendorCategory::create(['name' => 'Katering Uji']);
+        Wedding::query()->create([
+            'owner_id' => $customer->id,
+            'groom_name' => 'Arif',
+            'bride_name' => 'Dina',
+            'venue_city_id' => $city->id,
+        ]);
+        VendorCatalog::create([
+            'city_id' => $city->id,
+            'vendor_category_id' => $category->id,
+            'name' => 'Katering Berkah Uji',
+            'status' => 'published',
+            'is_featured' => true,
+        ]);
+        VendorCatalog::create([
+            'city_id' => $city->id,
+            'vendor_category_id' => $category->id,
+            'name' => 'Vendor Draf Uji',
+            'status' => 'draft',
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Katering Berkah Uji', false)
+            ->assertDontSee('Vendor Draf Uji', false)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Landing/Index')
+                ->where('socialProof.launching', true)
+                ->where('socialProof.couples', 1)
+                ->where('socialProof.vendors', 1)
+                ->where('socialProof.cities', 1)
+                ->where('socialProof.citiesAvailable', fn (int $count): bool => $count >= 1)
+                ->where('socialProof.vendorCategories.0', 'Katering Uji')
+                ->where('socialProof.featuredVendors.0.name', 'Katering Berkah Uji')
+                ->where('socialProof.featuredVendors.0.city', 'Bandung Kota Uji'));
+    }
+
     public function test_admin_can_set_and_clear_the_landing_promotion_countdown(): void
     {
         $admin = $this->makeUser('promotion-admin@example.test', 'admin');
@@ -874,7 +915,7 @@ class AdminPanelTest extends TestCase
         ])->assertSessionHasErrors('ad_tracking_enabled');
     }
 
-    public function test_ad_pixels_are_not_included_in_admin_pages_and_public_tracking_requires_consent(): void
+    public function test_ad_pixels_are_not_included_in_admin_pages_and_public_tracking_has_no_consent_banner(): void
     {
         $now = now();
         DB::table('app_settings')->insert([
@@ -896,7 +937,7 @@ class AdminPanelTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('id="ad-consent-banner"', false)
+            ->assertDontSee('id="ad-consent-banner"', false)
             ->assertSee('data-meta-pixel-id="123456789012345"', false)
             ->assertSee('js/ad-tracking.js', false)
             ->assertDontSee('connect.facebook.net', false)
@@ -989,7 +1030,7 @@ class AdminPanelTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee('id="ad-consent-banner"', false)
+            ->assertDontSee('id="ad-consent-banner"', false)
             ->assertSee('data-adsense-enabled="true"', false)
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Landing/Index')

@@ -118,7 +118,7 @@
             <section class="page-content">
                 @yield('content')
             </section>
-            <footer class="app-footer"><span>Direncanakan dengan hati <span class="heart">♥</span></span><span>Data tersimpan di akunmu</span><button type="button" class="app-footer-privacy" data-ad-consent="settings" aria-controls="ad-consent-banner">Pengaturan privasi</button></footer>
+            <footer class="app-footer"><span>Direncanakan dengan hati <span class="heart">♥</span></span><span>Data tersimpan di akunmu</span></footer>
         </main>
     </div>
 

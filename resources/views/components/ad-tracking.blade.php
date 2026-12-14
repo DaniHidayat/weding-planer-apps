@@ -14,17 +14,6 @@
         data-event="{{ session('ad_tracking_event', '') }}"
         data-track-pageview="{{ $trackPageView ? 'true' : 'false' }}"
     >
-        <section class="ad-consent-banner" id="ad-consent-banner" aria-labelledby="ad-consent-title" hidden>
-            <div class="ad-consent-copy">
-                <h2 id="ad-consent-title">Pilihan privasi</h2>
-                <p>Dengan mengizinkan, kunjungan, pendaftaran, dan login dapat diukur oleh Meta, TikTok, dan Google Ads; unit iklan Google AdSense juga dapat dimuat. Semuanya hanya aktif setelah persetujuan, dan pilihan bisa diubah kapan saja.</p>
-                <p class="ad-consent-warning" data-ad-consent-warning role="status" hidden>Browser tidak dapat menyimpan pilihan privasi, jadi pelacakan dan iklan tetap dinonaktifkan.</p>
-            </div>
-            <div class="ad-consent-actions">
-                <button type="button" class="ad-consent-button ad-consent-reject" data-ad-consent="reject">Tolak</button>
-                <button type="button" class="ad-consent-button ad-consent-accept" data-ad-consent="accept">Izinkan</button>
-            </div>
-        </section>
     </div>
     <script defer src="{{ asset('js/ad-tracking.js') }}?v={{ filemtime(public_path('js/ad-tracking.js')) }}"></script>
 @endif

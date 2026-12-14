@@ -46,6 +46,22 @@ Route::get('/', function () {
         ->whereIn('key', ['adsense_enabled', 'adsense_publisher_id', 'adsense_landing_slot_id'])
         ->pluck('value', 'key');
 
+    // Bukti sosial dari data asli (bukan angka karangan): jumlah pasangan,
+    // vendor katalog yang sudah terbit, dan kota jangkauannya. Selama fase
+    // launching (pengguna & vendor masih sedikit) landing menonjolkan metrik
+    // yang sudah tersedia sejak hari pertama: kota pilihan & kategori vendor.
+    $publishedVendors = DB::table('vendor_catalog')->where('status', 'published');
+    $coupleCount = DB::table('weddings')->count();
+    $vendorCount = (clone $publishedVendors)->count();
+    $vendorCityCount = (clone $publishedVendors)->whereNotNull('city_id')->distinct()->count('city_id');
+    $featuredVendors = (clone $publishedVendors)
+        ->leftJoin('cities', 'cities.id', '=', 'vendor_catalog.city_id')
+        ->leftJoin('vendor_categories', 'vendor_categories.id', '=', 'vendor_catalog.vendor_category_id')
+        ->orderByDesc('vendor_catalog.is_featured')
+        ->orderBy('vendor_catalog.name')
+        ->limit(6)
+        ->get(['vendor_catalog.name', 'cities.name as city_name', 'vendor_categories.name as category_name']);
+
     return Inertia::render('Landing/Index', [
         'urls' => [
             'home' => route('home'),
@@ -58,6 +74,22 @@ Route::get('/', function () {
             'enabled' => $adSenseSettings->get('adsense_enabled') === '1',
             'publisherId' => (string) $adSenseSettings->get('adsense_publisher_id', ''),
             'landingSlotId' => (string) $adSenseSettings->get('adsense_landing_slot_id', ''),
+        ],
+        'socialProof' => [
+            'launching' => $coupleCount < 10 && $vendorCount < 10,
+            'couples' => $coupleCount,
+            'vendors' => $vendorCount,
+            'cities' => $vendorCityCount > 0
+                ? $vendorCityCount
+                : DB::table('weddings')->whereNotNull('venue_city_id')->distinct()->count('venue_city_id'),
+            'citiesAvailable' => DB::table('cities')->count(),
+            'vendorCategoryCount' => DB::table('vendor_categories')->count(),
+            'vendorCategories' => DB::table('vendor_categories')->orderBy('sort_order')->orderBy('name')->pluck('name')->take(8)->all(),
+            'featuredVendors' => $featuredVendors->map(fn ($vendor) => [
+                'name' => $vendor->name,
+                'category' => $vendor->category_name,
+                'city' => $vendor->city_name,
+            ])->all(),
         ],
         'minWeddingDate' => now()->toDateString(),
         'promotionEndsAt' => $promotionEndsAt?->toIso8601String(),
