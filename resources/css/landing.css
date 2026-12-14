@@ -50,6 +50,46 @@
     box-shadow: inset 0 0 0 1px rgba(201, 168, 106, .35), 0 28px 60px -34px rgba(49, 58, 39, .55);
 }
 
+/* Marquee seserahan: bergerak otomatis dari kiri ke kanan. */
+.seserahan-marquee {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 7%, black 93%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 7%, black 93%, transparent);
+}
+
+.seserahan-track {
+    display: flex;
+    width: max-content;
+    gap: 1rem;
+    animation: seserahan-run 46s linear infinite;
+}
+
+.seserahan-marquee:hover .seserahan-track,
+.seserahan-marquee:focus-within .seserahan-track {
+    animation-play-state: paused;
+}
+
+@keyframes seserahan-run {
+    from {
+        transform: translateX(-50%);
+    }
+    to {
+        transform: translateX(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .seserahan-marquee {
+        overflow-x: auto;
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    .seserahan-track {
+        animation: none;
+    }
+}
+
 /* Strip batik (motif kawung) sebagai pembatas khas Nusantara. */
 .batik-strip {
     background-color: #f6efe0;

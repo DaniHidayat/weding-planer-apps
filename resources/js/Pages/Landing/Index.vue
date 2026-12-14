@@ -70,6 +70,21 @@ const socialProofStats = computed(() => [
 // Fase launching: pengguna/vendor masih sedikit, jadi yang ditonjolkan metrik
 // yang sudah besar sejak hari pertama (kota pilihan & kategori vendor) —
 // tetap angka asli, tanpa menampilkan jumlah pengguna awal yang kecil.
+// Ide tema kotak seserahan khas Indonesia (foto hantaran asli).
+const seserahanItems = [
+    { name: 'Perangkat Salat', category: 'Ibadah', contents: 'Mukena, Al-Qur\'an, sajadah, tasbih', image: 'perangkat-salat' },
+    { name: 'Tas & Sepatu', category: 'Busana', contents: 'Tas, sepatu, dompet', image: 'tas-sepatu' },
+    { name: 'Handuk & Mandi', category: 'Perawatan', contents: 'Handuk, sabun, parfum', image: 'handuk-mandi' },
+    { name: 'Skincare & Kosmetik', category: 'Perawatan', contents: 'Skincare, bedak, lipstik', image: 'skincare' },
+    { name: 'Kain & Batik', category: 'Busana', contents: 'Batik, sarung, selendang', image: 'kain-batik' },
+    { name: 'Perhiasan', category: 'Aksesoris', contents: 'Cincin, gelang, liontin', image: 'perhiasan' },
+    { name: 'Kue & Manisan', category: 'Hantaran', contents: 'Kue basah, cokelat, permen', image: 'kue-manisan' },
+    { name: 'Buah & Hantaran', category: 'Hantaran', contents: 'Buah segar, kue keranjang', image: 'buah-hantaran' },
+    { name: 'Parcel Makanan', category: 'Hantaran', contents: 'Kopi, teh, makanan kering', image: 'parcel-makanan' },
+    { name: 'Box & Dekorasi', category: 'Kemasan', contents: 'Box, pita, bunga', image: 'box-dekorasi' },
+];
+const seserahanLoop = computed(() => [...seserahanItems, ...seserahanItems]);
+
 const isLaunching = computed(() => socialProof.value.launching ?? (socialProof.value.couples < 10 && socialProof.value.vendors < 10));
 const launchStats = computed(() => [
     { value: `${(socialProof.value.citiesAvailable ?? 0).toLocaleString('id-ID')}`, label: 'Kota pilihan venue', hint: 'Tersedia sejak hari pertama' },
@@ -1123,7 +1138,52 @@ onUnmounted(() => {
                 </div>
             </section>
 
-            <section v-if="hasSocialProof" class="mx-auto max-w-7xl px-5 pb-20 lg:px-8 lg:pb-24" aria-label="Bukti sosial">
+            <section class="relative overflow-hidden bg-[#f7f4ed] py-16 lg:py-20" aria-labelledby="seserahan-title">
+                <div class="mx-auto max-w-7xl px-5 lg:px-8">
+                    <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                        <div>
+                            <p class="text-[10px] font-bold tracking-[.2em] text-sage">IDE SESERAHAN</p>
+                            <h2 id="seserahan-title" class="mt-4 max-w-xl font-display text-3xl leading-tight sm:text-4xl">Sepuluh kotak, penuh doa dan perhatian.</h2>
+                        </div>
+                        <p class="max-w-sm text-sm leading-6 text-charcoal/60">Sepuluh tema kotak seserahan khas Indonesia—tinggal pilih, sesuaikan isinya, lalu susun anggarannya.</p>
+                    </div>
+                </div>
+
+                <div class="seserahan-marquee mt-10" role="region" aria-label="Daftar ide isi kotak seserahan">
+                    <div class="seserahan-track">
+                        <article
+                            v-for="(item, index) in seserahanLoop"
+                            :key="`${item.image}-${index}`"
+                            class="w-44 shrink-0 rounded-[1.4rem] border border-charcoal/5 bg-white p-4 shadow-sm sm:w-52"
+                            :aria-hidden="index >= seserahanItems.length ? 'true' : undefined"
+                        >
+                            <div class="aspect-square w-full overflow-hidden rounded-2xl bg-[#f7f4ed]">
+                                <img
+                                    :src="`/images/seserahan/${item.image}.jpg`"
+                                    :alt="`Kotak seserahan tema ${item.name}`"
+                                    class="h-full w-full object-cover"
+                                    width="240"
+                                    height="240"
+                                    loading="lazy"
+                                    decoding="async"
+                                >
+                            </div>
+                            <div class="mt-3">
+                                <p class="text-[9px] font-bold uppercase tracking-[.14em] text-sage">{{ item.category }}</p>
+                                <h3 class="mt-1 text-sm font-semibold leading-tight text-charcoal">{{ item.name }}</h3>
+                                <p class="mt-1 line-clamp-2 min-h-[2.5rem] text-xs leading-5 text-charcoal/55">{{ item.contents }}</p>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="mx-auto mt-8 flex max-w-7xl flex-col gap-2 px-5 text-xs text-charcoal/50 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+                    <p>Geser atau tahan kursor untuk membaca. Setiap tema bisa disesuaikan dengan adat dan kemampuan kalian.</p>
+                    <a :href="urls.register" class="font-semibold text-sage underline-offset-4 hover:underline">Susun seserahan kalian →</a>
+                </div>
+            </section>
+
+            <section v-if="hasSocialProof" class="mx-auto max-w-7xl px-5 py-20 lg:px-8 lg:py-24" aria-label="Bukti sosial">
                 <div class="rounded-[2rem] border border-charcoal/5 bg-white/70 px-6 py-10 sm:px-10">
                     <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
                         <div>
