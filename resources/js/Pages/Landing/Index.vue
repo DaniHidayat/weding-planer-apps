@@ -92,6 +92,28 @@ const launchStats = computed(() => [
 ].filter((stat) => stat.value !== '0'));
 
 const mobileMenuOpen = ref(false);
+// Latar hero berganti otomatis: 3 desain bernuansa pernikahan Indonesia.
+const heroSlides = [
+    {
+        src: '/images/landing/hero-pelaminan-1.jpg',
+        alt: 'Dekorasi pelaminan putih dengan sofa pengantin dan rangkaian bunga',
+        position: 'object-[50%_52%]',
+        overlay: 'hero-overlay-cream',
+    },
+    {
+        src: '/images/landing/hero-pelaminan-2.jpg',
+        alt: 'Dekorasi akad outdoor dengan kain putih, bunga, dan kursi pengantin',
+        position: 'object-[50%_50%]',
+        overlay: 'hero-overlay-gold',
+    },
+    {
+        src: '/images/landing/hero-pelaminan-3.jpg',
+        alt: 'Dekorasi pelaminan hijau dengan sofa putih dan lampu hangat',
+        position: 'object-[50%_54%]',
+        overlay: 'hero-overlay-sage',
+    },
+];
+const heroSlide = ref(0);
 const openFaq = ref<number | null>(null);
 const captchaContainer = ref<HTMLDivElement | null>(null);
 const captchaLoadError = ref('');
@@ -420,6 +442,7 @@ function demoRowValue(row: DemoFeatureRow): string {
 }
 
 let promotionTimer: number | undefined;
+let heroSlideTimer: number | undefined;
 let recaptchaWidgetId: number | undefined;
 
 const faqItems = computed(() => [
@@ -594,9 +617,34 @@ function handleRegisterFormSubmit(): void {
     sendLandingEvent('register_click', 'Form pendaftaran');
 }
 
+function startHeroSlideshow(): void {
+    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    window.clearInterval(heroSlideTimer);
+    heroSlideTimer = window.setInterval(() => {
+        if (document.hidden) {
+            return;
+        }
+        heroSlide.value = (heroSlide.value + 1) % heroSlides.length;
+    }, 7000);
+}
+
+function pauseHeroSlideshow(): void {
+    window.clearInterval(heroSlideTimer);
+    heroSlideTimer = undefined;
+}
+
+function selectHeroSlide(index: number): void {
+    heroSlide.value = index;
+    startHeroSlideshow();
+}
+
 onMounted(() => {
     loadRecaptcha();
     document.addEventListener('click', handleLandingClick, true);
+    startHeroSlideshow();
 
     if (promotionEndTimestamp !== null) {
         promotionTimer = window.setInterval(() => {
@@ -617,6 +665,9 @@ onUnmounted(() => {
     }
     if (promotionTimer !== undefined) {
         window.clearInterval(promotionTimer);
+    }
+    if (heroSlideTimer !== undefined) {
+        window.clearInterval(heroSlideTimer);
     }
 });
 </script>
@@ -684,29 +735,45 @@ onUnmounted(() => {
             <section class="relative isolate overflow-hidden">
                 <div class="absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" aria-hidden="true"></div>
                 <div class="absolute inset-0 -z-10 hidden sm:block" aria-hidden="true">
-                    <img
-                        :src="'/images/landing/hero-couple.jpg'"
-                        alt=""
-                        class="h-full w-full object-cover object-[64%_42%] lg:object-[58%_48%]"
-                        loading="eager"
-                        decoding="async"
-                        fetchpriority="high"
+                    <div
+                        v-for="(slide, index) in heroSlides"
+                        :key="slide.src"
+                        class="absolute inset-0 transition-opacity duration-[1400ms] ease-out"
+                        :class="heroSlide === index ? 'opacity-100' : 'opacity-0'"
                     >
-                    <div class="absolute inset-0 bg-gradient-to-r from-cream/95 via-cream/72 to-cream/15"></div>
+                        <img
+                            :src="slide.src"
+                            alt=""
+                            class="hero-slide-img h-full w-full object-cover"
+                            :class="[slide.position, heroSlide === index ? 'is-active' : '']"
+                            loading="eager"
+                            decoding="async"
+                            :fetchpriority="index === 0 ? 'high' : 'low'"
+                        >
+                        <div class="absolute inset-0" :class="slide.overlay"></div>
+                    </div>
                     <div class="absolute inset-0 bg-gradient-to-b from-cream/30 via-transparent to-cream"></div>
                     <div class="batik-pattern absolute inset-0 opacity-[.13] mix-blend-multiply [mask-image:linear-gradient(90deg,black,transparent_62%)]"></div>
                 </div>
                 <div class="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-5 md:pb-16 md:pt-7 lg:grid-cols-[.95fr_1.05fr] lg:gap-8 lg:px-8 lg:pb-20 lg:pt-8">
                     <div class="relative z-10">
-                        <div class="hero-indonesia-frame relative mb-6 overflow-hidden rounded-[1.7rem] border border-white/60 sm:hidden">
-                            <img
-                                :src="'/images/landing/hero-couple.jpg'"
-                                alt="Pasangan pengantin berfoto dengan buket bunga di bawah cahaya matahari"
-                                class="h-52 w-full object-cover object-[center_38%]"
-                                loading="eager"
-                                decoding="async"
-                                fetchpriority="high"
+                        <div class="hero-indonesia-frame relative mb-6 h-52 overflow-hidden rounded-[1.7rem] border border-white/60 sm:hidden">
+                            <div
+                                v-for="(slide, index) in heroSlides"
+                                :key="`mobile-${slide.src}`"
+                                class="absolute inset-0 transition-opacity duration-[1400ms]"
+                                :class="heroSlide === index ? 'opacity-100' : 'opacity-0'"
                             >
+                                <img
+                                    :src="slide.src"
+                                    :alt="slide.alt"
+                                    class="hero-slide-img h-full w-full object-cover"
+                                    :class="[slide.position, heroSlide === index ? 'is-active' : '']"
+                                    loading="eager"
+                                    decoding="async"
+                                    :fetchpriority="index === 0 ? 'high' : 'low'"
+                                >
+                            </div>
                             <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-charcoal/60 to-transparent px-4 pb-3 pt-10">
                                 <p class="text-[9px] font-bold uppercase tracking-[.18em] text-[#f0dcc0]">Pengajian &bull; Siraman &bull; Akad &bull; Resepsi</p>
                                 <p class="mt-1 text-[10px] text-white/85">Hari yang sedang kalian siapkan dengan tenang</p>
@@ -721,10 +788,10 @@ onUnmounted(() => {
                             </span>
                         </div>
                         <h1 class="max-w-2xl font-display text-4xl leading-[1.13] tracking-tight text-charcoal sm:text-5xl lg:text-[3.55rem]">
-                            Persiapan Nikah Harusnya Jadi Momen Bahagia, Bukan Sumber Stres.
+                            Atur budget, checklist, dan vendor pernikahan dalam <span class="text-sage">satu aplikasi</span>.
                         </h1>
                         <p class="mt-6 max-w-xl text-base leading-7 text-charcoal/65 sm:text-lg">
-                            Dari pengajian dan siraman, akad nikah, seserahan, sampai resepsi — semua direncanakan tanpa drama dan tanpa over-budget, dalam satu tempat.
+                            Dari perencanaan pernikahan hingga hari resepsi: anggaran, checklist, dan vendor tersusun rapi supaya persiapan terasa lebih tenang.
                         </p>
                         <p class="mt-3 text-sm italic text-sage">Satu langkah kecil hari ini, untuk ikhtiar yang lebih tenang bersama.</p>
                         <div class="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -744,6 +811,29 @@ onUnmounted(() => {
                             <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Seserahan &amp; hantaran</span>
                             <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Katering &amp; buku tamu</span>
                             <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ MUA, pelaminan &amp; MC</span>
+                        </div>
+                        <div
+                            class="mt-4 flex items-center gap-1"
+                            aria-label="Pilih latar hero"
+                            @mouseenter="pauseHeroSlideshow"
+                            @mouseleave="startHeroSlideshow"
+                            @focusin="pauseHeroSlideshow"
+                            @focusout="startHeroSlideshow"
+                        >
+                            <button
+                                v-for="(slide, index) in heroSlides"
+                                :key="`hero-dot-${slide.src}`"
+                                type="button"
+                                class="group flex h-7 items-center px-0.5"
+                                :aria-label="`Tampilkan latar ${index + 1}`"
+                                :aria-pressed="heroSlide === index"
+                                @click="selectHeroSlide(index)"
+                            >
+                                <span
+                                    class="h-1.5 rounded-full transition-all duration-300"
+                                    :class="heroSlide === index ? 'w-6 bg-sage' : 'w-1.5 bg-charcoal/20 group-hover:bg-charcoal/40'"
+                                ></span>
+                            </button>
                         </div>
                     </div>
 
