@@ -51,16 +51,23 @@ class GiftItemTemplateSeeder extends Seeder
     public function run(): void
     {
         foreach (self::ITEMS as $sortOrder => [$name, $purchaseUrl, $price, $category]) {
-            if (! DB::table('gift_item_templates')->where('name', $name)->exists()) {
-                DB::table('gift_item_templates')->insert([
+            $values = [
+                'purchase_url' => $purchaseUrl,
+                'price' => $price,
+                'category' => $category,
+                'sort_order' => $sortOrder,
+                'updated_at' => now(),
+            ];
+
+            // Data yang sudah ada diperbarui, yang belum ada ditambahkan.
+            // Aman dijalankan berkali-kali tanpa menghapus data customer.
+            if (DB::table('gift_item_templates')->where('name', $name)->exists()) {
+                DB::table('gift_item_templates')->where('name', $name)->update($values);
+            } else {
+                DB::table('gift_item_templates')->insert($values + [
                     'id' => (string) Str::uuid(),
                     'name' => $name,
-                    'purchase_url' => $purchaseUrl,
-                    'price' => $price,
-                    'category' => $category,
-                    'sort_order' => $sortOrder,
                     'created_at' => now(),
-                    'updated_at' => now(),
                 ]);
             }
         }
