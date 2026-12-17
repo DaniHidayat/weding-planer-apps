@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-app-theme="{{ \App\Support\AppTheme::currentKey() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -225,6 +225,7 @@
             .error-button { transition: none; }
         }
     </style>
+    @include('components.app-theme')
 </head>
 <body>
     <main class="error-shell" role="main">

@@ -92,28 +92,6 @@ const launchStats = computed(() => [
 ].filter((stat) => stat.value !== '0'));
 
 const mobileMenuOpen = ref(false);
-// Latar hero berganti otomatis: 3 desain bernuansa pernikahan Indonesia.
-const heroSlides = [
-    {
-        src: '/images/landing/hero-pelaminan-3.jpg',
-        alt: 'Dekorasi pelaminan hijau dengan sofa putih dan lampu hangat',
-        position: 'object-[50%_54%]',
-        overlay: 'hero-overlay-sage',
-    },
-    {
-        src: '/images/landing/hero-pelaminan-2.jpg',
-        alt: 'Dekorasi akad outdoor dengan kain putih, bunga, dan kursi pengantin',
-        position: 'object-[50%_50%]',
-        overlay: 'hero-overlay-gold',
-    },
-    {
-        src: '/images/landing/hero-pelaminan-1.jpg',
-        alt: 'Dekorasi pelaminan putih dengan sofa pengantin dan rangkaian bunga',
-        position: 'object-[50%_52%]',
-        overlay: 'hero-overlay-cream',
-    },
-];
-const heroSlide = ref(0);
 const openFaq = ref<number | null>(null);
 const captchaContainer = ref<HTMLDivElement | null>(null);
 const captchaLoadError = ref('');
@@ -442,7 +420,6 @@ function demoRowValue(row: DemoFeatureRow): string {
 }
 
 let promotionTimer: number | undefined;
-let heroSlideTimer: number | undefined;
 let recaptchaWidgetId: number | undefined;
 
 const faqItems = computed(() => [
@@ -617,34 +594,9 @@ function handleRegisterFormSubmit(): void {
     sendLandingEvent('register_click', 'Form pendaftaran');
 }
 
-function startHeroSlideshow(): void {
-    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-    }
-
-    window.clearInterval(heroSlideTimer);
-    heroSlideTimer = window.setInterval(() => {
-        if (document.hidden) {
-            return;
-        }
-        heroSlide.value = (heroSlide.value + 1) % heroSlides.length;
-    }, 7000);
-}
-
-function pauseHeroSlideshow(): void {
-    window.clearInterval(heroSlideTimer);
-    heroSlideTimer = undefined;
-}
-
-function selectHeroSlide(index: number): void {
-    heroSlide.value = index;
-    startHeroSlideshow();
-}
-
 onMounted(() => {
     loadRecaptcha();
     document.addEventListener('click', handleLandingClick, true);
-    startHeroSlideshow();
 
     if (promotionEndTimestamp !== null) {
         promotionTimer = window.setInterval(() => {
@@ -665,9 +617,6 @@ onUnmounted(() => {
     }
     if (promotionTimer !== undefined) {
         window.clearInterval(promotionTimer);
-    }
-    if (heroSlideTimer !== undefined) {
-        window.clearInterval(heroSlideTimer);
     }
 });
 </script>
@@ -732,58 +681,24 @@ onUnmounted(() => {
         </header>
 
         <main>
-            <section class="relative isolate overflow-hidden">
-                <div class="absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#c9a86a]/70 to-transparent" aria-hidden="true"></div>
-                <div class="absolute inset-0 -z-10 hidden sm:block" aria-hidden="true">
-                    <div
-                        v-for="(slide, index) in heroSlides"
-                        :key="slide.src"
-                        class="absolute inset-0 transition-opacity duration-[1400ms] ease-out"
-                        :class="heroSlide === index ? 'opacity-100' : 'opacity-0'"
-                    >
-                        <img
-                            :src="slide.src"
-                            alt=""
-                            class="hero-slide-img h-full w-full object-cover"
-                            :class="[slide.position, heroSlide === index ? 'is-active' : '']"
-                            loading="eager"
-                            decoding="async"
-                            :fetchpriority="index === 0 ? 'high' : 'low'"
-                        >
-                        <div class="absolute inset-0" :class="slide.overlay"></div>
-                    </div>
-                    <div class="absolute inset-0 bg-gradient-to-b from-cream/30 via-transparent to-cream"></div>
-                    <div class="batik-pattern absolute inset-0 opacity-[.13] mix-blend-multiply [mask-image:linear-gradient(90deg,black,transparent_62%)]"></div>
+            <section class="relative isolate overflow-hidden bg-[#f8f5ef]">
+                <div class="absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-[#c9a86a]/60 to-transparent" aria-hidden="true"></div>
+                <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+                    <div class="hero-glow-cool absolute -right-32 -top-40 h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(154,169,124,0.20),transparent_68%)]"></div>
+                    <div class="hero-glow-warm absolute -bottom-48 -left-32 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(201,168,106,0.16),transparent_68%)]"></div>
+                    <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-cream"></div>
                 </div>
-                <div class="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-12 pt-5 md:pb-16 md:pt-7 lg:grid-cols-[.95fr_1.05fr] lg:gap-8 lg:px-8 lg:pb-20 lg:pt-8">
+                <div class="mx-auto grid max-w-7xl items-start gap-10 px-5 pb-14 pt-8 md:pb-20 md:pt-12 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:px-8 lg:pb-24 lg:pt-16">
                     <div class="relative z-10">
-                        <div class="hero-indonesia-frame relative mb-6 h-52 overflow-hidden rounded-[1.7rem] border border-white/60 sm:hidden">
-                            <div
-                                v-for="(slide, index) in heroSlides"
-                                :key="`mobile-${slide.src}`"
-                                class="absolute inset-0 transition-opacity duration-[1400ms]"
-                                :class="heroSlide === index ? 'opacity-100' : 'opacity-0'"
-                            >
-                                <img
-                                    :src="slide.src"
-                                    :alt="slide.alt"
-                                    class="hero-slide-img h-full w-full object-cover"
-                                    :class="[slide.position, heroSlide === index ? 'is-active' : '']"
-                                    loading="eager"
-                                    decoding="async"
-                                    :fetchpriority="index === 0 ? 'high' : 'low'"
-                                >
-                            </div>
-                        </div>
-                        <div class="mb-4 flex flex-wrap items-center gap-2">
-                            <span class="inline-flex items-center gap-2 rounded-full border border-sage/20 bg-white/70 px-4 py-2 text-[10px] font-bold tracking-[.16em] text-sage">
+                        <div class="mb-5 flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-2 rounded-full border border-sage/20 bg-white px-4 py-2 text-[10px] font-bold tracking-[.16em] text-sage shadow-sm shadow-sage/5">
                                 <span class="h-1.5 w-1.5 rounded-full bg-sage"></span> BISMILLAH, KITA MULAI
                             </span>
-                            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/30 bg-[#f6efe1]/80 px-3 py-2 text-[10px] font-semibold tracking-[.08em] text-[#9a7b45]">
+                            <span class="inline-flex items-center gap-1.5 rounded-full border border-[#c9a86a]/30 bg-[#f6efe1] px-3 py-2 text-[10px] font-semibold tracking-[.08em] text-[#9a7b45]">
                                 <span aria-hidden="true">✿</span> Dari lamaran sampai resepsi
                             </span>
                         </div>
-                        <h1 class="max-w-2xl font-display text-4xl leading-[1.13] tracking-tight text-charcoal sm:text-5xl lg:text-[3.55rem]">
+                        <h1 class="max-w-2xl font-display text-4xl leading-[1.12] tracking-tight text-charcoal sm:text-5xl lg:text-[3.6rem]">
                             Atur budget, checklist, dan vendor pernikahan dalam <span class="text-sage">satu aplikasi</span>.
                         </h1>
                         <p class="mt-6 max-w-xl text-base leading-7 text-charcoal/65 sm:text-lg">
@@ -794,7 +709,7 @@ onUnmounted(() => {
                             <a :href="urls.register" class="cta-bounce inline-flex min-h-12 items-center justify-center rounded-full bg-sage px-7 text-sm font-semibold text-white shadow-xl shadow-sage/20 transition hover:-translate-y-0.5 hover:bg-[#74834a]">
                                 {{ promotionActive ? 'Mulai Rencanakan Gratis' : 'Mulai Rencanakan' }} <span class="ml-2">→</span>
                             </a>
-                            <a href="#demo-app" class="inline-flex min-h-12 items-center justify-center rounded-full border border-charcoal/15 bg-white/60 px-7 text-sm font-semibold text-charcoal transition hover:border-sage/50 hover:bg-white">
+                            <a href="#demo-app" class="inline-flex min-h-12 items-center justify-center rounded-full border border-charcoal/15 bg-white px-7 text-sm font-semibold text-charcoal transition hover:border-sage/50 hover:bg-white">
                                 Lihat Demo Aplikasi
                             </a>
                         </div>
@@ -802,40 +717,17 @@ onUnmounted(() => {
                             Sudah punya akun?
                             <a :href="urls.login" class="font-bold text-sage underline-offset-4 hover:underline">Masuk</a>
                         </p>
-                        <div class="mt-6 flex flex-wrap gap-2" aria-label="Rangkaian acara pernikahan Indonesia">
-                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Akad nikah</span>
-                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Seserahan &amp; hantaran</span>
-                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Katering &amp; buku tamu</span>
-                            <span class="rounded-full border border-[#c9a86a]/35 bg-white/70 px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ MUA, pelaminan &amp; MC</span>
-                        </div>
-                        <div
-                            class="mt-4 flex items-center gap-1"
-                            aria-label="Pilih latar hero"
-                            @mouseenter="pauseHeroSlideshow"
-                            @mouseleave="startHeroSlideshow"
-                            @focusin="pauseHeroSlideshow"
-                            @focusout="startHeroSlideshow"
-                        >
-                            <button
-                                v-for="(slide, index) in heroSlides"
-                                :key="`hero-dot-${slide.src}`"
-                                type="button"
-                                class="group flex h-7 items-center px-0.5"
-                                :aria-label="`Tampilkan latar ${index + 1}`"
-                                :aria-pressed="heroSlide === index"
-                                @click="selectHeroSlide(index)"
-                            >
-                                <span
-                                    class="h-1.5 rounded-full transition-all duration-300"
-                                    :class="heroSlide === index ? 'w-6 bg-sage' : 'w-1.5 bg-charcoal/20 group-hover:bg-charcoal/40'"
-                                ></span>
-                            </button>
+                        <div class="mt-7 flex flex-wrap gap-2" aria-label="Rangkaian acara pernikahan Indonesia">
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Akad nikah</span>
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Seserahan &amp; hantaran</span>
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ Katering &amp; buku tamu</span>
+                            <span class="rounded-full border border-[#c9a86a]/35 bg-white px-3 py-1.5 text-[10px] font-semibold text-[#8a6d3b]">✿ MUA, pelaminan &amp; MC</span>
                         </div>
                     </div>
 
                     <div id="demo" class="relative">
-                        <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#e7d8c8]/50 blur-3xl"></div>
-                        <div class="dashboard-frame hero-reveal hero-reveal-1 relative rounded-[1.6rem] p-3 sm:rotate-[1.2deg] sm:p-5">
+                        <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#e7d8c8]/40 blur-3xl"></div>
+                        <div class="dashboard-frame hero-reveal hero-reveal-1 relative rounded-[1.6rem] p-3 sm:p-5">
                             <div class="overflow-hidden rounded-[1.1rem] border border-charcoal/5 bg-white">
                                 <div class="flex items-center justify-between border-b border-charcoal/5 px-4 py-3 sm:px-6">
                                     <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[#dba69b]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#e7c77f]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#a7ba9b]"></span></div>
@@ -937,7 +829,6 @@ onUnmounted(() => {
                     </div>
                 </div>
             </section>
-            <div class="batik-strip h-9 border-y border-[#c9a86a]/30 opacity-70" aria-hidden="true"></div>
 
             <section class="border-b border-charcoal/5 bg-white/75">
                 <div class="mx-auto grid max-w-7xl gap-5 px-5 py-6 text-center sm:grid-cols-3 lg:px-8">
@@ -1532,23 +1423,20 @@ onUnmounted(() => {
             </section>
 
             <section id="daftar" class="px-5 py-14 sm:py-20 lg:px-8 lg:py-24">
-                <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-[#2f4035] px-6 py-10 text-white sm:px-12 sm:py-14">
-                    <img
-                        :src="'/images/landing/cta-couple.jpg'"
-                        alt="Pasangan pengantin merayakan momen bahagia"
-                        class="absolute inset-0 h-full w-full object-cover opacity-40"
-                        loading="lazy"
-                        decoding="async"
-                    >
-                    <div class="absolute inset-0 bg-gradient-to-r from-[#2f4035] via-[#2f4035]/92 to-[#2f4035]/55"></div>
+                <div class="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] border border-charcoal/10 bg-white px-6 py-10 shadow-[0_24px_60px_-42px_rgba(15,23,42,.22)] sm:px-12 sm:py-14">
+                    <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-sage/60 to-transparent" aria-hidden="true"></div>
                     <div class="relative grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
-                        <div><p class="text-[10px] font-bold tracking-[.2em] text-[#cbd7b8]">MULAI DENGAN LANGKAH KECIL</p><h2 class="mt-4 font-display text-3xl leading-tight sm:text-4xl">Siap wujudkan pernikahan impianmu?</h2><p class="mt-4 text-sm leading-6 text-white/65">{{ promotionActive ? 'Buat akun gratis, lalu susun rencana yang terasa paling sesuai untuk kalian.' : 'Buat akun, lalu susun rencana yang terasa paling sesuai untuk kalian.' }}</p></div>
-                        <form method="GET" :action="urls.register" class="grid gap-3 rounded-2xl bg-white p-4 sm:grid-cols-2 sm:p-5" @submit="handleRegisterFormSubmit">
+                        <div>
+                            <p class="text-[10px] font-bold tracking-[.2em] text-sage">MULAI DENGAN LANGKAH KECIL</p>
+                            <h2 class="mt-4 font-display text-3xl leading-tight text-charcoal sm:text-4xl">Siap wujudkan pernikahan impianmu?</h2>
+                            <p class="mt-4 text-sm leading-6 text-charcoal/65">{{ promotionActive ? 'Buat akun gratis, lalu susun rencana yang terasa paling sesuai untuk kalian.' : 'Buat akun, lalu susun rencana yang terasa paling sesuai untuk kalian.' }}</p>
+                        </div>
+                        <form method="GET" :action="urls.register" class="grid gap-3 rounded-2xl border border-charcoal/10 bg-white p-4 sm:grid-cols-2 sm:p-5" @submit="handleRegisterFormSubmit">
                             <label class="grid gap-2 text-xs font-semibold text-charcoal/70 sm:col-span-2">Email aktif
-                                <input class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm text-charcoal outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/10" type="email" name="email" autocomplete="email" placeholder="kamu@email.com" required>
+                                <input class="min-h-12 rounded-xl border border-charcoal/10 bg-white px-4 text-sm text-charcoal outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/10" type="email" name="email" autocomplete="email" placeholder="kamu@email.com" required>
                             </label>
                             <label class="grid gap-2 text-xs font-semibold text-charcoal/70 sm:col-span-2">Rencana tanggal nikah
-                                <input class="min-h-12 rounded-xl border border-charcoal/10 px-4 text-sm text-charcoal outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/10" type="date" name="wedding_date" :min="minWeddingDate" required>
+                                <input class="min-h-12 rounded-xl border border-charcoal/10 bg-white px-4 text-sm text-charcoal outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/10" type="date" name="wedding_date" :min="minWeddingDate" required>
                             </label>
                             <button class="min-h-12 rounded-full bg-sage px-5 text-sm font-semibold text-white transition hover:bg-[#74834a] sm:col-span-2" type="submit">Daftar Sekarang <span aria-hidden="true">→</span></button>
                             <p class="text-center text-[10px] leading-5 text-charcoal/45 sm:col-span-2">Email dan tanggal akan membantu memulai pendaftaran. Kamu bisa meninjau detail rencana setelah membuat akun.</p>

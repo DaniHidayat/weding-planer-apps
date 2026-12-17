@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\VendorCatalog;
 use App\Models\VendorCategory;
 use App\Models\Wedding;
+use App\Support\AppTheme;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -362,10 +363,13 @@ class AdminController extends Controller
                 'adsense_landing_slot_id',
                 'adsense_dashboard_slot_id',
                 'ai_assistant_enabled',
+                'app_theme',
             ])
             ->pluck('value', 'key');
 
         return view('admin.settings', [
+            'appThemes' => AppTheme::themes(),
+            'currentAppTheme' => AppTheme::currentKey(),
             'donationUrl' => $settings->get('donation_url') ?? config('donation.url'),
             'donationPromptEnabled' => $settings->has('donation_prompt_enabled')
                 ? $settings->get('donation_prompt_enabled') === '1'
@@ -398,6 +402,26 @@ class AdminController extends Controller
                 ? $settings->get('ai_assistant_enabled') === '1'
                 : true,
         ]);
+    }
+
+    public function updateAppThemeSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'app_theme' => ['required', 'string', Rule::in(array_keys(AppTheme::themes()))],
+        ]);
+
+        $now = now();
+        DB::table('app_settings')->upsert([[
+            'id' => (string) Str::uuid(),
+            'key' => 'app_theme',
+            'value' => $validated['app_theme'],
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]], ['key'], ['value', 'updated_at']);
+
+        AppTheme::flush();
+
+        return redirect()->route('admin.settings')->with('status', 'Warna aplikasi berhasil diperbarui.');
     }
 
     public function updateAiAssistantSettings(Request $request): RedirectResponse

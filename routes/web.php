@@ -259,6 +259,7 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::put('/settings/ad-tracking', [AdminController::class, 'updateAdTrackingSettings'])->name('settings.ad-tracking.update');
         Route::put('/settings/adsense', [AdminController::class, 'updateAdSenseSettings'])->name('settings.adsense.update');
         Route::put('/settings/ai-assistant', [AdminController::class, 'updateAiAssistantSettings'])->name('settings.ai-assistant.update');
+        Route::put('/settings/app-theme', [AdminController::class, 'updateAppThemeSettings'])->name('settings.app-theme.update');
     });
 });
 

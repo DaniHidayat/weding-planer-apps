@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-app-theme="{{ \App\Support\AppTheme::currentKey() }}">
 @php($supportsAdTracking = request()->routeIs('login', 'register', 'verification.notice'))
 <head>
     <meta charset="utf-8">
@@ -47,6 +47,7 @@
     @if ($supportsAdTracking)
         @include('components.ad-tracking-head')
     @endif
+    @include('components.app-theme')
 </head>
 <body>
     <main class="panel @yield('panel-class')">

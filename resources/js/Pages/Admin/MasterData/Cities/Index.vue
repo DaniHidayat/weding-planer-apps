@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AdminLayout from '../../../../Layouts/AdminLayout.vue';
@@ -73,7 +73,7 @@ const filteredCities = computed(() => {
 
 function formatCoordinates(city: City): string {
     if (city.latitude === null || city.longitude === null) {
-        return '—';
+        return 'â€”';
     }
 
     return `${city.latitude.toFixed(6)}, ${city.longitude.toFixed(6)}`;
@@ -142,7 +142,7 @@ function confirmDelete(): void {
 </script>
 
 <template>
-    <Head title="Kota venue — Admin Bismillah Nikah" />
+    <Head title="Kota venue â€” Admin Bismillah Nikah" />
     <AdminLayout
         :sections="props.sections"
         :user-name="props.userName"
@@ -243,10 +243,10 @@ function confirmDelete(): void {
                             <td colspan="5" class="table-empty-cell">
                                 <div class="empty-state table-empty-state" role="status" aria-live="polite">
                                     <svg class="table-empty-state-icon" viewBox="12 8 74 78" fill="none" aria-hidden="true">
-                                        <path d="M24 10h32l14 14v36a9 9 0 0 1-9 9H24a9 9 0 0 1-9-9V19a9 9 0 0 1 9-9Z" fill="#fff" stroke="#4b6654" stroke-width="4" stroke-linejoin="round"/>
-                                        <path d="M56 11v14h14M27 29h19M27 39h19M27 49h13" stroke="#718b78" stroke-width="3.5" stroke-linecap="round"/>
-                                        <circle cx="61" cy="57" r="16" fill="#edf2eb" stroke="#4b6654" stroke-width="4"/>
-                                        <path d="m72 69 12 12" stroke="#4b6654" stroke-width="6" stroke-linecap="round"/>
+                                        <path d="M24 10h32l14 14v36a9 9 0 0 1-9 9H24a9 9 0 0 1-9-9V19a9 9 0 0 1 9-9Z" fill="#fff" stroke="var(--sage-dark)" stroke-width="4" stroke-linejoin="round"/>
+                                        <path d="M56 11v14h14M27 29h19M27 39h19M27 49h13" stroke="var(--sage)" stroke-width="3.5" stroke-linecap="round"/>
+                                        <circle cx="61" cy="57" r="16" fill="var(--sage-light)" stroke="var(--sage-dark)" stroke-width="4"/>
+                                        <path d="m72 69 12 12" stroke="var(--sage-dark)" stroke-width="6" stroke-linecap="round"/>
                                         <path d="m56 52 10 10m0-10L56 62" stroke="#bc7c77" stroke-width="4" stroke-linecap="round"/>
                                     </svg>
                                     <strong>{{ props.cities.length ? 'Kota tidak ditemukan' : 'Belum ada kota venue' }}</strong>
@@ -260,7 +260,7 @@ function confirmDelete(): void {
         </div>
 
         <dialog ref="editDialog" class="app-dialog" aria-labelledby="city-edit-title" @close="resetEditDialog">
-            <form method="dialog" class="dialog-close-form"><button class="icon-button dialog-close" type="submit" aria-label="Tutup form ubah kota">×</button></form>
+            <form method="dialog" class="dialog-close-form"><button class="icon-button dialog-close" type="submit" aria-label="Tutup form ubah kota">Ã—</button></form>
             <div class="dialog-body">
                 <p class="dialog-eyebrow">MASTER DATA KOTA</p>
                 <h2 id="city-edit-title" class="dialog-title">Ubah kota venue</h2>

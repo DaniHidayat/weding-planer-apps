@@ -209,7 +209,7 @@ function submit(): void {
 
 <template>
     <AuthLayout
-        title="Buat rencana pernikahan — Bismillah Nikah"
+        title="Buat rencana pernikahan â€” Bismillah Nikah"
         :eyebrow="`LANGKAH ${activeStep} DARI 2`"
         heading="Rencana kalian dimulai di sini"
         description="Isi informasi pernikahan, lalu pilih cara menyusun anggaran. Skenario bisa diubah nanti."
@@ -337,7 +337,7 @@ function submit(): void {
                 </p>
 
                 <div v-if="selectedScenario" class="budget-scenario-preview">
-                    <h3>{{ selectedScenario.name }} · {{ formatMoney(selectedScenario.amount) }}</h3>
+                    <h3>{{ selectedScenario.name }} Â· {{ formatMoney(selectedScenario.amount) }}</h3>
                     <p>Ini hanya contoh pembagian anggaran. Setiap item bisa kamu ubah setelah rencana dibuat.</p>
                     <ul>
                         <li v-for="(item, index) in selectedScenario.items" :key="`${item.label}-${index}`">
@@ -410,22 +410,22 @@ function submit(): void {
     height: 4px;
     flex: 1;
     border-radius: 4px;
-    background: #e8ece5;
+    background: var(--line);
 }
 
 .onboarding-progress span.is-active {
-    background: #718b78;
+    background: var(--sage);
 }
 
 .onboarding-step-title {
     margin: 0 0 5px;
-    color: #25352e;
+    color: var(--ink);
     font: 600 21px Georgia, serif;
 }
 
 .onboarding-step-copy {
     margin: 0 0 18px;
-    color: #829087;
+    color: var(--muted);
     font-size: 12px;
     line-height: 1.6;
 }
@@ -460,15 +460,15 @@ function submit(): void {
     display: grid;
     gap: 6px;
     padding: 12px;
-    border: 1px solid #e4e9e2;
+    border: 1px solid var(--line);
     border-radius: 10px;
     background: #fff;
     cursor: pointer;
 }
 
 .budget-choice:has(input:checked) {
-    border-color: #718b78;
-    background: #f2f6f1;
+    border-color: var(--sage);
+    background: var(--sage-light);
     box-shadow: 0 0 0 2px rgba(113, 139, 120, .12);
 }
 
@@ -478,17 +478,17 @@ function submit(): void {
     right: 12px;
     width: 16px;
     height: 16px;
-    accent-color: #4b6654;
+    accent-color: var(--sage-dark);
 }
 
 .budget-choice strong {
     padding-right: 20px;
-    color: #25352e;
+    color: var(--ink);
     font-size: 13px;
 }
 
 .budget-choice small {
-    color: #829087;
+    color: var(--muted);
     font-size: 10px;
     line-height: 1.45;
 }
@@ -496,20 +496,20 @@ function submit(): void {
 .budget-scenario-preview {
     margin: 12px 0;
     padding: 13px;
-    border: 1px solid #e8ece5;
+    border: 1px solid var(--line);
     border-radius: 10px;
     background: #fafbf9;
 }
 
 .budget-scenario-preview h3 {
     margin: 0 0 8px;
-    color: #25352e;
+    color: var(--ink);
     font-size: 12px;
 }
 
 .budget-scenario-preview p {
     margin: 0 0 9px;
-    color: #829087;
+    color: var(--muted);
     font-size: 10px;
     line-height: 1.5;
 }
@@ -526,12 +526,12 @@ function submit(): void {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    color: #68766d;
+    color: var(--muted);
     font-size: 10px;
 }
 
 .budget-scenario-preview li strong {
-    color: #25352e;
+    color: var(--ink);
     white-space: nowrap;
 }
 
@@ -541,21 +541,21 @@ function submit(): void {
     min-width: 0;
     min-height: 42px;
     align-items: center;
-    border: 1px solid #e4e9e2;
+    border: 1px solid var(--line);
     border-radius: 8px;
     background: #fff;
-    color: #25352e;
+    color: var(--ink);
 }
 
 .currency-input-wrap:focus-within {
-    border-color: #718b78;
+    border-color: var(--sage);
     box-shadow: 0 0 0 3px rgba(113, 139, 120, .12);
 }
 
 .currency-input-prefix {
     flex: 0 0 auto;
     padding-left: 11px;
-    color: #78847b;
+    color: var(--muted);
     font-size: 13px;
     font-weight: 600;
 }
@@ -574,7 +574,7 @@ function submit(): void {
 }
 
 .form-hint {
-    color: #829087;
+    color: var(--muted);
     font-size: 11px;
 }
 
@@ -593,7 +593,7 @@ function submit(): void {
     gap: 3px;
     overflow-y: auto;
     padding: 6px;
-    border: 1px solid #e4e9e2;
+    border: 1px solid var(--line);
     border-radius: 8px;
     background: #fff;
     box-shadow: 0 12px 30px rgba(37, 53, 46, .14);
@@ -608,7 +608,7 @@ function submit(): void {
     border: 0;
     border-radius: 7px;
     background: transparent;
-    color: #25352e;
+    color: var(--ink);
     cursor: pointer;
     font-size: 12px;
     text-align: left;
@@ -616,15 +616,15 @@ function submit(): void {
 
 .city-combobox-option:hover,
 .city-combobox-option[aria-selected="true"] {
-    background: #edf3ed;
-    color: #4b6654;
+    background: var(--sage-light);
+    color: var(--sage-dark);
     font-weight: 700;
 }
 
 .city-combobox-message {
     margin: 0;
     padding: 11px 9px;
-    color: #829087;
+    color: var(--muted);
     font-size: 11px;
     text-align: center;
 }

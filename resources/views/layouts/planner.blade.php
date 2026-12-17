@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" data-app-theme="{{ \App\Support\AppTheme::currentKey() }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <meta name="theme-color" content="#4b6654">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
     <meta name="description" content="Rencanakan hari istimewamu dengan tenang bersama Bismillah Nikah.">
@@ -29,6 +28,7 @@
         }
     </script>
     @include('components.ad-tracking-head')
+    @include('components.app-theme')
 </head>
 <body class="{{ $page === 'rundown' ? 'rundown-print-mode' : ($page === 'playlist' ? 'playlist-print-mode' : '') }}">
     @php

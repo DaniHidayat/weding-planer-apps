@@ -1,4 +1,4 @@
-<script setup lang="ts">
+﻿<script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 
 type SharedProps = {
@@ -66,8 +66,8 @@ const page = usePage<SharedProps>();
     min-height: 100vh;
     place-items: center;
     padding: 16px;
-    background: #f7f8f4;
-    color: #25352e;
+    background: var(--theme-bg);
+    color: var(--ink);
     font-family: "Nunito Sans", Arial, sans-serif;
 }
 
@@ -77,17 +77,17 @@ const page = usePage<SharedProps>();
     height: min(760px, calc(100vh - 32px));
     grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
     overflow: hidden;
-    border: 1px solid #e8ece5;
+    border: 1px solid var(--line);
     border-radius: 24px;
     background: #fff;
-    box-shadow: 0 24px 70px #25352e12;
+    box-shadow: 0 24px 70px var(--ink)12;
 }
 
 .auth-visual {
     position: relative;
     min-height: 0;
     overflow: hidden;
-    background: #25352e;
+    background: var(--ink);
 }
 
 .auth-visual-image {
@@ -102,8 +102,8 @@ const page = usePage<SharedProps>();
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(180deg, rgba(37, 53, 46, .08) 34%, rgba(37, 53, 46, .84) 100%),
-        linear-gradient(90deg, rgba(37, 53, 46, .32), transparent 62%);
+        linear-gradient(180deg, color-mix(in srgb, var(--sage-dark) 8%, transparent) 34%, color-mix(in srgb, var(--sage-dark) 84%, transparent) 100%),
+        linear-gradient(90deg, color-mix(in srgb, var(--sage-dark) 32%, transparent), transparent 62%);
 }
 
 .auth-visual-content {
@@ -119,7 +119,7 @@ const page = usePage<SharedProps>();
 
 .auth-visual-eyebrow {
     margin: 0 0 12px;
-    color: #dce5d5;
+    color: var(--sage-light);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 2px;
@@ -144,13 +144,13 @@ const page = usePage<SharedProps>();
     display: flex;
     align-items: center;
     gap: 11px;
-    color: #eef3e9;
+    color: var(--sage-light);
     font-size: 13px;
     line-height: 1.4;
 }
 
 .auth-visual-benefits li::before {
-    content: "✓";
+    content: "âœ“";
     display: grid;
     width: 21px;
     height: 21px;
@@ -178,7 +178,7 @@ const page = usePage<SharedProps>();
 .auth-brand {
     display: block;
     margin-bottom: 18px;
-    color: #4b6654;
+    color: var(--sage-dark);
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 1.4px;
@@ -194,7 +194,7 @@ const page = usePage<SharedProps>();
 
 .auth-eyebrow {
     margin-bottom: 8px;
-    color: #718b78;
+    color: var(--sage);
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 1.2px;
@@ -203,13 +203,13 @@ const page = usePage<SharedProps>();
 
 .auth-heading {
     margin: 0 0 8px;
-    color: #25352e;
+    color: var(--ink);
     font: 600 26px Georgia, serif;
 }
 
 .auth-description {
     margin: 0 0 16px;
-    color: #829087;
+    color: var(--muted);
     font-size: 13px;
     line-height: 1.6;
 }
@@ -234,15 +234,15 @@ const page = usePage<SharedProps>();
     width: 100%;
     height: 42px;
     padding: 0 11px;
-    border: 1px solid #e4e9e2;
+    border: 1px solid var(--line);
     border-radius: 8px;
     background: #fff;
-    color: #25352e;
+    color: var(--ink);
     font: inherit;
 }
 
 .auth-field input:focus {
-    border-color: #718b78;
+    border-color: var(--sage);
     outline: 3px solid rgba(113, 139, 120, .15);
 }
 
@@ -257,7 +257,7 @@ const page = usePage<SharedProps>();
     padding: 8px 14px;
     border: 0;
     border-radius: 8px;
-    background: #4b6654;
+    background: var(--sage-dark);
     color: #fff;
     font-size: 13px;
     font-weight: 700;
@@ -266,7 +266,7 @@ const page = usePage<SharedProps>();
 }
 
 .auth-button:hover:not(:disabled) {
-    background: #405947;
+    background: var(--sage-dark);
 }
 
 .auth-button:disabled {
@@ -275,13 +275,13 @@ const page = usePage<SharedProps>();
 }
 
 .auth-button.secondary {
-    border: 1px solid #e5e9e3;
+    border: 1px solid var(--line);
     background: #fff;
-    color: #4b6654;
+    color: var(--sage-dark);
 }
 
 .auth-button.secondary:hover:not(:disabled) {
-    background: #f7f8f4;
+    background: var(--theme-bg);
 }
 
 .auth-google-mark {
@@ -310,13 +310,13 @@ const page = usePage<SharedProps>();
     border: 0;
     border-radius: 6px;
     background: transparent;
-    color: #718b78;
+    color: var(--sage);
     cursor: pointer;
 }
 
 .auth-password-toggle:hover {
-    background: #f4f6f1;
-    color: #4b6654;
+    background: var(--sage-light);
+    color: var(--sage-dark);
 }
 
 .auth-password-toggle:focus-visible {
@@ -344,12 +344,12 @@ const page = usePage<SharedProps>();
 .auth-checkbox input {
     width: 16px;
     height: 16px;
-    accent-color: #4b6654;
+    accent-color: var(--sage-dark);
 }
 
 .auth-error {
     margin: 0;
-    color: #a75f59;
+    color: var(--theme-error);
     font-size: 12px;
 }
 
@@ -357,46 +357,46 @@ const page = usePage<SharedProps>();
     margin: 16px 0;
     padding: 10px;
     border-radius: 8px;
-    background: #edf3ed;
-    color: #4b6654;
+    background: var(--sage-light);
+    color: var(--sage-dark);
     font-size: 12px;
     line-height: 1.5;
 }
 
 .auth-footer {
     margin-top: 12px;
-    color: #879289;
+    color: var(--muted);
     font-size: 12px;
     text-align: center;
 }
 
 .auth-footer a {
-    color: #4b6654;
+    color: var(--sage-dark);
     font-weight: 700;
 }
 
 .auth-legal-notice {
     margin: 12px 0 0;
-    color: #879289;
+    color: var(--muted);
     font-size: 11px;
     line-height: 1.6;
     text-align: center;
 }
 
 .auth-legal-notice a {
-    color: #4b6654;
+    color: var(--sage-dark);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 2px;
 }
 
 .auth-legal-notice a:hover {
-    color: #405947;
+    color: var(--sage-dark);
 }
 
 .auth-otp-countdown {
     display: block;
-    color: #829087;
+    color: var(--muted);
     font-size: 11px;
     text-align: center;
 }

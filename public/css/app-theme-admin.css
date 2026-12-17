@@ -1,0 +1,106 @@
+/* Pengaturan warna aplikasi di panel admin. */
+.app-theme-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    margin-top: 1rem;
+}
+
+.app-theme-card {
+    display: grid;
+    gap: 0.85rem;
+    align-content: start;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line, #e9ece5);
+    border-radius: 14px;
+    background: var(--paper, #fff);
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.app-theme-card:hover {
+    border-color: var(--sage, #718b78);
+}
+
+.app-theme-card:has(input:checked),
+.app-theme-card.is-selected {
+    border-color: var(--sage, #718b78);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage, #718b78) 16%, transparent);
+}
+
+.app-theme-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+}
+
+.app-theme-card-head input {
+    margin-top: 0.25rem;
+    accent-color: var(--sage, #718b78);
+}
+
+.app-theme-card-head strong {
+    display: block;
+    color: var(--ink, #25352e);
+    font-size: 0.95rem;
+}
+
+.app-theme-card-head small {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--muted, #829087);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.app-theme-swatches {
+    display: flex;
+    gap: 0.3rem;
+}
+
+.app-theme-swatch {
+    flex: 1 1 0;
+    height: 1.6rem;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 8px;
+}
+
+.app-theme-palette {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.app-theme-group-title {
+    margin-top: 0.35rem;
+    color: var(--muted, #829087);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.app-theme-color-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.7rem;
+}
+
+.app-theme-color {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ink, #25352e);
+    font-size: 0.7rem;
+}
+
+.app-theme-color code {
+    color: var(--muted, #829087);
+    font-size: 0.66rem;
+}
+
+.app-theme-color-dot {
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    border-radius: 999px;
+}

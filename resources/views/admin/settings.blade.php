@@ -3,6 +3,66 @@
 @section('content')
     <x-page-heading title="Pengaturan situs" subtitle="Kelola tautan donasi, pixel iklan, dan penempatan AdSense." />
     <section class="card card-pad admin-form-card">
+        <h2 class="section-title">Warna aplikasi</h2>
+        <p class="page-subtitle">Pilih palet warna yang dipakai di landing page, dashboard customer, halaman masuk, dan panel admin. Perubahan langsung berlaku untuk semua pengunjung.</p>
+        <form method="POST" action="{{ route('admin.settings.app-theme.update') }}" class="app-theme-form">
+            @csrf
+            @method('PUT')
+            <div class="app-theme-grid">
+                @foreach ($appThemes as $key => $theme)
+                    <label class="app-theme-card">
+                        <span class="app-theme-card-head">
+                            <input type="radio" name="app_theme" value="{{ $key }}" @checked(old('app_theme', $currentAppTheme) === $key)>
+                            <span>
+                                <strong>{{ $theme['label'] }}</strong>
+                                <small>{{ $theme['description'] }}</small>
+                            </span>
+                        </span>
+                        <span class="app-theme-swatches" aria-hidden="true">
+                            @foreach ($theme['palette']['primary'] as $shade => $hex)
+                                <span class="app-theme-swatch" style="background: {{ $hex }}"></span>
+                            @endforeach
+                            @foreach ($theme['palette']['accent'] as $accent)
+                                <span class="app-theme-swatch" style="background: {{ $accent['hex'] }}"></span>
+                            @endforeach
+                        </span>
+                        <span class="app-theme-palette">
+                            <span class="app-theme-group-title">{{ $theme['primary_label'] }}</span>
+                            <span class="app-theme-color-list">
+                                @foreach ($theme['palette']['primary'] as $shade => $hex)
+                                    <span class="app-theme-color"><span class="app-theme-color-dot" style="background: {{ $hex }}"></span>{{ $shade }} <code>{{ $hex }}</code></span>
+                                @endforeach
+                            </span>
+                            <span class="app-theme-group-title">Aksen</span>
+                            <span class="app-theme-color-list">
+                                @foreach ($theme['palette']['accent'] as $accent)
+                                    <span class="app-theme-color"><span class="app-theme-color-dot" style="background: {{ $accent['hex'] }}"></span>{{ $accent['name'] }} <code>{{ $accent['hex'] }}</code></span>
+                                @endforeach
+                            </span>
+                            <span class="app-theme-group-title">Netral</span>
+                            <span class="app-theme-color-list">
+                                @foreach ($theme['palette']['neutral'] as $neutral)
+                                    <span class="app-theme-color"><span class="app-theme-color-dot" style="background: {{ $neutral['hex'] }}"></span>{{ $neutral['name'] }} <code>{{ $neutral['hex'] }}</code></span>
+                                @endforeach
+                            </span>
+                            <span class="app-theme-group-title">Status</span>
+                            <span class="app-theme-color-list">
+                                @foreach ($theme['palette']['status'] as $status)
+                                    <span class="app-theme-color"><span class="app-theme-color-dot" style="background: {{ $status['hex'] }}"></span>{{ $status['name'] }} <code>{{ $status['hex'] }}</code></span>
+                                @endforeach
+                            </span>
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            @error('app_theme')
+                <small class="error" role="alert">{{ $message }}</small>
+            @enderror
+            <button class="button button-primary" type="submit" style="margin-top: 1rem">Simpan warna aplikasi</button>
+        </form>
+    </section>
+
+    <section class="card card-pad admin-form-card">
         <h2 class="section-title">Tujuan donasi</h2>
         <p class="page-subtitle">Gunakan alamat HTTPS untuk halaman donasi atau pembayaran. Perubahan langsung dipakai oleh popup di dashboard.</p>
         <form method="POST" action="{{ route('admin.settings.update') }}" class="admin-inline-form">
