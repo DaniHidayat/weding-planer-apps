@@ -53,6 +53,13 @@ type TrafficSource = {
     color: string;
 };
 
+type TrafficCountry = {
+    country: string;
+    count: number;
+    percent: number;
+    color: string;
+};
+
 type RegisterPosition = {
     label: string;
     count: number;
@@ -78,6 +85,8 @@ type Analytics = {
     daily_visitors: DailyVisitor[];
     traffic_sources: TrafficSource[];
     traffic_total: number;
+    traffic_countries: TrafficCountry[];
+    country_total: number;
     register_events: {
         clicks_today: number;
         clicks_30_days: number;
@@ -128,6 +137,22 @@ const trafficGradient = computed(() => {
         cursor += (source.count / props.analytics.traffic_total) * 100;
 
         return `${source.color} ${start}% ${cursor}%`;
+    });
+
+    return `conic-gradient(${stops.join(', ')})`;
+});
+
+const countryGradient = computed(() => {
+    if (!props.analytics.country_total || !props.analytics.traffic_countries.length) {
+        return 'conic-gradient(#e9e7e1 0% 100%)';
+    }
+
+    let cursor = 0;
+    const stops = props.analytics.traffic_countries.map((country) => {
+        const start = cursor;
+        cursor += (country.count / props.analytics.country_total) * 100;
+
+        return `${country.color} ${start}% ${cursor}%`;
     });
 
     return `conic-gradient(${stops.join(', ')})`;
@@ -317,6 +342,33 @@ const maxRegisterPosition = computed(() => Math.max(
                         </ul>
                     </div>
                     <p v-else class="admin-analytics-empty">Belum ada data kunjungan.</p>
+                </article>
+                <article class="card dash-panel dash-span-3">
+                    <div class="dash-panel-head">
+                        <div><h3>Asal negara</h3><p>Negara asal kunjungan unik 30 hari terakhir. Data lama tanpa informasi negara ditampilkan sebagai "Tidak diketahui".</p></div>
+                    </div>
+                    <div v-if="analytics.traffic_countries.length" class="admin-traffic">
+                        <div
+                            class="admin-traffic-donut"
+                            :style="{ background: countryGradient }"
+                            role="img"
+                            :aria-label="`Total ${analytics.country_total} visitor unik dari ${analytics.traffic_countries.length} negara`"
+                        >
+                            <div class="admin-traffic-donut-center">
+                                <strong>{{ analytics.country_total }}</strong>
+                                <small>visitor unik</small>
+                            </div>
+                        </div>
+                        <ul class="admin-traffic-legend">
+                            <li v-for="country in analytics.traffic_countries" :key="country.country">
+                                <span class="admin-traffic-dot" :style="{ background: country.color }" aria-hidden="true"></span>
+                                <span class="admin-traffic-name" :title="country.country">{{ country.country }}</span>
+                                <strong>{{ country.count }}</strong>
+                                <small>{{ country.percent }}%</small>
+                            </li>
+                        </ul>
+                    </div>
+                    <p v-else class="admin-analytics-empty">Belum ada data negara pengunjung.</p>
                 </article>
             </div>
 

@@ -250,6 +250,40 @@ class AdminController extends Controller
             ];
         });
 
+        $countryRows = DB::table('daily_visitors')
+            ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
+            ->selectRaw("COALESCE(NULLIF(country, ''), '') as country_code, COUNT(*) as visitor_count")
+            ->groupBy(DB::raw("COALESCE(NULLIF(country, ''), '')"))
+            ->orderByDesc('visitor_count')
+            ->get()
+            ->groupBy(fn (object $row): string => \App\Support\Country::label($row->country_code))
+            ->map(fn (Collection $rows, string $label): object => (object) [
+                'country' => $label,
+                'visitor_count' => (int) $rows->sum('visitor_count'),
+            ])
+            ->sortByDesc('visitor_count')
+            ->values();
+        $countryTotal = (int) $countryRows->sum('visitor_count');
+        $countryRows = $countryRows->all();
+        if (count($countryRows) > 6) {
+            $rest = array_splice($countryRows, 5);
+            $countryRows[] = (object) [
+                'country' => 'Lainnya',
+                'visitor_count' => array_sum(array_map(static fn (object $row): int => (int) $row->visitor_count, $rest)),
+            ];
+        }
+        $countryPalette = ['#2563EB', '#06B6D4', '#F97316', '#3B82F6', '#93C5FD', '#1D4ED8'];
+        $trafficCountries = collect($countryRows)->values()->map(function (object $row, int $index) use ($countryTotal, $countryPalette): array {
+            $count = (int) $row->visitor_count;
+
+            return [
+                'country' => (string) $row->country,
+                'count' => $count,
+                'percent' => $countryTotal > 0 ? round($count / $countryTotal * 100, 1) : 0,
+                'color' => $countryPalette[$index % count($countryPalette)],
+            ];
+        });
+
         $visitorsLast7Days = collect(range(0, 6))
             ->sum(fn (int $daysAgo): int => (int) $dailyVisitorCounts->get($now->copy()->startOfDay()->subDays($daysAgo)->toDateString(), 0));
         $visitorsPrevious7Days = collect(range(7, 13))
@@ -320,6 +354,8 @@ class AdminController extends Controller
             'daily_visitors' => $dailyVisitors,
             'traffic_sources' => $trafficSources,
             'traffic_total' => $trafficTotal,
+            'traffic_countries' => $trafficCountries,
+            'country_total' => $countryTotal,
             'register_events' => [
                 'clicks_today' => (int) $registerClicks->get($today, 0),
                 'clicks_30_days' => $registerClicksTotal,
@@ -337,6 +373,7 @@ class AdminController extends Controller
                 'top_traffic_source' => $topTraffic['source'] ?? null,
                 'top_traffic_percent' => $topTraffic['percent'] ?? 0,
                 'top_traffic_count' => $topTraffic['count'] ?? 0,
+                'top_traffic_country' => $trafficCountries->first()['country'] ?? null,
                 'generated_at' => now()->toIso8601String(),
             ],
         ];

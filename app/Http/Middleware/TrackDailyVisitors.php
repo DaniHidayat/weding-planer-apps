@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Country;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ class TrackDailyVisitors
             'visitor_hash' => hash_hmac('sha256', $visitorId, (string) config('app.key')),
             'source' => $this->detectSource($request, $referrer),
             'referrer' => $referrer,
+            'country' => Country::fromRequest($request),
             'created_at' => $now,
         ]);
 
