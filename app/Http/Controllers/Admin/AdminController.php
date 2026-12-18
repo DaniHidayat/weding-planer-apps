@@ -209,28 +209,104 @@ class AdminController extends Controller
             ->selectRaw('COUNT(*) as visitor_count')
             ->groupBy('visitor_date')
             ->pluck('visitor_count', 'visitor_date');
-        $maxDailyVisitors = max(1, (int) $dailyVisitorCounts->max());
-        $dailyVisitors = collect(range(29, 0))
-            ->map(function (int $daysAgo) use ($now, $dailyVisitorCounts, $maxDailyVisitors): array {
+
+        $period = (string) request()->query('period', 'daily');
+        if (! in_array($period, ['daily', 'weekly', 'monthly'], true)) {
+            $period = 'daily';
+        }
+
+        if ($period === 'daily') {
+            $bucketList = collect(range(29, 0))->map(function (int $daysAgo) use ($now): array {
                 $date = $now->copy()->startOfDay()->subDays($daysAgo);
-                $count = (int) $dailyVisitorCounts->get($date->toDateString(), 0);
 
                 return [
+                    'key' => $date->toDateString(),
                     'date' => $date->toDateString(),
                     'label' => $date->format('d/m'),
-                    'count' => $count,
-                    'height' => $count > 0 ? (int) max(5, round($count / $maxDailyVisitors * 100)) : 0,
+                    'range_label' => $date->format('d M Y'),
+                    'start' => $date->copy()->startOfDay(),
+                    'end' => $date->copy()->endOfDay(),
                 ];
             });
+            $periodRangeLabel = '30 hari terakhir';
+        } elseif ($period === 'weekly') {
+            $currentWeekStart = $now->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+            $bucketList = collect(range(11, 0))->map(function (int $weeksAgo) use ($currentWeekStart): array {
+                $start = $currentWeekStart->copy()->subWeeks($weeksAgo)->startOfDay();
+                $end = $start->copy()->addDays(6)->endOfDay();
 
-        $trafficRows = DB::table('daily_visitors')
-            ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
-            ->selectRaw("COALESCE(NULLIF(source, ''), 'Tidak diketahui') as source, COUNT(*) as visitor_count")
-            ->groupBy(DB::raw("COALESCE(NULLIF(source, ''), 'Tidak diketahui')"))
-            ->orderByDesc('visitor_count')
-            ->get();
-        $trafficTotal = (int) $trafficRows->sum('visitor_count');
-        $trafficRows = $trafficRows->values()->all();
+                return [
+                    'key' => $start->toDateString(),
+                    'date' => $start->toDateString(),
+                    'label' => $start->format('d/m'),
+                    'range_label' => $start->format('d M').' – '.$end->format('d M Y'),
+                    'start' => $start,
+                    'end' => $end,
+                ];
+            });
+            $periodRangeLabel = '12 minggu terakhir';
+        } else {
+            $currentMonthStart = $now->copy()->startOfMonth();
+            $bucketList = collect(range(11, 0))->map(function (int $monthsAgo) use ($currentMonthStart, $monthNames): array {
+                $start = $currentMonthStart->copy()->subMonths($monthsAgo)->startOfMonth();
+                $end = $start->copy()->endOfMonth();
+                $monthIndex = (int) $start->format('n');
+
+                return [
+                    'key' => $start->toDateString(),
+                    'date' => $start->toDateString(),
+                    'label' => $monthNames[$monthIndex].' '.$start->format('y'),
+                    'range_label' => $monthNames[$monthIndex].' '.$start->format('Y'),
+                    'start' => $start,
+                    'end' => $end,
+                ];
+            });
+            $periodRangeLabel = '12 bulan terakhir';
+        }
+
+        $periodStart = $bucketList->first()['start'];
+        $bucketKeyByDate = [];
+        foreach ($bucketList as $bucket) {
+            $cursor = $bucket['start']->copy()->startOfDay();
+            $lastDate = $bucket['end']->copy()->startOfDay()->min($now->copy()->startOfDay());
+            while ($cursor->lte($lastDate)) {
+                $bucketKeyByDate[$cursor->toDateString()] = $bucket['key'];
+                $cursor->addDay();
+            }
+        }
+
+        $periodTrafficRows = DB::table('daily_visitors')
+            ->whereBetween('visitor_date', [$periodStart->toDateString(), $today])
+            ->get(['visitor_date', 'source', 'country']);
+        $rowsByBucket = $periodTrafficRows->groupBy(
+            fn (object $row): string => $bucketKeyByDate[Carbon::parse($row->visitor_date)->toDateString()] ?? ''
+        );
+        $bucketTotals = $bucketList->mapWithKeys(
+            fn (array $bucket): array => [$bucket['key'] => $rowsByBucket->get($bucket['key'], collect())->count()]
+        );
+        $maxBucketVisitors = max(1, (int) $bucketTotals->max());
+        $dailyVisitors = $bucketList->map(function (array $bucket) use ($bucketTotals, $maxBucketVisitors): array {
+            $count = (int) $bucketTotals->get($bucket['key'], 0);
+
+            return [
+                'date' => $bucket['date'],
+                'label' => $bucket['label'],
+                'range_label' => $bucket['range_label'],
+                'count' => $count,
+                'height' => $count > 0 ? (int) max(5, round($count / $maxBucketVisitors * 100)) : 0,
+            ];
+        });
+
+        $sourceCounts = $periodTrafficRows
+            ->groupBy(fn (object $row): string => filled($row->source) ? (string) $row->source : 'Tidak diketahui')
+            ->map(fn (Collection $rows, string $source): object => (object) [
+                'source' => $source,
+                'visitor_count' => $rows->count(),
+            ])
+            ->sortByDesc('visitor_count')
+            ->values();
+        $trafficTotal = (int) $sourceCounts->sum('visitor_count');
+        $trafficRows = $sourceCounts->all();
         if (count($trafficRows) > 6) {
             $rest = array_splice($trafficRows, 5);
             $trafficRows[] = (object) [
@@ -251,36 +327,37 @@ class AdminController extends Controller
         });
 
         $sourceColorMap = $trafficSources->pluck('color', 'source')->all();
-        $dailyTrafficRows = DB::table('daily_visitors')
-            ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
-            ->selectRaw("visitor_date, COALESCE(NULLIF(source, ''), 'Tidak diketahui') as source, COUNT(*) as visitor_count")
-            ->groupBy('visitor_date', DB::raw("COALESCE(NULLIF(source, ''), 'Tidak diketahui')"))
-            ->orderByDesc('visitor_count')
-            ->get()
-            ->groupBy('visitor_date');
-        $dailyTrafficSources = collect(range(29, 0))
-            ->map(function (int $daysAgo) use ($now, $dailyTrafficRows, $sourceColorMap, $trafficPalette): array {
-                $date = $now->copy()->startOfDay()->subDays($daysAgo);
-                $rows = $dailyTrafficRows->get($date->toDateString(), collect());
-                $total = (int) $rows->sum('visitor_count');
+        $dailyTrafficSources = $bucketList->map(function (array $bucket) use ($rowsByBucket, $sourceColorMap, $trafficPalette): array {
+            $rows = $rowsByBucket->get($bucket['key'], collect());
+            $total = $rows->count();
+            $sources = $rows
+                ->groupBy(fn (object $row): string => filled($row->source) ? (string) $row->source : 'Tidak diketahui')
+                ->map(fn (Collection $sourceRows, string $source): object => (object) [
+                    'source' => $source,
+                    'visitor_count' => $sourceRows->count(),
+                ])
+                ->sortByDesc('visitor_count')
+                ->values()
+                ->map(function (object $row, int $index) use ($total, $sourceColorMap, $trafficPalette): array {
+                    $count = (int) $row->visitor_count;
+                    $source = (string) $row->source;
 
-                return [
-                    'date' => $date->toDateString(),
-                    'label' => $date->format('d/m'),
-                    'total' => $total,
-                    'sources' => $rows->values()->map(function (object $row, int $index) use ($total, $sourceColorMap, $trafficPalette): array {
-                        $count = (int) $row->visitor_count;
-                        $source = (string) $row->source;
+                    return [
+                        'source' => $source,
+                        'count' => $count,
+                        'percent' => $total > 0 ? round($count / $total * 100, 1) : 0,
+                        'color' => $sourceColorMap[$source] ?? $trafficPalette[$index % count($trafficPalette)],
+                    ];
+                });
 
-                        return [
-                            'source' => $source,
-                            'count' => $count,
-                            'percent' => $total > 0 ? round($count / $total * 100, 1) : 0,
-                            'color' => $sourceColorMap[$source] ?? $trafficPalette[$index % count($trafficPalette)],
-                        ];
-                    })->all(),
-                ];
-            });
+            return [
+                'date' => $bucket['date'],
+                'label' => $bucket['label'],
+                'range_label' => $bucket['range_label'],
+                'total' => $total,
+                'sources' => $sources->all(),
+            ];
+        });
 
         $todayVisits = DB::table('visitor_visits')
             ->whereBetween('visited_at', [$now->copy()->startOfDay(), $now->copy()->endOfDay()])
@@ -306,16 +383,11 @@ class AdminController extends Controller
                 ];
             });
 
-        $countryRows = DB::table('daily_visitors')
-            ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
-            ->selectRaw("COALESCE(NULLIF(country, ''), '') as country_code, COUNT(*) as visitor_count")
-            ->groupBy(DB::raw("COALESCE(NULLIF(country, ''), '')"))
-            ->orderByDesc('visitor_count')
-            ->get()
-            ->groupBy(fn (object $row): string => \App\Support\Country::label($row->country_code))
+        $countryRows = $periodTrafficRows
+            ->groupBy(fn (object $row): string => \App\Support\Country::label((string) ($row->country ?? '')))
             ->map(fn (Collection $rows, string $label): object => (object) [
                 'country' => $label,
-                'visitor_count' => (int) $rows->sum('visitor_count'),
+                'visitor_count' => $rows->count(),
             ])
             ->sortByDesc('visitor_count')
             ->values();
@@ -411,6 +483,13 @@ class AdminController extends Controller
             'traffic_sources' => $trafficSources,
             'traffic_total' => $trafficTotal,
             'daily_traffic_sources' => $dailyTrafficSources,
+            'period' => [
+                'key' => $period,
+                'label' => ['daily' => 'Harian', 'weekly' => 'Mingguan', 'monthly' => 'Bulanan'][$period],
+                'range_label' => $periodRangeLabel,
+                'days' => (int) $periodStart->copy()->startOfDay()->diffInDays($now->copy()->startOfDay()) + 1,
+                'buckets' => $bucketList->count(),
+            ],
             'hourly_visitors' => $hourlyVisitors,
             'hourly_total' => $todayVisits->count(),
             'hourly_unique_total' => $todayVisits->pluck('visitor_hash')->unique()->count(),

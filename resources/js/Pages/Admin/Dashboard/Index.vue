@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 
 type AdminSection = {
@@ -42,6 +42,7 @@ type TopCity = {
 type DailyVisitor = {
     date: string;
     label: string;
+    range_label: string;
     count: number;
     height: number;
 };
@@ -56,8 +57,17 @@ type TrafficSource = {
 type DailyTrafficSource = {
     date: string;
     label: string;
+    range_label: string;
     total: number;
     sources: TrafficSource[];
+};
+
+type TrafficPeriod = {
+    key: 'daily' | 'weekly' | 'monthly';
+    label: string;
+    range_label: string;
+    days: number;
+    buckets: number;
 };
 
 type HourlyVisitor = {
@@ -100,6 +110,7 @@ type Analytics = {
     daily_visitors: DailyVisitor[];
     traffic_sources: TrafficSource[];
     traffic_total: number;
+    period: TrafficPeriod;
     daily_traffic_sources: DailyTrafficSource[];
     hourly_visitors: HourlyVisitor[];
     hourly_total: number;
@@ -192,7 +203,31 @@ const generatedTime = computed(() => {
         : new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(date);
 });
 
-const averageVisitors = computed(() => Math.round(props.analytics.traffic_total / 30));
+const averageVisitors = computed(() => Math.round(props.analytics.traffic_total / Math.max(1, props.analytics.period.days)));
+
+const trafficPeriodUnit = computed(() => ({
+    daily: 'hari',
+    weekly: 'minggu',
+    monthly: 'bulan',
+}[props.analytics.period.key]));
+
+const trafficPeriodOptions: Array<{ key: TrafficPeriod['key']; label: string }> = [
+    { key: 'daily', label: 'Harian' },
+    { key: 'weekly', label: 'Mingguan' },
+    { key: 'monthly', label: 'Bulanan' },
+];
+
+function changeTrafficPeriod(period: TrafficPeriod['key']): void {
+    if (period === props.analytics.period.key) {
+        return;
+    }
+
+    router.get(props.urls.dashboard, { period }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
 
 const visitorsChangeTone = computed(() => {
     const change = props.analytics.summary.visitors_change;
@@ -304,28 +339,39 @@ const maxRegisterPosition = computed(() => Math.max(
             <div class="dash-section-head">
                 <div>
                     <h2 class="dash-section-title" id="admin-analytics-title">Performa &amp; trafik</h2>
-                    <p>Kunjungan halaman utama dan asal trafik 30 hari terakhir.</p>
+                    <p>Kunjungan halaman utama, sumber, dan negara asal trafik {{ analytics.period.range_label }}.</p>
                 </div>
-                <span class="dash-period">30 hari terakhir</span>
+                <div class="dash-period-filter" role="group" aria-label="Filter periode trafik">
+                    <button
+                        v-for="option in trafficPeriodOptions"
+                        :key="option.key"
+                        type="button"
+                        :class="{ active: analytics.period.key === option.key }"
+                        :aria-pressed="analytics.period.key === option.key"
+                        @click="changeTrafficPeriod(option.key)"
+                    >
+                        {{ option.label }}
+                    </button>
+                </div>
             </div>
             <div class="dash-grid dash-grid-3">
                 <article class="card dash-panel dash-span-2">
                     <div class="dash-panel-head">
-                        <div><h3>Visitor unik harian</h3><p>Browser unik yang mengunjungi halaman utama.</p></div>
+                        <div><h3>Visitor unik {{ analytics.period.label.toLowerCase() }}</h3><p>Browser unik yang mengunjungi halaman utama per {{ trafficPeriodUnit }}.</p></div>
                         <div class="dash-mini-stats">
                             <span><small>Total</small><strong>{{ analytics.traffic_total }}</strong></span>
                             <span><small>Rata-rata/hari</small><strong>{{ averageVisitors }}</strong></span>
                             <span><small>Hari ini</small><strong>{{ analytics.summary.visitors_today }}</strong></span>
                         </div>
                     </div>
-                    <div class="admin-daily-visitors-chart dash-visitors-chart" role="list" aria-label="Visitor unik per hari">
+                    <div class="admin-daily-visitors-chart dash-visitors-chart" role="list" :aria-label="`Visitor unik per ${trafficPeriodUnit}`">
                         <div
                             v-for="day in analytics.daily_visitors"
                             :key="day.date"
                             class="admin-daily-visitors-column"
                             role="listitem"
-                            :aria-label="`${day.date}: ${day.count} visitor unik`"
-                            :title="`${day.date}: ${day.count} visitor unik`"
+                            :aria-label="`${day.range_label}: ${day.count} visitor unik`"
+                            :title="`${day.range_label}: ${day.count} visitor unik`"
                         >
                             <strong>{{ day.count }}</strong>
                             <div class="admin-daily-visitors-track" aria-hidden="true">
@@ -337,7 +383,7 @@ const maxRegisterPosition = computed(() => Math.max(
                 </article>
                 <article class="card dash-panel">
                     <div class="dash-panel-head">
-                        <div><h3>Sumber trafik</h3><p>Asal kunjungan unik 30 hari terakhir.</p></div>
+                        <div><h3>Sumber trafik</h3><p>Asal kunjungan unik {{ analytics.period.range_label }}.</p></div>
                     </div>
                     <div v-if="analytics.traffic_sources.length" class="admin-traffic dash-traffic">
                         <div
@@ -389,11 +435,11 @@ const maxRegisterPosition = computed(() => Math.max(
                 </article>
                 <article class="card dash-panel dash-span-3">
                     <div class="dash-panel-head">
-                        <div><h3>Sumber trafik harian</h3><p>Rincian asal kunjungan unik per hari, 30 hari terakhir.</p></div>
+                        <div><h3>Sumber trafik {{ analytics.period.label.toLowerCase() }}</h3><p>Rincian asal kunjungan unik per {{ trafficPeriodUnit }}, {{ analytics.period.range_label }}.</p></div>
                     </div>
-                    <div v-if="analytics.daily_traffic_sources.some((day) => day.total > 0)" class="dash-daily-sources" role="table" aria-label="Sumber trafik harian">
+                    <div v-if="analytics.daily_traffic_sources.some((day) => day.total > 0)" class="dash-daily-sources" role="table" :aria-label="`Sumber trafik ${analytics.period.label.toLowerCase()}`">
                         <div class="dash-daily-source-row dash-daily-source-head" role="row">
-                            <span role="columnheader">Tanggal</span>
+                            <span role="columnheader">{{ analytics.period.key === 'daily' ? 'Tanggal' : analytics.period.key === 'weekly' ? 'Minggu' : 'Bulan' }}</span>
                             <span role="columnheader">Total</span>
                             <span role="columnheader">Sumber</span>
                         </div>
@@ -402,7 +448,8 @@ const maxRegisterPosition = computed(() => Math.max(
                             :key="day.date"
                             class="dash-daily-source-row"
                             role="row"
-                            :aria-label="`${day.date}: ${day.total} visitor unik`"
+                            :aria-label="`${day.range_label}: ${day.total} visitor unik`"
+                            :title="day.range_label"
                         >
                             <small role="cell">{{ day.label }}</small>
                             <strong role="cell">{{ day.total }}</strong>
@@ -419,11 +466,11 @@ const maxRegisterPosition = computed(() => Math.max(
                             </div>
                         </div>
                     </div>
-                    <p v-else class="admin-analytics-empty">Belum ada data sumber trafik harian.</p>
+                    <p v-else class="admin-analytics-empty">Belum ada data sumber trafik {{ analytics.period.label.toLowerCase() }}.</p>
                 </article>
                 <article class="card dash-panel dash-span-3">
                     <div class="dash-panel-head">
-                        <div><h3>Asal negara</h3><p>Negara asal kunjungan unik 30 hari terakhir. Data lama tanpa informasi negara ditampilkan sebagai "Tidak diketahui".</p></div>
+                        <div><h3>Asal negara</h3><p>Negara asal kunjungan unik {{ analytics.period.range_label }}. Data lama tanpa informasi negara ditampilkan sebagai "Tidak diketahui".</p></div>
                     </div>
                     <div v-if="analytics.traffic_countries.length" class="admin-traffic">
                         <div

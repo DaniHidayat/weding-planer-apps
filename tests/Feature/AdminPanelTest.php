@@ -518,6 +518,83 @@ class AdminPanelTest extends TestCase
                 ->has('analytics.hourly_visitors', 24));
     }
 
+    public function test_dashboard_traffic_period_filter_groups_daily_weekly_and_monthly(): void
+    {
+        $admin = $this->makeUser('period-admin@example.test', 'admin');
+
+        DB::table('daily_visitors')->insert([
+            [
+                'visitor_date' => now()->toDateString(),
+                'visitor_hash' => hash('sha256', 'period-today'),
+                'source' => 'Google',
+                'country' => 'LOKAL',
+                'created_at' => now(),
+            ],
+            [
+                'visitor_date' => now()->subDays(2)->toDateString(),
+                'visitor_hash' => hash('sha256', 'period-2-days'),
+                'source' => 'Instagram',
+                'country' => 'LOKAL',
+                'created_at' => now()->subDays(2),
+            ],
+            [
+                'visitor_date' => now()->subDays(40)->toDateString(),
+                'visitor_hash' => hash('sha256', 'period-40-days'),
+                'source' => 'TikTok',
+                'country' => '',
+                'created_at' => now()->subDays(40),
+            ],
+        ]);
+
+        $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.period.key', 'daily')
+                ->where('analytics.period.range_label', '30 hari terakhir')
+                ->has('analytics.daily_visitors', 30)
+                ->has('analytics.daily_traffic_sources', 30)
+                ->where('analytics.traffic_total', 2)
+                ->has('analytics.traffic_sources', 2)
+                ->where('analytics.country_total', 2)
+                ->has('analytics.traffic_countries', 1)
+                ->where('analytics.traffic_countries.0.country', 'Lokal')
+                ->where('analytics.traffic_countries.0.count', 2));
+
+        $this->asUser($admin)->get('/admin?period=weekly')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.period.key', 'weekly')
+                ->where('analytics.period.range_label', '12 minggu terakhir')
+                ->has('analytics.daily_visitors', 12)
+                ->has('analytics.daily_traffic_sources', 12)
+                ->where('analytics.traffic_total', 3)
+                ->has('analytics.traffic_sources', 3)
+                ->where('analytics.country_total', 3)
+                ->has('analytics.traffic_countries', 2)
+                ->where('analytics.traffic_countries.0.country', 'Lokal')
+                ->where('analytics.traffic_countries.0.count', 2));
+
+        $this->asUser($admin)->get('/admin?period=monthly')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.period.key', 'monthly')
+                ->where('analytics.period.range_label', '12 bulan terakhir')
+                ->has('analytics.daily_visitors', 12)
+                ->has('analytics.daily_traffic_sources', 12)
+                ->where('analytics.traffic_total', 3)
+                ->has('analytics.traffic_sources', 3)
+                ->where('analytics.country_total', 3));
+
+        $this->asUser($admin)->get('/admin?period=unknown')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.period.key', 'daily')
+                ->has('analytics.daily_visitors', 30));
+    }
+
     public function test_homepage_visits_are_recorded_per_hour_and_shown_in_dashboard(): void
     {
         $admin = $this->makeUser('hourly-admin@example.test', 'admin');
