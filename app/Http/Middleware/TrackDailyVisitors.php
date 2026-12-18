@@ -30,12 +30,21 @@ class TrackDailyVisitors
         $referrer = is_string($referrer) && $referrer !== '' ? Str::limit($referrer, 255, '') : null;
 
         $now = now();
+        $visitorHash = hash_hmac('sha256', $visitorId, (string) config('app.key'));
+        $source = $this->detectSource($request, $referrer);
         DB::table('daily_visitors')->insertOrIgnore([
             'visitor_date' => $now->toDateString(),
-            'visitor_hash' => hash_hmac('sha256', $visitorId, (string) config('app.key')),
-            'source' => $this->detectSource($request, $referrer),
+            'visitor_hash' => $visitorHash,
+            'source' => $source,
             'referrer' => $referrer,
             'country' => Country::fromRequest($request),
+            'created_at' => $now,
+        ]);
+        DB::table('visitor_visits')->insert([
+            'visited_at' => $now,
+            'visitor_date' => $now->toDateString(),
+            'visitor_hash' => $visitorHash,
+            'source' => $source,
             'created_at' => $now,
         ]);
 

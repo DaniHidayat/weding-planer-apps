@@ -508,7 +508,52 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.traffic_sources.0.count', 2)
                 ->where('analytics.traffic_sources.0.percent', 66.7)
                 ->where('analytics.traffic_sources.1.source', 'Instagram')
-                ->where('analytics.traffic_sources.1.percent', 33.3));
+                ->where('analytics.traffic_sources.1.percent', 33.3)
+                ->has('analytics.daily_traffic_sources', 30)
+                ->where('analytics.daily_traffic_sources.28.total', 1)
+                ->where('analytics.daily_traffic_sources.28.sources.0.source', 'Google')
+                ->where('analytics.daily_traffic_sources.28.sources.0.count', 1)
+                ->where('analytics.daily_traffic_sources.29.total', 2)
+                ->has('analytics.daily_traffic_sources.29.sources', 2)
+                ->has('analytics.hourly_visitors', 24));
+    }
+
+    public function test_homepage_visits_are_recorded_per_hour_and_shown_in_dashboard(): void
+    {
+        $admin = $this->makeUser('hourly-admin@example.test', 'admin');
+        $visitorId = (string) Str::uuid();
+        $otherVisitorId = (string) Str::uuid();
+
+        $this->travelTo(now()->setTime(9, 15));
+        $this->withCookie('bn_visitor_id', $visitorId)->get('/')->assertOk();
+        $this->withCookie('bn_visitor_id', $visitorId)->get('/')->assertOk();
+        $this->withCookie('bn_visitor_id', $otherVisitorId)->get('/')->assertOk();
+
+        $this->travelTo(now()->setTime(14, 30));
+        $this->withCookie('bn_visitor_id', $visitorId)->get('/')->assertOk();
+
+        $this->assertDatabaseCount('daily_visitors', 2);
+        $this->assertDatabaseCount('visitor_visits', 4);
+
+        $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->has('analytics.hourly_visitors', 24)
+                ->where('analytics.hourly_visitors.9.count', 3)
+                ->where('analytics.hourly_visitors.9.unique', 2)
+                ->where('analytics.hourly_visitors.14.count', 1)
+                ->where('analytics.hourly_visitors.14.unique', 1)
+                ->where('analytics.hourly_total', 4)
+                ->where('analytics.hourly_unique_total', 2)
+                ->has('analytics.daily_traffic_sources', 30)
+                ->where('analytics.daily_traffic_sources.29.total', 2)
+                ->has('analytics.daily_traffic_sources.29.sources', 1)
+                ->where('analytics.daily_traffic_sources.29.sources.0.source', 'Langsung')
+                ->where('analytics.daily_traffic_sources.29.sources.0.count', 2)
+                ->where('analytics.daily_traffic_sources.29.sources.0.percent', 100));
+
+        $this->travelBack();
     }
 
     public function test_landing_register_button_clicks_are_tracked_and_shown_in_dashboard(): void

@@ -53,6 +53,21 @@ type TrafficSource = {
     color: string;
 };
 
+type DailyTrafficSource = {
+    date: string;
+    label: string;
+    total: number;
+    sources: TrafficSource[];
+};
+
+type HourlyVisitor = {
+    hour: number;
+    label: string;
+    count: number;
+    unique: number;
+    height: number;
+};
+
 type TrafficCountry = {
     country: string;
     count: number;
@@ -85,6 +100,10 @@ type Analytics = {
     daily_visitors: DailyVisitor[];
     traffic_sources: TrafficSource[];
     traffic_total: number;
+    daily_traffic_sources: DailyTrafficSource[];
+    hourly_visitors: HourlyVisitor[];
+    hourly_total: number;
+    hourly_unique_total: number;
     traffic_countries: TrafficCountry[];
     country_total: number;
     register_events: {
@@ -342,6 +361,65 @@ const maxRegisterPosition = computed(() => Math.max(
                         </ul>
                     </div>
                     <p v-else class="admin-analytics-empty">Belum ada data kunjungan.</p>
+                </article>
+                <article class="card dash-panel dash-span-3">
+                    <div class="dash-panel-head">
+                        <div><h3>Kunjungan website per jam</h3><p>Jumlah kunjungan halaman utama per jam hari ini.</p></div>
+                        <div class="dash-mini-stats">
+                            <span><small>Total kunjungan</small><strong>{{ analytics.hourly_total }}</strong></span>
+                            <span><small>Visitor unik</small><strong>{{ analytics.hourly_unique_total }}</strong></span>
+                        </div>
+                    </div>
+                    <div class="admin-daily-visitors-chart dash-visitors-chart dash-hourly-chart" role="list" aria-label="Kunjungan website per jam hari ini">
+                        <div
+                            v-for="hour in analytics.hourly_visitors"
+                            :key="hour.hour"
+                            class="admin-daily-visitors-column"
+                            role="listitem"
+                            :aria-label="`Jam ${hour.label}:00, ${hour.count} kunjungan, ${hour.unique} visitor unik`"
+                            :title="`${hour.label}:00 · ${hour.count} kunjungan · ${hour.unique} visitor unik`"
+                        >
+                            <strong>{{ hour.count }}</strong>
+                            <div class="admin-daily-visitors-track" aria-hidden="true">
+                                <span :style="{ height: `${hour.height}%` }"></span>
+                            </div>
+                            <small>{{ hour.label }}</small>
+                        </div>
+                    </div>
+                </article>
+                <article class="card dash-panel dash-span-3">
+                    <div class="dash-panel-head">
+                        <div><h3>Sumber trafik harian</h3><p>Rincian asal kunjungan unik per hari, 30 hari terakhir.</p></div>
+                    </div>
+                    <div v-if="analytics.daily_traffic_sources.some((day) => day.total > 0)" class="dash-daily-sources" role="table" aria-label="Sumber trafik harian">
+                        <div class="dash-daily-source-row dash-daily-source-head" role="row">
+                            <span role="columnheader">Tanggal</span>
+                            <span role="columnheader">Total</span>
+                            <span role="columnheader">Sumber</span>
+                        </div>
+                        <div
+                            v-for="day in analytics.daily_traffic_sources"
+                            :key="day.date"
+                            class="dash-daily-source-row"
+                            role="row"
+                            :aria-label="`${day.date}: ${day.total} visitor unik`"
+                        >
+                            <small role="cell">{{ day.label }}</small>
+                            <strong role="cell">{{ day.total }}</strong>
+                            <div class="dash-daily-source-list" role="cell">
+                                <span
+                                    v-for="source in day.sources"
+                                    :key="source.source"
+                                    class="dash-source-chip"
+                                    :title="`${source.source}: ${source.count} (${source.percent}%)`"
+                                >
+                                    <i :style="{ background: source.color }" aria-hidden="true"></i>{{ source.source }} <strong>{{ source.count }}</strong>
+                                </span>
+                                <span v-if="!day.sources.length" class="dash-source-empty">-</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else class="admin-analytics-empty">Belum ada data sumber trafik harian.</p>
                 </article>
                 <article class="card dash-panel dash-span-3">
                     <div class="dash-panel-head">

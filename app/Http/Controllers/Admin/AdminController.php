@@ -250,6 +250,62 @@ class AdminController extends Controller
             ];
         });
 
+        $sourceColorMap = $trafficSources->pluck('color', 'source')->all();
+        $dailyTrafficRows = DB::table('daily_visitors')
+            ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
+            ->selectRaw("visitor_date, COALESCE(NULLIF(source, ''), 'Tidak diketahui') as source, COUNT(*) as visitor_count")
+            ->groupBy('visitor_date', DB::raw("COALESCE(NULLIF(source, ''), 'Tidak diketahui')"))
+            ->orderByDesc('visitor_count')
+            ->get()
+            ->groupBy('visitor_date');
+        $dailyTrafficSources = collect(range(29, 0))
+            ->map(function (int $daysAgo) use ($now, $dailyTrafficRows, $sourceColorMap, $trafficPalette): array {
+                $date = $now->copy()->startOfDay()->subDays($daysAgo);
+                $rows = $dailyTrafficRows->get($date->toDateString(), collect());
+                $total = (int) $rows->sum('visitor_count');
+
+                return [
+                    'date' => $date->toDateString(),
+                    'label' => $date->format('d/m'),
+                    'total' => $total,
+                    'sources' => $rows->values()->map(function (object $row, int $index) use ($total, $sourceColorMap, $trafficPalette): array {
+                        $count = (int) $row->visitor_count;
+                        $source = (string) $row->source;
+
+                        return [
+                            'source' => $source,
+                            'count' => $count,
+                            'percent' => $total > 0 ? round($count / $total * 100, 1) : 0,
+                            'color' => $sourceColorMap[$source] ?? $trafficPalette[$index % count($trafficPalette)],
+                        ];
+                    })->all(),
+                ];
+            });
+
+        $todayVisits = DB::table('visitor_visits')
+            ->whereBetween('visited_at', [$now->copy()->startOfDay(), $now->copy()->endOfDay()])
+            ->get(['visited_at', 'visitor_hash']);
+        $hourlyCounts = $todayVisits
+            ->groupBy(fn (object $visit): string => Carbon::parse($visit->visited_at)->format('G'))
+            ->map(fn (Collection $rows): array => [
+                'visits' => $rows->count(),
+                'unique' => $rows->pluck('visitor_hash')->unique()->count(),
+            ]);
+        $maxHourlyVisits = max(1, (int) $hourlyCounts->max(fn (array $row): int => $row['visits']));
+        $hourlyVisitors = collect(range(0, 23))
+            ->map(function (int $hour) use ($hourlyCounts, $maxHourlyVisits): array {
+                $row = $hourlyCounts->get((string) $hour, ['visits' => 0, 'unique' => 0]);
+                $count = (int) $row['visits'];
+
+                return [
+                    'hour' => $hour,
+                    'label' => sprintf('%02d', $hour),
+                    'count' => $count,
+                    'unique' => (int) $row['unique'],
+                    'height' => $count > 0 ? (int) max(5, round($count / $maxHourlyVisits * 100)) : 0,
+                ];
+            });
+
         $countryRows = DB::table('daily_visitors')
             ->whereBetween('visitor_date', [$now->copy()->startOfDay()->subDays(29)->toDateString(), $today])
             ->selectRaw("COALESCE(NULLIF(country, ''), '') as country_code, COUNT(*) as visitor_count")
@@ -354,6 +410,10 @@ class AdminController extends Controller
             'daily_visitors' => $dailyVisitors,
             'traffic_sources' => $trafficSources,
             'traffic_total' => $trafficTotal,
+            'daily_traffic_sources' => $dailyTrafficSources,
+            'hourly_visitors' => $hourlyVisitors,
+            'hourly_total' => $todayVisits->count(),
+            'hourly_unique_total' => $todayVisits->pluck('visitor_hash')->unique()->count(),
             'traffic_countries' => $trafficCountries,
             'country_total' => $countryTotal,
             'register_events' => [
