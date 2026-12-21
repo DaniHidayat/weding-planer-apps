@@ -3,6 +3,7 @@ import type { InfiniteScrollRef } from '@inertiajs/core';
 import { Head, InfiniteScroll, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 
 type PlaylistMoment = 'akad' | 'masuk' | 'makan' | 'penutup';
 type PlaylistSong = {
@@ -78,6 +79,34 @@ const draggedSongId = ref<string | null>(null);
 const dropTarget = ref<{ id: string | null; moment: PlaylistMoment; after: boolean } | null>(null);
 const orderMessage = ref('');
 const orderError = ref(false);
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di Playlist pernikahan',
+        body: 'Halaman ini membantu kalian memilih lagu untuk setiap momen istimewa. Ikuti tur singkat untuk mengenal fitur utamanya.',
+    },
+    {
+        target: '[data-tour="playlist-add"]',
+        title: 'Tambah lagu',
+        body: 'Cari judul lagu di YouTube, putar pratinjau, pilih lagu yang diinginkan, lalu tentukan momennya.',
+    },
+    {
+        target: '[data-tour="playlist-export"]',
+        title: 'Ekspor PDF',
+        body: 'Cetak playlist yang rapi untuk dibagikan kepada vendor musik atau MC.',
+    },
+    {
+        target: '[data-tour="playlist-summary"]',
+        title: 'Ringkasan playlist',
+        body: 'Lihat jumlah lagu, momen yang sudah terisi, serta banyaknya lagu untuk akad dan resepsi.',
+    },
+    {
+        target: '[data-tour="playlist-list"]',
+        title: 'Atur urutan lagu',
+        body: 'Geser ikon titik untuk memindahkan lagu ke momen lain atau mengubah urutannya. Gunakan tombol Ubah dan Hapus untuk mengelola lagu.',
+    },
+];
 
 const createForm = useForm<PlaylistForm>({
     title: '',
@@ -550,10 +579,13 @@ onBeforeUnmount(() => {
                 <p class="page-subtitle">Pilih lagu untuk menemani setiap momen istimewa.</p>
             </div>
             <div class="heading-actions">
-                <button class="button button-quiet" type="button" :disabled="isPrinting" @click="exportPdf">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <button class="button button-quiet" type="button" data-tour="playlist-export" :disabled="isPrinting" @click="exportPdf">
                     {{ isPrinting ? 'Menyiapkan PDF...' : 'Ekspor PDF' }}
                 </button>
-                <details ref="createPopover" class="inline-form" @toggle="handleCreatePopoverToggle">
+                <details ref="createPopover" class="inline-form" data-tour="playlist-add" @toggle="handleCreatePopoverToggle">
                     <summary class="button button-primary">＋ Tambah lagu</summary>
                     <div class="form-popover">
                         <form class="resource-form" @submit.prevent="submitCreate">
@@ -657,7 +689,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <div class="summary-strip">
+        <div class="summary-strip" data-tour="playlist-summary">
             <div class="card summary-item summary-item-with-icon">
                 <span class="summary-item-icon" aria-hidden="true">♫</span>
                 <div class="summary-item-copy"><small>Total lagu</small><strong>{{ stats.total }}</strong></div>
@@ -683,7 +715,7 @@ onBeforeUnmount(() => {
             <span>{{ wedding.wedding_date_label }}</span>
         </header>
 
-        <InfiniteScroll ref="infiniteScroll" data="items" as="div" class="playlist-order-root" :buffer="200">
+        <InfiniteScroll ref="infiniteScroll" data="items" as="div" class="playlist-order-root" data-tour="playlist-list" :buffer="200">
             <template #default>
                 <p v-if="itemsTotal > 0" class="playlist-order-hint">
                     Geser ikon titik ke momen lain untuk pindah kategori. Garis hijau menunjukkan posisi lagu.
@@ -835,5 +867,11 @@ onBeforeUnmount(() => {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="playlist-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>
