@@ -83,6 +83,7 @@ type TrafficCountry = {
     count: number;
     percent: number;
     color: string;
+    highlight?: boolean;
 };
 
 type DeviceSource = {
@@ -527,7 +528,7 @@ const maxRegisterPosition = computed(() => Math.max(
                 </article>
                 <article class="card dash-panel dash-span-3">
                     <div class="dash-panel-head">
-                        <div><h3>Asal negara</h3><p>Negara asal kunjungan unik {{ analytics.period.range_label }}. Data lama tanpa informasi negara ditampilkan sebagai "Tidak diketahui".</p></div>
+                        <div><h3>Asal negara</h3><p>Negara asal kunjungan unik {{ analytics.period.range_label }}. Indonesia selalu ditampilkan sebagai fokus utama. Data lama tanpa informasi negara ditampilkan sebagai "Tidak diketahui".</p></div>
                     </div>
                     <div v-if="analytics.traffic_countries.length" class="admin-traffic">
                         <div
@@ -542,7 +543,7 @@ const maxRegisterPosition = computed(() => Math.max(
                             </div>
                         </div>
                         <ul class="admin-traffic-legend">
-                            <li v-for="country in analytics.traffic_countries" :key="country.country">
+                            <li v-for="country in analytics.traffic_countries" :key="country.country" :class="{ 'is-primary': country.highlight }">
                                 <span class="admin-traffic-dot" :style="{ background: country.color }" aria-hidden="true"></span>
                                 <span class="admin-traffic-name" :title="country.country">{{ country.country }}</span>
                                 <strong>{{ country.count }}</strong>

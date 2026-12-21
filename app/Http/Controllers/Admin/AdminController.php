@@ -384,7 +384,7 @@ class AdminController extends Controller
                 ];
             });
 
-        $countryRows = $periodTrafficRows
+        $countryCounts = $periodTrafficRows
             ->groupBy(fn (object $row): string => \App\Support\Country::label((string) ($row->country ?? '')))
             ->map(fn (Collection $rows, string $label): object => (object) [
                 'country' => $label,
@@ -392,24 +392,40 @@ class AdminController extends Controller
             ])
             ->sortByDesc('visitor_count')
             ->values();
-        $countryTotal = (int) $countryRows->sum('visitor_count');
-        $countryRows = $countryRows->all();
-        if (count($countryRows) > 6) {
-            $rest = array_splice($countryRows, 5);
-            $countryRows[] = (object) [
+        $countryTotal = (int) $countryCounts->sum('visitor_count');
+
+        // Indonesia selalu ditampilkan paling atas sebagai fokus utama.
+        $indonesiaCount = (int) ($countryCounts->firstWhere('country', 'Indonesia')->visitor_count ?? 0);
+        $otherRows = $countryCounts
+            ->reject(fn (object $row): bool => $row->country === 'Indonesia')
+            ->values()
+            ->all();
+        if (count($otherRows) > 5) {
+            $rest = array_splice($otherRows, 4);
+            $otherRows[] = (object) [
                 'country' => 'Lainnya',
                 'visitor_count' => array_sum(array_map(static fn (object $row): int => (int) $row->visitor_count, $rest)),
             ];
         }
+        $countryRows = array_merge([
+            (object) [
+                'country' => 'Indonesia',
+                'visitor_count' => $indonesiaCount,
+                'highlight' => true,
+            ],
+        ], $otherRows);
+
         $countryPalette = ['#2563EB', '#06B6D4', '#F97316', '#3B82F6', '#93C5FD', '#1D4ED8'];
         $trafficCountries = collect($countryRows)->values()->map(function (object $row, int $index) use ($countryTotal, $countryPalette): array {
             $count = (int) $row->visitor_count;
+            $highlight = (bool) ($row->highlight ?? false);
 
             return [
                 'country' => (string) $row->country,
                 'count' => $count,
                 'percent' => $countryTotal > 0 ? round($count / $countryTotal * 100, 1) : 0,
-                'color' => $countryPalette[$index % count($countryPalette)],
+                'color' => $highlight ? '#DC2626' : $countryPalette[($index - 1) % count($countryPalette)],
+                'highlight' => $highlight,
             ];
         });
 

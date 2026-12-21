@@ -557,9 +557,12 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.traffic_total', 2)
                 ->has('analytics.traffic_sources', 2)
                 ->where('analytics.country_total', 2)
-                ->has('analytics.traffic_countries', 1)
-                ->where('analytics.traffic_countries.0.country', 'Lokal')
-                ->where('analytics.traffic_countries.0.count', 2)
+                ->has('analytics.traffic_countries', 2)
+                ->where('analytics.traffic_countries.0.country', 'Indonesia')
+                ->where('analytics.traffic_countries.0.count', 0)
+                ->where('analytics.traffic_countries.0.highlight', true)
+                ->where('analytics.traffic_countries.1.country', 'Lokal')
+                ->where('analytics.traffic_countries.1.count', 2)
                 ->where('analytics.device_total', 2)
                 ->has('analytics.device_types', 1)
                 ->where('analytics.device_types.0.key', 'unknown')
@@ -579,9 +582,13 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.traffic_total', 3)
                 ->has('analytics.traffic_sources', 3)
                 ->where('analytics.country_total', 3)
-                ->has('analytics.traffic_countries', 2)
-                ->where('analytics.traffic_countries.0.country', 'Lokal')
-                ->where('analytics.traffic_countries.0.count', 2)
+                ->has('analytics.traffic_countries', 3)
+                ->where('analytics.traffic_countries.0.country', 'Indonesia')
+                ->where('analytics.traffic_countries.0.count', 0)
+                ->where('analytics.traffic_countries.1.country', 'Lokal')
+                ->where('analytics.traffic_countries.1.count', 2)
+                ->where('analytics.traffic_countries.2.country', 'Tidak diketahui')
+                ->where('analytics.traffic_countries.2.count', 1)
                 ->where('analytics.device_period.key', '30d')
                 ->where('analytics.device_total', 2)
                 ->where('analytics.device_types.0.key', 'unknown')
@@ -604,6 +611,37 @@ class AdminPanelTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('analytics.period.key', 'daily')
                 ->has('analytics.daily_visitors', 30));
+    }
+
+    public function test_dashboard_pins_indonesia_as_primary_country(): void
+    {
+        $admin = $this->makeUser('country-focus-admin@example.test', 'admin');
+
+        $countries = ['ID', 'US', 'US', 'US', 'US', 'SG', 'SG', 'SG', 'MY', 'MY', 'AU', 'NL', 'DE'];
+        $rows = [];
+        foreach ($countries as $index => $country) {
+            $rows[] = [
+                'visitor_date' => now()->toDateString(),
+                'visitor_hash' => hash('sha256', 'focus-'.$index),
+                'source' => 'Langsung',
+                'country' => $country,
+                'created_at' => now(),
+            ];
+        }
+        DB::table('daily_visitors')->insert($rows);
+
+        $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.country_total', 13)
+                ->has('analytics.traffic_countries', 6)
+                ->where('analytics.traffic_countries.0.country', 'Indonesia')
+                ->where('analytics.traffic_countries.0.count', 1)
+                ->where('analytics.traffic_countries.0.highlight', true)
+                ->where('analytics.traffic_countries.1.country', 'Amerika Serikat')
+                ->where('analytics.traffic_countries.1.count', 4)
+                ->where('analytics.traffic_countries.5.country', 'Lainnya'));
     }
 
     public function test_homepage_visits_are_recorded_per_hour_and_shown_in_dashboard(): void
