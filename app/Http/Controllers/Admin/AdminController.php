@@ -10,6 +10,7 @@ use App\Models\VendorCatalog;
 use App\Models\VendorCategory;
 use App\Models\Wedding;
 use App\Support\AppTheme;
+use App\Support\Device;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -277,7 +278,7 @@ class AdminController extends Controller
 
         $periodTrafficRows = DB::table('daily_visitors')
             ->whereBetween('visitor_date', [$periodStart->toDateString(), $today])
-            ->get(['visitor_date', 'source', 'country']);
+            ->get(['visitor_date', 'source', 'country', 'device_type', 'device_os', 'device_browser', 'device_brand']);
         $rowsByBucket = $periodTrafficRows->groupBy(
             fn (object $row): string => $bucketKeyByDate[Carbon::parse($row->visitor_date)->toDateString()] ?? ''
         );
@@ -412,6 +413,26 @@ class AdminController extends Controller
             ];
         });
 
+        $deviceTypes = $this->deviceTypeDistribution($periodTrafficRows);
+        $deviceOperatingSystems = $this->deviceDistribution(
+            $periodTrafficRows,
+            'device_os',
+            fn (?string $os): string => Device::osLabel($os),
+            ['#2563EB', '#06B6D4', '#F97316', '#3B82F6', '#93C5FD', '#1D4ED8'],
+        );
+        $deviceBrowsers = $this->deviceDistribution(
+            $periodTrafficRows,
+            'device_browser',
+            fn (?string $browser): string => Device::browserLabel($browser),
+            ['#8A9A5B', '#C4A15B', '#C99C91', '#8FA9B5', '#A38B50', '#6C825F'],
+        );
+        $deviceBrands = $this->deviceDistribution(
+            $periodTrafficRows,
+            'device_brand',
+            fn (?string $brand): string => Device::brandLabel($brand),
+            ['#6C825F', '#8FA9B5', '#C4A15B', '#C99C91', '#A38B50', '#8A9A5B'],
+        );
+
         $visitorsLast7Days = collect(range(0, 6))
             ->sum(fn (int $daysAgo): int => (int) $dailyVisitorCounts->get($now->copy()->startOfDay()->subDays($daysAgo)->toDateString(), 0));
         $visitorsPrevious7Days = collect(range(7, 13))
@@ -495,6 +516,11 @@ class AdminController extends Controller
             'hourly_unique_total' => $todayVisits->pluck('visitor_hash')->unique()->count(),
             'traffic_countries' => $trafficCountries,
             'country_total' => $countryTotal,
+            'device_types' => $deviceTypes,
+            'device_total' => $periodTrafficRows->count(),
+            'device_operating_systems' => $deviceOperatingSystems,
+            'device_browsers' => $deviceBrowsers,
+            'device_brands' => $deviceBrands,
             'register_events' => [
                 'clicks_today' => (int) $registerClicks->get($today, 0),
                 'clicks_30_days' => $registerClicksTotal,
@@ -516,6 +542,95 @@ class AdminController extends Controller
                 'generated_at' => now()->toIso8601String(),
             ],
         ];
+    }
+
+    /**
+     * @return array<int, array{key: string, label: string, count: int, percent: float, color: string}>
+     */
+    private function deviceTypeDistribution(Collection $rows): array
+    {
+        $total = $rows->count();
+
+        if ($total === 0) {
+            return [];
+        }
+
+        $labels = [
+            'mobile' => Device::typeLabel('mobile'),
+            'desktop' => Device::typeLabel('desktop'),
+            'tablet' => Device::typeLabel('tablet'),
+            'bot' => Device::typeLabel('bot'),
+            'unknown' => Device::typeLabel(null),
+        ];
+        $colors = [
+            'mobile' => '#8A9A5B',
+            'desktop' => '#8FA9B5',
+            'tablet' => '#C4A15B',
+            'bot' => '#C99C91',
+            'unknown' => '#D9D7D0',
+        ];
+        $counts = $rows->countBy(
+            fn (object $row): string => filled($row->device_type) ? (string) $row->device_type : 'unknown'
+        );
+
+        return collect($labels)
+            ->map(function (string $label, string $key) use ($counts, $total, $colors): array {
+                $count = (int) $counts->get($key, 0);
+
+                return [
+                    'key' => $key,
+                    'label' => $label,
+                    'count' => $count,
+                    'percent' => round($count / $total * 100, 1),
+                    'color' => $colors[$key],
+                ];
+            })
+            ->filter(fn (array $row): bool => $row['count'] > 0)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{label: string, count: int, percent: float, color: string}>
+     */
+    private function deviceDistribution(Collection $rows, string $column, callable $label, array $palette, int $limit = 6): array
+    {
+        $total = $rows->count();
+
+        if ($total === 0) {
+            return [];
+        }
+
+        $groups = $rows
+            ->groupBy(fn (object $row): string => filled($row->{$column} ?? null) ? (string) $row->{$column} : 'unknown')
+            ->map(fn (Collection $group, string $key): array => [
+                'label' => (string) $label($key === 'unknown' ? null : $key),
+                'count' => $group->count(),
+            ])
+            ->sortBy([['count', 'desc'], ['label', 'asc']])
+            ->values();
+
+        if ($groups->count() > $limit) {
+            $remaining = $groups->slice($limit - 1);
+            $groups = $groups->take($limit - 1)->push([
+                'label' => 'Lainnya',
+                'count' => (int) $remaining->sum('count'),
+            ]);
+        }
+
+        return $groups
+            ->values()
+            ->map(function (array $row, int $index) use ($total, $palette): array {
+                $count = (int) $row['count'];
+
+                return [
+                    'label' => (string) $row['label'],
+                    'count' => $count,
+                    'percent' => round($count / $total * 100, 1),
+                    'color' => $palette[$index % count($palette)],
+                ];
+            })
+            ->all();
     }
 
     public function settings(): View

@@ -998,6 +998,17 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .dash-event-track { height: 6px; overflow: hidden; border-radius: 999px; background: var(--sage-light); }
 .dash-event-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sage), #9bb07f); }
 .dash-city-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 26px; }
+.dash-device-grid { display: grid; grid-template-columns: minmax(0,1.35fr) repeat(3,minmax(0,1fr)); gap: 20px; }
+.dash-device-block { min-width: 0; }
+.dash-device-block + .dash-device-block { padding-left: 20px; border-left: 1px solid var(--line); }
+.dash-device-caption { margin: 0 0 12px; color: var(--ink); font-size: 10px; font-weight: 700; }
+.dash-device-type .admin-traffic { align-items: center; gap: 16px; }
+.dash-device-type .admin-traffic-donut { flex-basis: 128px; width: 128px; height: 128px; }
+.dash-device-type .admin-traffic-donut-center { inset: 22px; }
+.dash-device-type .admin-traffic-donut-center strong { font-size: 22px; }
+.dash-device-type .admin-traffic-legend { flex: 1 1 150px; min-width: 140px; }
+.dash-device-type .admin-traffic-legend li { grid-template-columns: 10px minmax(0,1fr) auto 38px; }
+.dash-device-block .admin-analytics-row-heading small { color: var(--muted); font-size: 9px; font-weight: 400; }
 .dash-shortcuts { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 13px; }
 .dash-shortcut { display: flex; align-items: center; gap: 12px; padding: 16px 17px; color: var(--ink); transition: transform .15s, box-shadow .15s, border-color .15s; }
 .dash-shortcut:hover { transform: translateY(-2px); border-color: #d8e3d5; box-shadow: 0 14px 34px rgba(37,53,46,.08); }
@@ -1016,6 +1027,8 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .dash-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .dash-grid-3 { grid-template-columns: 1fr; }
   .dash-grid-3 > .dash-panel { grid-column: 1 / -1; }
+  .dash-device-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dash-device-block:nth-child(3) { padding-left: 0; border-left: 0; }
   .dash-event-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 680px) {
@@ -1023,6 +1036,8 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .dash-hero h1 { font-size: 24px; }
   .dash-kpis { grid-template-columns: 1fr; }
   .dash-city-grid { grid-template-columns: 1fr; }
+  .dash-device-grid { grid-template-columns: 1fr; }
+  .dash-device-block + .dash-device-block { padding-left: 0; padding-top: 16px; border-left: 0; border-top: 1px solid var(--line); }
   .dash-mini-stats { gap: 12px; }
   .dash-panel { padding: 14px; }
 }

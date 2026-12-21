@@ -85,6 +85,14 @@ type TrafficCountry = {
     color: string;
 };
 
+type DeviceSource = {
+    key?: string;
+    label: string;
+    count: number;
+    percent: number;
+    color: string;
+};
+
 type RegisterPosition = {
     label: string;
     count: number;
@@ -117,6 +125,11 @@ type Analytics = {
     hourly_unique_total: number;
     traffic_countries: TrafficCountry[];
     country_total: number;
+    device_types: DeviceSource[];
+    device_total: number;
+    device_operating_systems: DeviceSource[];
+    device_browsers: DeviceSource[];
+    device_brands: DeviceSource[];
     register_events: {
         clicks_today: number;
         clicks_30_days: number;
@@ -183,6 +196,22 @@ const countryGradient = computed(() => {
         cursor += (country.count / props.analytics.country_total) * 100;
 
         return `${country.color} ${start}% ${cursor}%`;
+    });
+
+    return `conic-gradient(${stops.join(', ')})`;
+});
+
+const deviceGradient = computed(() => {
+    if (!props.analytics.device_total || !props.analytics.device_types.length) {
+        return 'conic-gradient(#e9e7e1 0% 100%)';
+    }
+
+    let cursor = 0;
+    const stops = props.analytics.device_types.map((device) => {
+        const start = cursor;
+        cursor += (device.count / props.analytics.device_total) * 100;
+
+        return `${device.color} ${start}% ${cursor}%`;
     });
 
     return `conic-gradient(${stops.join(', ')})`;
@@ -339,7 +368,7 @@ const maxRegisterPosition = computed(() => Math.max(
             <div class="dash-section-head">
                 <div>
                     <h2 class="dash-section-title" id="admin-analytics-title">Performa &amp; trafik</h2>
-                    <p>Kunjungan halaman utama, sumber, dan negara asal trafik {{ analytics.period.range_label }}.</p>
+                    <p>Kunjungan halaman utama, sumber, negara asal, dan perangkat pengunjung {{ analytics.period.range_label }}.</p>
                 </div>
                 <div class="dash-period-filter" role="group" aria-label="Filter periode trafik">
                     <button
@@ -494,6 +523,84 @@ const maxRegisterPosition = computed(() => Math.max(
                         </ul>
                     </div>
                     <p v-else class="admin-analytics-empty">Belum ada data negara pengunjung.</p>
+                </article>
+                <article class="card dash-panel dash-span-3">
+                    <div class="dash-panel-head">
+                        <div><h3>Sumber perangkat pengunjung</h3><p>Jenis perangkat, sistem operasi, browser, dan merek yang dipakai visitor unik {{ analytics.period.range_label }}.</p></div>
+                        <span class="dash-pill">{{ analytics.device_total }} visitor unik</span>
+                    </div>
+                    <div v-if="analytics.device_total > 0" class="dash-device-grid">
+                        <div class="dash-device-block dash-device-type">
+                            <p class="dash-device-caption">Jenis perangkat</p>
+                            <div class="admin-traffic">
+                                <div
+                                    class="admin-traffic-donut"
+                                    :style="{ background: deviceGradient }"
+                                    role="img"
+                                    :aria-label="`Total ${analytics.device_total} visitor unik dari ${analytics.device_types.length} jenis perangkat`"
+                                >
+                                    <div class="admin-traffic-donut-center">
+                                        <strong>{{ analytics.device_total }}</strong>
+                                        <small>visitor unik</small>
+                                    </div>
+                                </div>
+                                <ul class="admin-traffic-legend">
+                                    <li v-for="device in analytics.device_types" :key="device.key ?? device.label">
+                                        <span class="admin-traffic-dot" :style="{ background: device.color }" aria-hidden="true"></span>
+                                        <span class="admin-traffic-name" :title="device.label">{{ device.label }}</span>
+                                        <strong>{{ device.count }}</strong>
+                                        <small>{{ device.percent }}%</small>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div class="dash-device-block">
+                            <p class="dash-device-caption">Sistem operasi</p>
+                            <div class="admin-analytics-list" role="list" aria-label="Sistem operasi pengunjung">
+                                <div
+                                    v-for="item in analytics.device_operating_systems"
+                                    :key="item.label"
+                                    class="admin-analytics-row"
+                                    role="listitem"
+                                    :aria-label="`${item.label}: ${item.count} visitor unik (${item.percent}%)`"
+                                >
+                                    <div class="admin-analytics-row-heading"><span>{{ item.label }}</span><strong>{{ item.count }} <small>{{ item.percent }}%</small></strong></div>
+                                    <div class="admin-analytics-track" aria-hidden="true"><span :style="{ width: `${item.percent}%` }"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dash-device-block">
+                            <p class="dash-device-caption">Browser</p>
+                            <div class="admin-analytics-list" role="list" aria-label="Browser pengunjung">
+                                <div
+                                    v-for="item in analytics.device_browsers"
+                                    :key="item.label"
+                                    class="admin-analytics-row"
+                                    role="listitem"
+                                    :aria-label="`${item.label}: ${item.count} visitor unik (${item.percent}%)`"
+                                >
+                                    <div class="admin-analytics-row-heading"><span>{{ item.label }}</span><strong>{{ item.count }} <small>{{ item.percent }}%</small></strong></div>
+                                    <div class="admin-analytics-track" aria-hidden="true"><span :style="{ width: `${item.percent}%` }"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dash-device-block">
+                            <p class="dash-device-caption">Merek perangkat</p>
+                            <div class="admin-analytics-list" role="list" aria-label="Merek perangkat pengunjung">
+                                <div
+                                    v-for="item in analytics.device_brands"
+                                    :key="item.label"
+                                    class="admin-analytics-row"
+                                    role="listitem"
+                                    :aria-label="`${item.label}: ${item.count} visitor unik (${item.percent}%)`"
+                                >
+                                    <div class="admin-analytics-row-heading"><span>{{ item.label }}</span><strong>{{ item.count }} <small>{{ item.percent }}%</small></strong></div>
+                                    <div class="admin-analytics-track" aria-hidden="true"><span :style="{ width: `${item.percent}%` }"></span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p v-else class="admin-analytics-empty">Belum ada data perangkat pengunjung.</p>
                 </article>
             </div>
 

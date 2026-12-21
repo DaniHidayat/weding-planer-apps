@@ -559,7 +559,14 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.country_total', 2)
                 ->has('analytics.traffic_countries', 1)
                 ->where('analytics.traffic_countries.0.country', 'Lokal')
-                ->where('analytics.traffic_countries.0.count', 2));
+                ->where('analytics.traffic_countries.0.count', 2)
+                ->where('analytics.device_total', 2)
+                ->has('analytics.device_types', 1)
+                ->where('analytics.device_types.0.key', 'unknown')
+                ->where('analytics.device_types.0.count', 2)
+                ->where('analytics.device_operating_systems.0.label', 'Tidak diketahui')
+                ->where('analytics.device_browsers.0.label', 'Tidak diketahui')
+                ->where('analytics.device_brands.0.label', 'Tidak diketahui'));
 
         $this->asUser($admin)->get('/admin?period=weekly')
             ->assertOk()
@@ -574,7 +581,10 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.country_total', 3)
                 ->has('analytics.traffic_countries', 2)
                 ->where('analytics.traffic_countries.0.country', 'Lokal')
-                ->where('analytics.traffic_countries.0.count', 2));
+                ->where('analytics.traffic_countries.0.count', 2)
+                ->where('analytics.device_total', 3)
+                ->where('analytics.device_types.0.key', 'unknown')
+                ->where('analytics.device_types.0.count', 3));
 
         $this->asUser($admin)->get('/admin?period=monthly')
             ->assertOk()
@@ -629,6 +639,72 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.daily_traffic_sources.29.sources.0.source', 'Langsung')
                 ->where('analytics.daily_traffic_sources.29.sources.0.count', 2)
                 ->where('analytics.daily_traffic_sources.29.sources.0.percent', 100));
+
+        $this->travelBack();
+    }
+
+    public function test_homepage_visits_record_device_source_and_show_in_dashboard(): void
+    {
+        $admin = $this->makeUser('device-admin@example.test', 'admin');
+        $android = 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+        $iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+        $windows = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
+
+        $this->travelTo(now()->setTime(10, 0));
+        $this->withHeader('User-Agent', $android)->get('/')->assertOk();
+        $this->withHeader('User-Agent', $iphone)->get('/')->assertOk();
+        $this->withHeader('User-Agent', $windows)->get('/')->assertOk();
+
+        $this->assertDatabaseCount('daily_visitors', 3);
+        $this->assertDatabaseCount('visitor_visits', 3);
+        $this->assertDatabaseHas('daily_visitors', [
+            'device_type' => 'mobile',
+            'device_os' => 'android',
+            'device_browser' => 'chrome',
+            'device_brand' => 'samsung',
+        ]);
+        $this->assertDatabaseHas('daily_visitors', [
+            'device_type' => 'mobile',
+            'device_os' => 'ios',
+            'device_browser' => 'safari',
+            'device_brand' => 'apple',
+        ]);
+        $this->assertDatabaseHas('daily_visitors', [
+            'device_type' => 'desktop',
+            'device_os' => 'windows',
+            'device_browser' => 'edge',
+            'device_brand' => null,
+        ]);
+        $this->assertDatabaseHas('visitor_visits', [
+            'device_type' => 'desktop',
+            'device_os' => 'windows',
+            'device_browser' => 'edge',
+        ]);
+
+        $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.device_total', 3)
+                ->has('analytics.device_types', 2)
+                ->where('analytics.device_types.0.key', 'mobile')
+                ->where('analytics.device_types.0.count', 2)
+                ->where('analytics.device_types.0.percent', 66.7)
+                ->where('analytics.device_types.1.key', 'desktop')
+                ->where('analytics.device_types.1.count', 1)
+                ->where('analytics.device_types.1.percent', 33.3)
+                ->has('analytics.device_operating_systems', 3)
+                ->where('analytics.device_operating_systems.0.label', 'Android')
+                ->where('analytics.device_operating_systems.1.label', 'Windows')
+                ->where('analytics.device_operating_systems.2.label', 'iOS')
+                ->has('analytics.device_browsers', 3)
+                ->where('analytics.device_browsers.0.label', 'Google Chrome')
+                ->where('analytics.device_browsers.1.label', 'Microsoft Edge')
+                ->where('analytics.device_browsers.2.label', 'Safari')
+                ->has('analytics.device_brands', 3)
+                ->where('analytics.device_brands.0.label', 'Apple')
+                ->where('analytics.device_brands.1.label', 'Samsung')
+                ->where('analytics.device_brands.2.label', 'Tidak diketahui'));
 
         $this->travelBack();
     }

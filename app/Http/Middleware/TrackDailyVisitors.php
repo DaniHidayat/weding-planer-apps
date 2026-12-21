@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Country;
+use App\Support\Device;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,12 +33,17 @@ class TrackDailyVisitors
         $now = now();
         $visitorHash = hash_hmac('sha256', $visitorId, (string) config('app.key'));
         $source = $this->detectSource($request, $referrer);
+        $device = Device::fromRequest($request);
         DB::table('daily_visitors')->insertOrIgnore([
             'visitor_date' => $now->toDateString(),
             'visitor_hash' => $visitorHash,
             'source' => $source,
             'referrer' => $referrer,
             'country' => Country::fromRequest($request),
+            'device_type' => $device['type'],
+            'device_os' => $device['os'],
+            'device_browser' => $device['browser'],
+            'device_brand' => $device['brand'],
             'created_at' => $now,
         ]);
         DB::table('visitor_visits')->insert([
@@ -45,6 +51,10 @@ class TrackDailyVisitors
             'visitor_date' => $now->toDateString(),
             'visitor_hash' => $visitorHash,
             'source' => $source,
+            'device_type' => $device['type'],
+            'device_os' => $device['os'],
+            'device_browser' => $device['browser'],
+            'device_brand' => $device['brand'],
             'created_at' => $now,
         ]);
 
