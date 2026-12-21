@@ -485,7 +485,6 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .playlist-search-play-button[aria-pressed="true"] { border-color: var(--sage); background: var(--sage-light); }
 .playlist-search-result-action { display: inline-flex; min-height: 28px; align-items: center; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--sage-dark); cursor: pointer; font-size: 9px; font-weight: 700; }
 .playlist-search-result-action:hover { background: var(--sage-light); }
-.playlist-search-result-action:after { content: " â†’"; }
 .playlist-search-player { flex: 1 0 100%; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; }
 .playlist-search-player iframe { display: block; width: 100%; height: 100%; border: 0; }
 .gantt-settings { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; padding: 14px; }
