@@ -56,7 +56,11 @@ class Country
 
         if (preg_match('/^[A-Z]{2}$/', $code) === 1) {
             try {
-                $name = \Locale::getDisplayRegion('id_ID', $code);
+                // Argumen pertama adalah locale yang memuat region (mis. "und_ID"),
+                // argumen kedua adalah bahasa tampilan. Sebelumnya terbalik:
+                // region selalu "id_ID" dan kode negara dipakai sebagai bahasa,
+                // sehingga "NL" tampil sebagai "Indonesië", "PL" -> "Indonezja", dst.
+                $name = \Locale::getDisplayRegion('und_'.$code, 'id_ID');
                 if (is_string($name) && $name !== '' && strtoupper($name) !== $code) {
                     return $name;
                 }
