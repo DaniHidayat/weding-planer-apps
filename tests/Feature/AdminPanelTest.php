@@ -582,9 +582,10 @@ class AdminPanelTest extends TestCase
                 ->has('analytics.traffic_countries', 2)
                 ->where('analytics.traffic_countries.0.country', 'Lokal')
                 ->where('analytics.traffic_countries.0.count', 2)
-                ->where('analytics.device_total', 3)
+                ->where('analytics.device_period.key', '30d')
+                ->where('analytics.device_total', 2)
                 ->where('analytics.device_types.0.key', 'unknown')
-                ->where('analytics.device_types.0.count', 3));
+                ->where('analytics.device_types.0.count', 2));
 
         $this->asUser($admin)->get('/admin?period=monthly')
             ->assertOk()
@@ -707,6 +708,114 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.device_brands.2.label', 'Tidak diketahui'));
 
         $this->travelBack();
+    }
+
+    public function test_device_source_filter_supports_today_7_days_and_30_days(): void
+    {
+        $admin = $this->makeUser('device-range-admin@example.test', 'admin');
+        $now = now();
+
+        DB::table('daily_visitors')->insert([
+            [
+                'visitor_date' => $now->toDateString(),
+                'visitor_hash' => hash('sha256', 'device-range-today-1'),
+                'source' => 'Google',
+                'device_type' => 'mobile',
+                'device_os' => 'android',
+                'device_browser' => 'chrome',
+                'device_brand' => 'samsung',
+                'created_at' => $now,
+            ],
+            [
+                'visitor_date' => $now->toDateString(),
+                'visitor_hash' => hash('sha256', 'device-range-today-2'),
+                'source' => 'Instagram',
+                'device_type' => 'mobile',
+                'device_os' => 'ios',
+                'device_browser' => 'safari',
+                'device_brand' => 'apple',
+                'created_at' => $now,
+            ],
+            [
+                'visitor_date' => $now->copy()->subDays(3)->toDateString(),
+                'visitor_hash' => hash('sha256', 'device-range-3-days'),
+                'source' => 'Google',
+                'device_type' => 'mobile',
+                'device_os' => 'android',
+                'device_browser' => 'chrome',
+                'device_brand' => 'xiaomi',
+                'created_at' => $now->copy()->subDays(3),
+            ],
+            [
+                'visitor_date' => $now->copy()->subDays(10)->toDateString(),
+                'visitor_hash' => hash('sha256', 'device-range-10-days'),
+                'source' => 'Langsung',
+                'device_type' => 'desktop',
+                'device_os' => 'windows',
+                'device_browser' => 'edge',
+                'device_brand' => null,
+                'created_at' => $now->copy()->subDays(10),
+            ],
+            [
+                'visitor_date' => $now->copy()->subDays(40)->toDateString(),
+                'visitor_hash' => hash('sha256', 'device-range-40-days'),
+                'source' => 'Google',
+                'device_type' => 'tablet',
+                'device_os' => 'android',
+                'device_browser' => 'chrome',
+                'device_brand' => 'samsung',
+                'created_at' => $now->copy()->subDays(40),
+            ],
+        ]);
+
+        $this->asUser($admin)->get('/admin?device_range=today')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.device_period.key', 'today')
+                ->where('analytics.device_period.label', 'Hari ini')
+                ->where('analytics.device_period.days', 1)
+                ->where('analytics.device_total', 2)
+                ->has('analytics.device_types', 1)
+                ->where('analytics.device_types.0.key', 'mobile')
+                ->where('analytics.device_types.0.count', 2)
+                ->has('analytics.device_operating_systems', 2)
+                ->where('analytics.device_operating_systems.0.label', 'Android')
+                ->where('analytics.device_operating_systems.1.label', 'iOS'));
+
+        $this->asUser($admin)->get('/admin?device_range=7d')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.device_period.key', '7d')
+                ->where('analytics.device_period.label', '7 hari')
+                ->where('analytics.device_period.days', 7)
+                ->where('analytics.device_total', 3)
+                ->has('analytics.device_types', 1)
+                ->where('analytics.device_types.0.key', 'mobile')
+                ->where('analytics.device_types.0.count', 3)
+                ->where('analytics.device_operating_systems.0.label', 'Android')
+                ->where('analytics.device_operating_systems.0.count', 2)
+                ->where('analytics.device_browsers.0.label', 'Google Chrome')
+                ->where('analytics.device_browsers.0.count', 2));
+
+        $this->asUser($admin)->get('/admin?device_range=30d')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.device_period.key', '30d')
+                ->where('analytics.device_period.label', '30 hari')
+                ->where('analytics.device_period.days', 30)
+                ->where('analytics.device_total', 4)
+                ->has('analytics.device_types', 2)
+                ->where('analytics.device_types.0.key', 'mobile')
+                ->where('analytics.device_types.0.count', 3)
+                ->where('analytics.device_types.1.key', 'desktop')
+                ->where('analytics.device_types.1.count', 1));
+
+        $this->asUser($admin)->get('/admin?period=weekly&device_range=invalid')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.period.key', 'weekly')
+                ->where('analytics.device_period.key', '30d')
+                ->where('analytics.device_total', 4));
     }
 
     public function test_landing_register_button_clicks_are_tracked_and_shown_in_dashboard(): void

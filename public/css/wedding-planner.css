@@ -999,6 +999,7 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .dash-event-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--sage), #9bb07f); }
 .dash-city-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px 26px; }
 .dash-device-grid { display: grid; grid-template-columns: minmax(0,1.35fr) repeat(3,minmax(0,1fr)); gap: 20px; }
+.dash-device-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .dash-device-block { min-width: 0; }
 .dash-device-block + .dash-device-block { padding-left: 20px; border-left: 1px solid var(--line); }
 .dash-device-caption { margin: 0 0 12px; color: var(--ink); font-size: 10px; font-weight: 700; }

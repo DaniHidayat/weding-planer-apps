@@ -93,6 +93,15 @@ type DeviceSource = {
     color: string;
 };
 
+type DevicePeriodKey = 'today' | '7d' | '30d';
+
+type DevicePeriod = {
+    key: DevicePeriodKey;
+    label: string;
+    range_label: string;
+    days: number;
+};
+
 type RegisterPosition = {
     label: string;
     count: number;
@@ -125,6 +134,7 @@ type Analytics = {
     hourly_unique_total: number;
     traffic_countries: TrafficCountry[];
     country_total: number;
+    device_period: DevicePeriod;
     device_types: DeviceSource[];
     device_total: number;
     device_operating_systems: DeviceSource[];
@@ -246,12 +256,30 @@ const trafficPeriodOptions: Array<{ key: TrafficPeriod['key']; label: string }> 
     { key: 'monthly', label: 'Bulanan' },
 ];
 
+const devicePeriodOptions: Array<{ key: DevicePeriodKey; label: string }> = [
+    { key: 'today', label: 'Hari ini' },
+    { key: '7d', label: '7 hari' },
+    { key: '30d', label: '30 hari' },
+];
+
 function changeTrafficPeriod(period: TrafficPeriod['key']): void {
     if (period === props.analytics.period.key) {
         return;
     }
 
-    router.get(props.urls.dashboard, { period }, {
+    router.get(props.urls.dashboard, { period, device_range: props.analytics.device_period.key }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+function changeDevicePeriod(deviceRange: DevicePeriodKey): void {
+    if (deviceRange === props.analytics.device_period.key) {
+        return;
+    }
+
+    router.get(props.urls.dashboard, { period: props.analytics.period.key, device_range: deviceRange }, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -526,8 +554,22 @@ const maxRegisterPosition = computed(() => Math.max(
                 </article>
                 <article class="card dash-panel dash-span-3">
                     <div class="dash-panel-head">
-                        <div><h3>Sumber perangkat pengunjung</h3><p>Jenis perangkat, sistem operasi, browser, dan merek yang dipakai visitor unik {{ analytics.period.range_label }}.</p></div>
-                        <span class="dash-pill">{{ analytics.device_total }} visitor unik</span>
+                        <div><h3>Sumber perangkat pengunjung</h3><p>Jenis perangkat, sistem operasi, browser, dan merek yang dipakai visitor unik {{ analytics.device_period.range_label }}.</p></div>
+                        <div class="dash-device-actions">
+                            <div class="dash-period-filter" role="group" aria-label="Filter periode perangkat pengunjung">
+                                <button
+                                    v-for="option in devicePeriodOptions"
+                                    :key="option.key"
+                                    type="button"
+                                    :class="{ active: analytics.device_period.key === option.key }"
+                                    :aria-pressed="analytics.device_period.key === option.key"
+                                    @click="changeDevicePeriod(option.key)"
+                                >
+                                    {{ option.label }}
+                                </button>
+                            </div>
+                            <span class="dash-pill">{{ analytics.device_total }} visitor unik</span>
+                        </div>
                     </div>
                     <div v-if="analytics.device_total > 0" class="dash-device-grid">
                         <div class="dash-device-block dash-device-type">

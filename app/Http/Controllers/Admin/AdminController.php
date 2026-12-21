@@ -278,7 +278,7 @@ class AdminController extends Controller
 
         $periodTrafficRows = DB::table('daily_visitors')
             ->whereBetween('visitor_date', [$periodStart->toDateString(), $today])
-            ->get(['visitor_date', 'source', 'country', 'device_type', 'device_os', 'device_browser', 'device_brand']);
+            ->get(['visitor_date', 'source', 'country']);
         $rowsByBucket = $periodTrafficRows->groupBy(
             fn (object $row): string => $bucketKeyByDate[Carbon::parse($row->visitor_date)->toDateString()] ?? ''
         );
@@ -413,21 +413,36 @@ class AdminController extends Controller
             ];
         });
 
-        $deviceTypes = $this->deviceTypeDistribution($periodTrafficRows);
+        $deviceRange = (string) request()->query('device_range', '30d');
+        if (! in_array($deviceRange, ['today', '7d', '30d'], true)) {
+            $deviceRange = '30d';
+        }
+        $deviceRangeLabel = [
+            'today' => 'Hari ini',
+            '7d' => '7 hari terakhir',
+            '30d' => '30 hari terakhir',
+        ][$deviceRange];
+        $deviceRangeDays = ['today' => 1, '7d' => 7, '30d' => 30][$deviceRange];
+        $deviceRangeStart = $now->copy()->startOfDay()->subDays($deviceRangeDays - 1);
+        $deviceRows = DB::table('daily_visitors')
+            ->whereBetween('visitor_date', [$deviceRangeStart->toDateString(), $today])
+            ->get(['device_type', 'device_os', 'device_browser', 'device_brand']);
+
+        $deviceTypes = $this->deviceTypeDistribution($deviceRows);
         $deviceOperatingSystems = $this->deviceDistribution(
-            $periodTrafficRows,
+            $deviceRows,
             'device_os',
             fn (?string $os): string => Device::osLabel($os),
             ['#2563EB', '#06B6D4', '#F97316', '#3B82F6', '#93C5FD', '#1D4ED8'],
         );
         $deviceBrowsers = $this->deviceDistribution(
-            $periodTrafficRows,
+            $deviceRows,
             'device_browser',
             fn (?string $browser): string => Device::browserLabel($browser),
             ['#8A9A5B', '#C4A15B', '#C99C91', '#8FA9B5', '#A38B50', '#6C825F'],
         );
         $deviceBrands = $this->deviceDistribution(
-            $periodTrafficRows,
+            $deviceRows,
             'device_brand',
             fn (?string $brand): string => Device::brandLabel($brand),
             ['#6C825F', '#8FA9B5', '#C4A15B', '#C99C91', '#A38B50', '#8A9A5B'],
@@ -516,8 +531,14 @@ class AdminController extends Controller
             'hourly_unique_total' => $todayVisits->pluck('visitor_hash')->unique()->count(),
             'traffic_countries' => $trafficCountries,
             'country_total' => $countryTotal,
+            'device_period' => [
+                'key' => $deviceRange,
+                'label' => ['today' => 'Hari ini', '7d' => '7 hari', '30d' => '30 hari'][$deviceRange],
+                'range_label' => $deviceRangeLabel,
+                'days' => $deviceRangeDays,
+            ],
             'device_types' => $deviceTypes,
-            'device_total' => $periodTrafficRows->count(),
+            'device_total' => $deviceRows->count(),
             'device_operating_systems' => $deviceOperatingSystems,
             'device_browsers' => $deviceBrowsers,
             'device_brands' => $deviceBrands,
