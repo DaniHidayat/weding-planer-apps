@@ -68,7 +68,7 @@ const walkthroughSteps: WalkthroughStep[] = [
     {
         target: '[data-tour="documents-guide"]',
         title: 'Panduan persiapan dokumen',
-        body: 'Buka bagian ini untuk melihat urutan singkat pengurusan dokumen nikah dan persyaratan umumnya.',
+        body: 'Bagian ini berisi panduan singkat urutan pengurusan dokumen nikah dan persyaratan umumnya.',
     },
 ];
 

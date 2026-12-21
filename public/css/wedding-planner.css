@@ -102,7 +102,7 @@ html.sidebar-collapsed .main-area { margin-left: 0; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { margin-bottom: 6px; font: 600 28px/1.2 "Playfair Display", serif; letter-spacing: -.45px; }
 .page-subtitle { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.heading-actions { display: flex; align-items: center; gap: 9px; }
+.heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
 .button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid transparent; border-radius: 9px; cursor: pointer; font-size: 11px; font-weight: 700; transition: transform .15s, background .15s; }
 .button:active { transform: translateY(1px); }
 .button:disabled { cursor: not-allowed; opacity: .5; }
@@ -699,10 +699,10 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .page-skeleton-columns { grid-template-columns: 1fr; gap: 10px; }
   .page-skeleton-list { min-height: 164px; }
   .app-footer { padding: 0 16px 15px; font-size: 9px; }
-  .page-heading { align-items: flex-start; margin-bottom: 18px; }
+  .page-heading { flex-wrap: wrap; align-items: flex-start; margin-bottom: 18px; }
   h1 { font-size: 25px; }
   .page-subtitle { max-width: 300px; font-size: 10px; }
-  .heading-actions { flex-shrink: 0; }
+  .heading-actions { flex-shrink: 0; max-width: 100%; margin-left: auto; }
   .heading-actions .button { min-height: 35px; padding: 0 10px; font-size: 10px; }
   .hero-card { min-height: 168px; padding: 22px 19px; }
   .hero-title { max-width: 200px; font-size: 24px; }
