@@ -2,6 +2,7 @@
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 
 type GuestSide = 'groom' | 'bride';
 type GuestCategory = 'teman' | 'kolega' | 'keluarga' | 'tetangga' | 'teman_orang_tua' | 'vip';
@@ -67,6 +68,39 @@ const props = defineProps<{
         user_name: string;
     };
 }>();
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di Daftar tamu',
+        body: 'Halaman ini membantu kalian mencatat undangan dari kedua keluarga dan memperkirakan kapasitas acara. Ikuti tur singkat untuk mengenal fitur utamanya.',
+    },
+    {
+        target: '[data-tour="guests-add"]',
+        title: 'Tambah tamu',
+        body: 'Catat nama atau keluarga, sisi mempelai, kategori, jumlah orang, nomor HP, dan catatan.',
+    },
+    {
+        target: '[data-tour="guests-summary"]',
+        title: 'Ringkasan tamu',
+        body: 'Lihat total undangan serta pembagian jumlah tamu untuk calon pengantin pria dan wanita.',
+    },
+    {
+        target: '[data-tour="guests-categories"]',
+        title: 'Jumlah per kategori',
+        body: 'Pantau banyaknya tamu di setiap kelompok undangan, seperti keluarga, teman, kolega, atau VIP.',
+    },
+    {
+        target: '[data-tour="guests-tools"]',
+        title: 'Cari, impor, dan ekspor',
+        body: 'Cari tamu berdasarkan nama atau nomor HP, unduh daftar dalam format CSV, atau impor daftar tamu sekaligus.',
+    },
+    {
+        target: '[data-tour="guests-list"]',
+        title: 'Kelola daftar tamu',
+        body: 'Gunakan tombol Ubah atau Hapus pada tiap baris untuk memperbarui data tamu.',
+    },
+];
 
 const createPopover = ref<HTMLDetailsElement | null>(null);
 const importPopover = ref<HTMLDetailsElement | null>(null);
@@ -278,7 +312,10 @@ function confirmDelete(): void {
                 <p class="page-subtitle">Hitung undangan dari kedua keluarga dan rencanakan kapasitas acara.</p>
             </div>
             <div class="heading-actions">
-                <details ref="createPopover" class="inline-form" @toggle="handleCreatePopoverToggle">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <details ref="createPopover" class="inline-form" data-tour="guests-add" @toggle="handleCreatePopoverToggle">
                     <summary class="button button-primary">＋ Tambah tamu</summary>
                     <div class="form-popover">
                         <form class="resource-form" @submit.prevent="submitCreate">
@@ -335,7 +372,7 @@ function confirmDelete(): void {
             </div>
         </div>
 
-        <div class="guest-summary">
+        <div class="guest-summary" data-tour="guests-summary">
             <div class="card summary-item summary-item-with-icon">
                 <span class="summary-item-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -379,13 +416,13 @@ function confirmDelete(): void {
             <h2 class="section-title">Jumlah per kategori</h2>
             <span class="small muted">Dihitung dari jumlah orang tiap undangan</span>
         </div>
-        <div class="guest-category-grid">
+        <div class="guest-category-grid" data-tour="guests-categories">
             <div v-for="category in categoryStats" :key="category.value" class="card guest-category">
                 <div>{{ category.label }}<strong>{{ category.pax }}</strong></div>
             </div>
         </div>
 
-        <div class="toolbar guest-toolbar">
+        <div class="toolbar guest-toolbar" data-tour="guests-tools">
             <form class="toolbar-left guest-search-form" @submit.prevent="searchGuests">
                 <label class="form-field">
                     <span class="tiny-label">CARI TAMU</span>
@@ -436,7 +473,7 @@ function confirmDelete(): void {
             </div>
         </div>
 
-        <div class="card data-list guest-list" data-infinite-scroll>
+        <div class="card data-list guest-list" data-infinite-scroll data-tour="guests-list">
             <div class="table-wrap">
                 <InfiniteScroll data="guests" as="div" :buffer="200">
                     <table class="responsive-table">
@@ -552,5 +589,11 @@ function confirmDelete(): void {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="guests-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>

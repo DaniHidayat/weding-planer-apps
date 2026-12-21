@@ -2,6 +2,7 @@
 import { Head, InfiniteScroll, Link, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 import { formatCurrency, handleCurrencyInput } from '../../../currencyInput';
 
 type GiftStatus = 'todo' | 'in_progress' | 'done';
@@ -53,6 +54,34 @@ const props = defineProps<{
         user_name: string;
     };
 }>();
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di List seserahan',
+        body: 'Halaman ini membantu kalian menyusun daftar barang seserahan beserta estimasi biaya dan progres pembeliannya. Ikuti tur singkat untuk mengenal fitur utamanya.',
+    },
+    {
+        target: '[data-tour="gifts-add"]',
+        title: 'Tambah barang',
+        body: 'Catat nama barang, kategori, estimasi harga, status, tautan pembelian, dan catatan.',
+    },
+    {
+        target: '[data-tour="gifts-summary"]',
+        title: 'Ringkasan seserahan',
+        body: 'Pantau total estimasi biaya, nilai barang yang sudah dibeli, dan progres kesiapan seserahan.',
+    },
+    {
+        target: '[data-tour="gifts-search"]',
+        title: 'Cari barang',
+        body: 'Gunakan kolom pencarian untuk menemukan barang seserahan tertentu dengan cepat.',
+    },
+    {
+        target: '[data-tour="gifts-list"]',
+        title: 'Kelola daftar seserahan',
+        body: 'Buka tautan pembelian, perbarui status lewat Ubah, atau hapus barang yang tidak diperlukan.',
+    },
+];
 
 const statusOptions: Array<{ value: GiftStatus; label: string }> = [
     { value: 'todo', label: 'Belum' },
@@ -230,11 +259,14 @@ function confirmDelete(): void {
                 <p class="page-subtitle">Kebutuhan Terpilih, dengan anggaran yang selalu terlihat.</p>
             </div>
             <div class="heading-actions">
-                <button class="button button-primary" type="button" @click="openCreateDialog">＋ Tambah barang</button>
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <button class="button button-primary" type="button" data-tour="gifts-add" @click="openCreateDialog">＋ Tambah barang</button>
             </div>
         </div>
 
-        <div class="summary-strip">
+        <div class="summary-strip" data-tour="gifts-summary">
             <div class="card summary-item summary-item-with-icon">
                 <span class="summary-item-icon estimate" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -290,7 +322,7 @@ function confirmDelete(): void {
             </div>
         </div>
 
-        <label class="data-table-search">
+        <label class="data-table-search" data-tour="gifts-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="10.8" cy="10.8" r="6.8"></circle>
                 <path d="m16 16 4.5 4.5"></path>
@@ -306,7 +338,7 @@ function confirmDelete(): void {
             >
         </label>
 
-        <div class="card data-list" data-infinite-scroll>
+        <div class="card data-list" data-infinite-scroll data-tour="gifts-list">
             <div class="table-wrap">
                 <InfiniteScroll data="items" as="div" :buffer="200">
                     <table id="gift-items-table" class="responsive-table">
@@ -501,5 +533,11 @@ function confirmDelete(): void {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="gifts-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>

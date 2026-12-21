@@ -2,6 +2,7 @@
 import { Head, InfiniteScroll, Link, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 import { formatCurrency, handleCurrencyInput } from '../../../currencyInput';
 
 type OwnerSide = 'groom' | 'bride';
@@ -45,6 +46,39 @@ const props = defineProps<{
         user_name: string;
     };
 }>();
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di Target tabungan',
+        body: 'Halaman ini membantu kalian mencatat setoran dan memantau kesiapan dana pernikahan. Ikuti tur singkat untuk mengenal fitur utamanya.',
+    },
+    {
+        target: '[data-tour="savings-add"]',
+        title: 'Catat setoran',
+        body: 'Tambahkan setoran dari calon pengantin pria atau wanita beserta tanggal dan nominalnya.',
+    },
+    {
+        target: '[data-tour="savings-progress"]',
+        title: 'Pantau target tabungan',
+        body: 'Lihat persentase target yang sudah terkumpul dan perkiraan setoran yang perlu disisihkan setiap bulan menuju hari-H.',
+    },
+    {
+        target: '[data-tour="savings-sides"]',
+        title: 'Kontribusi masing-masing',
+        body: 'Bandingkan jumlah tabungan yang sudah dikumpulkan oleh kedua calon pengantin.',
+    },
+    {
+        target: '[data-tour="savings-search"]',
+        title: 'Cari setoran',
+        body: 'Temukan transaksi tertentu dengan mengetik nama atau tanggal setoran.',
+    },
+    {
+        target: '[data-tour="savings-list"]',
+        title: 'Riwayat setoran',
+        body: 'Gunakan tombol Ubah atau Hapus pada tiap baris untuk mengoreksi catatan setoran.',
+    },
+];
 
 const createPopover = ref<HTMLDetailsElement | null>(null);
 const editDialog = ref<HTMLDialogElement | null>(null);
@@ -187,7 +221,10 @@ function confirmDelete(): void {
                 <p class="page-subtitle">Setiap setoran kecil membawa kalian semakin dekat.</p>
             </div>
             <div class="heading-actions">
-                <details ref="createPopover" class="inline-form" @toggle="handleCreatePopoverToggle">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <details ref="createPopover" class="inline-form" data-tour="savings-add" @toggle="handleCreatePopoverToggle">
                     <summary class="button button-primary">＋ Catat setoran</summary>
                     <div class="form-popover">
                         <form class="resource-form" @submit.prevent="submitCreate">
@@ -243,7 +280,7 @@ function confirmDelete(): void {
             </div>
         </div>
 
-        <section class="card savings-hero">
+        <section class="card savings-hero" data-tour="savings-progress">
             <div class="savings-progress">
                 <div
                     class="savings-ring"
@@ -281,7 +318,7 @@ function confirmDelete(): void {
             </div>
         </section>
 
-        <div class="side-comparison">
+        <div class="side-comparison" data-tour="savings-sides">
             <div v-for="side in [
                 { key: 'groom', name: wedding.groom_name, amount: stats.groom_saved },
                 { key: 'bride', name: wedding.bride_name, amount: stats.bride_saved },
@@ -314,7 +351,7 @@ function confirmDelete(): void {
             <h2 class="section-title">Riwayat setoran</h2>
             <span class="small muted">{{ entriesTotal }} transaksi</span>
         </div>
-        <label class="data-table-search">
+        <label class="data-table-search" data-tour="savings-search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="10.8" cy="10.8" r="6.8"></circle>
                 <path d="m16 16 4.5 4.5"></path>
@@ -330,7 +367,7 @@ function confirmDelete(): void {
             >
         </label>
 
-        <div class="card data-list" data-infinite-scroll>
+        <div class="card data-list" data-infinite-scroll data-tour="savings-list">
             <div class="table-wrap">
                 <InfiniteScroll data="entries" as="div" :buffer="200">
                     <table id="savings-entries-table" class="responsive-table">
@@ -442,5 +479,11 @@ function confirmDelete(): void {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="savings-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>

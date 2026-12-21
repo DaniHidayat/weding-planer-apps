@@ -3,6 +3,7 @@ import type { InfiniteScrollRef } from '@inertiajs/core';
 import { Head, InfiniteScroll, Link, useForm } from '@inertiajs/vue3';
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 
 type EventType = 'lamaran' | 'akad_resepsi';
 
@@ -57,6 +58,44 @@ const props = defineProps<{
         user_name: string;
     };
 }>();
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di Rundown acara',
+        body: 'Halaman ini membantu kalian menyusun alur acara yang jelas untuk keluarga, MC, dan vendor. Ikuti tur singkat untuk mengenal fitur utamanya.',
+    },
+    {
+        target: '[data-tour="rundown-export"]',
+        title: 'Ekspor PDF',
+        body: 'Unduh rundown yang siap dicetak atau dibagikan kepada keluarga, MC, dan vendor.',
+    },
+    {
+        target: '[data-tour="rundown-mode"]',
+        title: 'Mode Hari-H',
+        body: 'Beralih ke tampilan ringkas yang menyorot susunan berikutnya saat acara berlangsung. Kembali ke Mode pengaturan untuk mengubah detail acara.',
+    },
+    {
+        target: '[data-tour="rundown-tabs"]',
+        title: 'Pilih acara',
+        body: 'Pisahkan susunan acara untuk Lamaran dan Akad & resepsi.',
+    },
+    {
+        target: '[data-tour="rundown-summary"]',
+        title: 'Ringkasan acara',
+        body: 'Pantau jumlah susunan, yang sudah selesai, yang belum dimulai, dan jumlah PIC yang terlibat.',
+    },
+    {
+        target: '[data-tour="rundown-add"]',
+        title: 'Tambah susunan',
+        body: 'Catat nama susunan, acara, waktu mulai dan selesai, penanggung jawab, serta catatan.',
+    },
+    {
+        target: '[data-tour="rundown-list"]',
+        title: 'Kelola susunan acara',
+        body: 'Gunakan tombol Ubah untuk memperbarui waktu, PIC, catatan, atau status selesai, dan Hapus untuk membuang susunan.',
+    },
+];
 
 const createPopover = ref<HTMLDetailsElement | null>(null);
 const editDialog = ref<HTMLDialogElement | null>(null);
@@ -231,11 +270,15 @@ onBeforeUnmount(() => {
                 <p class="page-subtitle">Susun alur acara dengan jelas untuk keluarga, MC, dan vendor.</p>
             </div>
             <div class="heading-actions">
-                <button class="button button-quiet" type="button" :disabled="isPrinting" @click="exportPdf">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <button class="button button-quiet" type="button" data-tour="rundown-export" :disabled="isPrinting" @click="exportPdf">
                     {{ isPrinting ? 'Menyiapkan PDF...' : 'Ekspor PDF' }}
                 </button>
                 <Link
                     class="button button-quiet"
+                    data-tour="rundown-mode"
                     :href="`/rundown${queryString({
                         event: filters.event,
                         mode: filters.mode === 'hari-h' ? undefined : 'hari-h',
@@ -244,7 +287,7 @@ onBeforeUnmount(() => {
                 >
                     {{ filters.mode === 'hari-h' ? 'Mode pengaturan' : 'Mode Hari-H' }}
                 </Link>
-                <details ref="createPopover" class="inline-form" @toggle="handleCreatePopoverToggle">
+                <details ref="createPopover" class="inline-form" data-tour="rundown-add" @toggle="handleCreatePopoverToggle">
                     <summary class="button button-primary">＋ Tambah susunan</summary>
                     <div class="form-popover">
                         <form class="resource-form" @submit.prevent="submitCreate">
@@ -306,12 +349,12 @@ onBeforeUnmount(() => {
             <span>{{ wedding.wedding_date_label }}</span>
         </header>
 
-        <nav class="event-tabs" aria-label="Pilih acara">
+        <nav class="event-tabs" aria-label="Pilih acara" data-tour="rundown-tabs">
             <Link class="event-tab" :class="{ active: filters.event === 'lamaran' }" href="/rundown?event=lamaran">Lamaran</Link>
             <Link class="event-tab" :class="{ active: filters.event === 'akad_resepsi' }" href="/rundown?event=akad_resepsi">Akad &amp; resepsi</Link>
         </nav>
 
-        <div class="summary-strip">
+        <div class="summary-strip" data-tour="rundown-summary">
             <div class="card summary-item summary-item-with-icon">
                 <span class="summary-item-icon" aria-hidden="true">▤</span>
                 <div class="summary-item-copy"><small>Jumlah susunan</small><strong>{{ stats.total }}</strong></div>
@@ -342,7 +385,7 @@ onBeforeUnmount(() => {
             <span>◷</span>
         </div>
 
-        <InfiniteScroll ref="infiniteScroll" data="items" as="section" class="card rundown-print-list" :buffer="200">
+        <InfiniteScroll ref="infiniteScroll" data="items" as="section" class="card rundown-print-list" data-tour="rundown-list" :buffer="200">
             <template #default>
                 <div v-for="item in items.data" :key="item.id" class="run-item" data-infinite-item>
                     <div class="run-time">
@@ -464,5 +507,11 @@ onBeforeUnmount(() => {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="rundown-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>

@@ -2,6 +2,7 @@
 import { Head, InfiniteScroll, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 import { formatCurrency, handleCurrencyInput } from '../../../currencyInput';
 
 type DocumentStatus = 'todo' | 'in_progress' | 'done';
@@ -42,6 +43,34 @@ const props = defineProps<{
         user_name: string;
     };
 }>();
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di List administrasi',
+        body: 'Halaman ini membantu kalian menyiapkan dokumen penting menjelang pernikahan. Ikuti tur singkat untuk mengenal fitur utamanya.',
+    },
+    {
+        target: '[data-tour="documents-add"]',
+        title: 'Tambah dokumen',
+        body: 'Catat nama dokumen, status pengerjaan, estimasi biaya, dan catatan tambahan.',
+    },
+    {
+        target: '[data-tour="documents-summary"]',
+        title: 'Ringkasan administrasi',
+        body: 'Pantau jumlah dokumen yang sudah siap, yang belum selesai, persentase progres, dan estimasi biaya.',
+    },
+    {
+        target: '[data-tour="documents-list"]',
+        title: 'Checklist dokumen',
+        body: 'Gunakan tombol Ubah untuk memperbarui status atau catatan, dan Hapus untuk membuang dokumen yang tidak diperlukan.',
+    },
+    {
+        target: '[data-tour="documents-guide"]',
+        title: 'Panduan persiapan dokumen',
+        body: 'Buka bagian ini untuk melihat urutan singkat pengurusan dokumen nikah dan persyaratan umumnya.',
+    },
+];
 
 const statusOptions: Array<{ value: DocumentStatus; label: string }> = [
     { value: 'todo', label: 'Belum' },
@@ -155,11 +184,14 @@ function confirmDelete(): void {
                 <p class="page-subtitle">Checklist dokumen penting, agar urusan menjelang hari-H lebih tenang.</p>
             </div>
             <div class="heading-actions">
-                <button class="button button-primary" type="button" @click="openCreateDialog">＋ Tambah dokumen</button>
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <button class="button button-primary" type="button" data-tour="documents-add" @click="openCreateDialog">＋ Tambah dokumen</button>
             </div>
         </div>
 
-        <div class="summary-strip">
+        <div class="summary-strip" data-tour="documents-summary">
             <div class="card summary-item summary-item-with-icon">
                 <span class="summary-item-icon completed" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -201,7 +233,7 @@ function confirmDelete(): void {
             </div>
         </div>
 
-        <section class="card checklist" data-infinite-scroll>
+        <section class="card checklist" data-infinite-scroll data-tour="documents-list">
             <InfiniteScroll data="items" as="div" :buffer="200">
                 <div
                     v-for="item in items.data"
@@ -244,7 +276,7 @@ function confirmDelete(): void {
             </InfiniteScroll>
         </section>
 
-        <details class="card accordion">
+        <details class="card accordion" data-tour="documents-guide">
             <summary>Panduan singkat persiapan dokumen nikah</summary>
             <p>Mulai dari RT/RW dan kelurahan untuk memperoleh surat pengantar (N1, N2, N4), lalu siapkan KTP, Kartu Keluarga, akta kelahiran, dan pas foto. Persyaratan dapat berbeda antarwilayah; konfirmasi langsung ke KUA setempat.</p>
         </details>
@@ -336,5 +368,11 @@ function confirmDelete(): void {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="documents-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>

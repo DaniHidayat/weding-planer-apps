@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 
 type ScenarioItem = {
     id: string;
@@ -36,6 +37,29 @@ const props = defineProps<{
         user_name: string;
     };
 }>();
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps: WalkthroughStep[] = [
+    {
+        title: 'Selamat datang di Skenario budget',
+        body: 'Halaman ini membantu kalian melihat dan membandingkan beberapa skenario total anggaran sebelum menerapkannya ke anggaran utama.',
+    },
+    {
+        target: '[data-tour="scenario-picker"]',
+        title: 'Pilih total anggaran',
+        body: 'Klik salah satu kartu nominal untuk melihat rincian alokasi tiap pos pada skenario tersebut.',
+    },
+    {
+        target: '[data-tour="scenario-detail"]',
+        title: 'Rincian dan penerapan',
+        body: 'Periksa pembagian dana per pos. Jika sudah yakin, centang konfirmasi lalu klik Terapkan ke anggaran. Tindakan ini mengganti item anggaran dan catatan pembayaran saat ini.',
+    },
+    {
+        target: '[data-tour="scenario-compare"]',
+        title: 'Bandingkan skenario',
+        body: 'Pilih hingga dua nominal lalu klik Bandingkan untuk melihat tabel selisih tiap kategori.',
+    },
+];
 
 const selectedScenario = computed(() => props.scenarios.find(
     (scenario) => scenario.id === props.selectedScenarioId,
@@ -199,6 +223,11 @@ function applySelectedScenario(): void {
                 <h1>Skenario budget</h1>
                 <p class="page-subtitle">Pilih alokasi yang paling sesuai dengan cerita dan prioritas kalian.</p>
             </div>
+            <div class="heading-actions">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+            </div>
         </div>
 
         <div v-if="scenarios.length === 0" class="card empty-state">
@@ -207,7 +236,7 @@ function applySelectedScenario(): void {
         </div>
 
         <template v-else-if="selectedScenario">
-            <section class="scenario-picker" aria-labelledby="scenario-picker-title">
+            <section class="scenario-picker" aria-labelledby="scenario-picker-title" data-tour="scenario-picker">
                 <div class="scenario-picker-heading">
                     <div>
                         <h2 id="scenario-picker-title" class="section-title">Pilih total anggaran</h2>
@@ -232,7 +261,7 @@ function applySelectedScenario(): void {
                 </nav>
             </section>
 
-            <section class="card scenario-card">
+            <section class="card scenario-card" data-tour="scenario-detail">
                 <div>
                     <div class="section-head">
                         <div>
@@ -285,7 +314,7 @@ function applySelectedScenario(): void {
                     <h2 class="section-title">Bandingkan skenario</h2>
                     <span class="small muted">Pilih hingga dua nominal</span>
                 </div>
-                <form class="toolbar" @submit.prevent="updateComparison">
+                <form class="toolbar" data-tour="scenario-compare" @submit.prevent="updateComparison">
                     <input type="hidden" name="scenario" :value="selectedScenario.id">
                     <select
                         v-for="(_, slot) in compareSelection"
@@ -365,5 +394,12 @@ function applySelectedScenario(): void {
                 </template>
             </section>
         </template>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="scenarios-walkthrough-v1"
+            :steps="walkthroughSteps"
+            :auto-start="scenarios.length > 0"
+        />
     </AppLayout>
 </template>

@@ -2,6 +2,7 @@
 import { Head, InfiniteScroll, Link, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
+import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
 
 type VendorTab = 'recommendations' | 'mine';
 type VendorStatus = 'candidate' | 'negotiation' | 'fix';
@@ -158,6 +159,60 @@ const filteredMyVendors = computed(() => {
         vendor.status_label,
         vendor.note ?? '',
     ].join(' ').toLocaleLowerCase('id-ID').includes(query));
+});
+
+const walkthroughRef = ref<InstanceType<typeof ProductWalkthrough> | null>(null);
+const walkthroughSteps = computed<WalkthroughStep[]>(() => {
+    const steps: WalkthroughStep[] = [
+        {
+            title: 'Selamat datang di Kontak vendor',
+            body: 'Halaman ini membantu kalian mencari rekomendasi vendor dan mengelola vendor pilihan. Ikuti tur singkat untuk mengenal fitur utamanya.',
+        },
+        {
+            target: '[data-tour="vendors-tabs"]',
+            title: 'Rekomendasi atau vendor pilihan',
+            body: 'Gunakan tab Rekomendasi untuk mencari vendor terkurasi, atau tab Vendor saya untuk mengelola vendor yang sudah kalian pilih.',
+        },
+    ];
+
+    if (props.vendorTab === 'recommendations') {
+        if (props.cities.length) {
+            steps.push({
+                target: '[data-tour="vendors-discovery"]',
+                title: 'Pilih kota',
+                body: 'Tentukan kota untuk melihat rekomendasi vendor di wilayah tersebut. Pilihan ini hanya untuk pencarian dan tidak mengubah kota venue.',
+            });
+        }
+
+        if (featuredVendors.value.length) {
+            steps.push({
+                target: '[data-tour="vendors-featured"]',
+                title: 'Vendor unggulan',
+                body: 'Telusuri sorotan vendor pilihan dan gunakan panah untuk melihat lainnya.',
+            });
+        }
+
+        steps.push({
+            target: '[data-tour="vendors-results"]',
+            title: 'Pilih vendor',
+            body: 'Lihat detail, kisaran harga, dan kontak. Klik Pilih vendor untuk menyimpannya ke daftar Vendor saya, atau hubungi lewat WhatsApp.',
+        });
+    } else {
+        steps.push(
+            {
+                target: '[data-tour="vendors-add"]',
+                title: 'Tambah vendor manual',
+                body: 'Simpan nama vendor, kategori, kontak, status, dan catatan negosiasi.',
+            },
+            {
+                target: '[data-tour="vendors-list"]',
+                title: 'Kelola vendor pilihan',
+                body: 'Cari vendor, lalu gunakan tombol Telepon, WhatsApp, Ubah, atau Hapus pada tiap baris.',
+            },
+        );
+    }
+
+    return steps;
 });
 
 function queryString(params: Record<string, string | null | undefined>): string {
@@ -375,8 +430,11 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
                 <h1>Kontak vendor</h1>
                 <p class="page-subtitle">Cari rekomendasi berdasarkan kota mana pun atau kelola vendor pilihanmu.</p>
             </div>
-            <div v-if="vendorTab === 'mine'" class="heading-actions">
-                <details ref="createPopover" class="inline-form" @toggle="handleCreatePopoverToggle">
+            <div class="heading-actions">
+                <button class="button button-quiet" type="button" @click="walkthroughRef?.start()">
+                    <span aria-hidden="true">✦</span> Panduan
+                </button>
+                <details v-if="vendorTab === 'mine'" ref="createPopover" class="inline-form" data-tour="vendors-add" @toggle="handleCreatePopoverToggle">
                     <summary class="button button-primary">＋ Tambah manual</summary>
                     <div class="form-popover">
                         <form class="resource-form" @submit.prevent="submitCreate">
@@ -440,7 +498,7 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
             </div>
         </div>
 
-        <nav class="vendor-tabs" aria-label="Daftar vendor">
+        <nav class="vendor-tabs" aria-label="Daftar vendor" data-tour="vendors-tabs">
             <Link
                 :href="tabUrl('recommendations')"
                 class="vendor-tab-link"
@@ -459,7 +517,7 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
             </Link>
         </nav>
 
-        <section v-if="vendorTab === 'recommendations' && cities.length" class="vendor-discovery">
+        <section v-if="vendorTab === 'recommendations' && cities.length" class="vendor-discovery" data-tour="vendors-discovery">
             <div class="vendor-discovery-hero">
                 <div class="vendor-discovery-hero-copy">
                     <span class="vendor-discovery-eyebrow">PERSIAPAN HARI ISTIMEWA</span>
@@ -540,7 +598,7 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
             </div>
 
             <div v-if="recommendationCity" class="vendor-recommendation-content">
-                <section v-if="featuredVendors.length" class="vendor-featured" aria-labelledby="vendor-featured-title">
+                <section v-if="featuredVendors.length" class="vendor-featured" aria-labelledby="vendor-featured-title" data-tour="vendors-featured">
                     <div class="vendor-featured-intro">
                         <span class="vendor-section-eyebrow">PILIHAN ADMIN</span>
                         <h2 id="vendor-featured-title">Vendor unggulan</h2>
@@ -601,7 +659,7 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
                     </div>
                 </section>
 
-                <section class="vendor-results" aria-labelledby="vendor-results-title">
+                <section class="vendor-results" aria-labelledby="vendor-results-title" data-tour="vendors-results">
                     <div class="vendor-section-heading vendor-results-heading">
                         <div>
                             <span class="vendor-section-eyebrow">REKOMENDASI MASTER VENDOR</span>
@@ -778,7 +836,7 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
                 <input v-model="searchQuery" type="search" maxlength="100" placeholder="Cari..." autocomplete="off" aria-label="Cari vendor saya">
             </label>
 
-            <div class="card data-list" data-infinite-scroll>
+            <div class="card data-list" data-infinite-scroll data-tour="vendors-list">
                 <div class="table-wrap">
                     <InfiniteScroll data="myVendors" as="div" :buffer="200">
                         <table id="my-vendors-table" class="responsive-table">
@@ -923,5 +981,11 @@ function chooseRecommendedVendor(vendor: RecommendedVendor): void {
                 </div>
             </div>
         </dialog>
+
+        <ProductWalkthrough
+            ref="walkthroughRef"
+            storage-key="vendors-walkthrough-v1"
+            :steps="walkthroughSteps"
+        />
     </AppLayout>
 </template>
