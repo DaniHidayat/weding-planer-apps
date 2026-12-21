@@ -581,14 +581,13 @@ class AdminPanelTest extends TestCase
                 ->has('analytics.daily_traffic_sources', 12)
                 ->where('analytics.traffic_total', 3)
                 ->has('analytics.traffic_sources', 3)
-                ->where('analytics.country_total', 3)
-                ->has('analytics.traffic_countries', 3)
+                ->where('analytics.country_total', 2)
+                ->where('analytics.country_period.key', '30d')
+                ->has('analytics.traffic_countries', 2)
                 ->where('analytics.traffic_countries.0.country', 'Indonesia')
                 ->where('analytics.traffic_countries.0.count', 0)
                 ->where('analytics.traffic_countries.1.country', 'Lokal')
                 ->where('analytics.traffic_countries.1.count', 2)
-                ->where('analytics.traffic_countries.2.country', 'Tidak diketahui')
-                ->where('analytics.traffic_countries.2.count', 1)
                 ->where('analytics.device_period.key', '30d')
                 ->where('analytics.device_total', 2)
                 ->where('analytics.device_types.0.key', 'unknown')
@@ -642,6 +641,48 @@ class AdminPanelTest extends TestCase
                 ->where('analytics.traffic_countries.1.country', 'Amerika Serikat')
                 ->where('analytics.traffic_countries.1.count', 4)
                 ->where('analytics.traffic_countries.5.country', 'Lainnya'));
+    }
+
+    public function test_dashboard_country_period_filter_supports_today_7d_and_30d(): void
+    {
+        $admin = $this->makeUser('country-period-admin@example.test', 'admin');
+
+        DB::table('daily_visitors')->insert([
+            ['visitor_date' => now()->toDateString(), 'visitor_hash' => hash('sha256', 'country-today'), 'source' => 'Langsung', 'country' => 'US', 'created_at' => now()],
+            ['visitor_date' => now()->subDays(3)->toDateString(), 'visitor_hash' => hash('sha256', 'country-3d'), 'source' => 'Langsung', 'country' => 'SG', 'created_at' => now()->subDays(3)],
+            ['visitor_date' => now()->subDays(3)->toDateString(), 'visitor_hash' => hash('sha256', 'country-3d-2'), 'source' => 'Langsung', 'country' => 'SG', 'created_at' => now()->subDays(3)],
+            ['visitor_date' => now()->subDays(20)->toDateString(), 'visitor_hash' => hash('sha256', 'country-20d'), 'source' => 'Langsung', 'country' => 'MY', 'created_at' => now()->subDays(20)],
+        ]);
+
+        $this->asUser($admin)->get('/admin?country_range=today')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.country_period.key', 'today')
+                ->where('analytics.country_total', 1)
+                ->where('analytics.traffic_countries.0.country', 'Indonesia')
+                ->where('analytics.traffic_countries.0.count', 0)
+                ->where('analytics.traffic_countries.1.country', 'Amerika Serikat')
+                ->where('analytics.traffic_countries.1.count', 1));
+
+        $this->asUser($admin)->get('/admin?country_range=7d')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.country_period.key', '7d')
+                ->where('analytics.country_total', 3)
+                ->where('analytics.traffic_countries.1.country', 'Singapura')
+                ->where('analytics.traffic_countries.1.count', 2)
+                ->where('analytics.traffic_countries.2.country', 'Amerika Serikat'));
+
+        $this->asUser($admin)->get('/admin?country_range=30d')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.country_period.key', '30d')
+                ->where('analytics.country_total', 4));
+
+        $this->asUser($admin)->get('/admin?country_range=invalid')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.country_period.key', '30d'));
     }
 
     public function test_homepage_visits_are_recorded_per_hour_and_shown_in_dashboard(): void

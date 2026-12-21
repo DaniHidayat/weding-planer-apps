@@ -384,7 +384,22 @@ class AdminController extends Controller
                 ];
             });
 
-        $countryCounts = $periodTrafficRows
+        $countryRange = (string) request()->query('country_range', '30d');
+        if (! in_array($countryRange, ['today', '7d', '30d'], true)) {
+            $countryRange = '30d';
+        }
+        $countryRangeLabel = [
+            'today' => 'Hari ini',
+            '7d' => '7 hari terakhir',
+            '30d' => '30 hari terakhir',
+        ][$countryRange];
+        $countryRangeDays = ['today' => 1, '7d' => 7, '30d' => 30][$countryRange];
+        $countryRangeStart = $now->copy()->startOfDay()->subDays($countryRangeDays - 1);
+        $countryVisitorRows = DB::table('daily_visitors')
+            ->whereBetween('visitor_date', [$countryRangeStart->toDateString(), $today])
+            ->get(['country']);
+
+        $countryCounts = $countryVisitorRows
             ->groupBy(fn (object $row): string => \App\Support\Country::label((string) ($row->country ?? '')))
             ->map(fn (Collection $rows, string $label): object => (object) [
                 'country' => $label,
@@ -547,6 +562,12 @@ class AdminController extends Controller
             'hourly_unique_total' => $todayVisits->pluck('visitor_hash')->unique()->count(),
             'traffic_countries' => $trafficCountries,
             'country_total' => $countryTotal,
+            'country_period' => [
+                'key' => $countryRange,
+                'label' => ['today' => 'Hari ini', '7d' => '7 hari', '30d' => '30 hari'][$countryRange],
+                'range_label' => $countryRangeLabel,
+                'days' => $countryRangeDays,
+            ],
             'device_period' => [
                 'key' => $deviceRange,
                 'label' => ['today' => 'Hari ini', '7d' => '7 hari', '30d' => '30 hari'][$deviceRange],

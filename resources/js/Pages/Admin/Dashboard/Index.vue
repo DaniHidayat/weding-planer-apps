@@ -95,6 +95,7 @@ type DeviceSource = {
 };
 
 type DevicePeriodKey = 'today' | '7d' | '30d';
+type CountryPeriodKey = DevicePeriodKey;
 
 type DevicePeriod = {
     key: DevicePeriodKey;
@@ -135,6 +136,7 @@ type Analytics = {
     hourly_unique_total: number;
     traffic_countries: TrafficCountry[];
     country_total: number;
+    country_period: DevicePeriod;
     device_period: DevicePeriod;
     device_types: DeviceSource[];
     device_total: number;
@@ -263,12 +265,22 @@ const devicePeriodOptions: Array<{ key: DevicePeriodKey; label: string }> = [
     { key: '30d', label: '30 hari' },
 ];
 
+const countryPeriodOptions: Array<{ key: CountryPeriodKey; label: string }> = [
+    { key: 'today', label: 'Hari ini' },
+    { key: '7d', label: '7 hari' },
+    { key: '30d', label: '30 hari' },
+];
+
 function changeTrafficPeriod(period: TrafficPeriod['key']): void {
     if (period === props.analytics.period.key) {
         return;
     }
 
-    router.get(props.urls.dashboard, { period, device_range: props.analytics.device_period.key }, {
+    router.get(props.urls.dashboard, {
+        period,
+        device_range: props.analytics.device_period.key,
+        country_range: props.analytics.country_period.key,
+    }, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -280,7 +292,27 @@ function changeDevicePeriod(deviceRange: DevicePeriodKey): void {
         return;
     }
 
-    router.get(props.urls.dashboard, { period: props.analytics.period.key, device_range: deviceRange }, {
+    router.get(props.urls.dashboard, {
+        period: props.analytics.period.key,
+        device_range: deviceRange,
+        country_range: props.analytics.country_period.key,
+    }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+function changeCountryPeriod(countryRange: CountryPeriodKey): void {
+    if (countryRange === props.analytics.country_period.key) {
+        return;
+    }
+
+    router.get(props.urls.dashboard, {
+        period: props.analytics.period.key,
+        device_range: props.analytics.device_period.key,
+        country_range: countryRange,
+    }, {
         preserveState: true,
         preserveScroll: true,
         replace: true,
@@ -528,7 +560,21 @@ const maxRegisterPosition = computed(() => Math.max(
                 </article>
                 <article class="card dash-panel dash-span-3">
                     <div class="dash-panel-head">
-                        <div><h3>Asal negara</h3><p>Negara asal kunjungan unik {{ analytics.period.range_label }}. Indonesia selalu ditampilkan sebagai fokus utama. Data lama tanpa informasi negara ditampilkan sebagai "Tidak diketahui".</p></div>
+                        <div><h3>Asal negara</h3><p>Negara asal kunjungan unik {{ analytics.country_period.range_label }}. Indonesia selalu ditampilkan sebagai fokus utama. Data lama tanpa informasi negara ditampilkan sebagai "Tidak diketahui".</p></div>
+                        <div class="dash-device-actions">
+                            <div class="dash-period-filter" role="group" aria-label="Filter periode asal negara">
+                                <button
+                                    v-for="option in countryPeriodOptions"
+                                    :key="option.key"
+                                    type="button"
+                                    :class="{ active: analytics.country_period.key === option.key }"
+                                    :aria-pressed="analytics.country_period.key === option.key"
+                                    @click="changeCountryPeriod(option.key)"
+                                >
+                                    {{ option.label }}
+                                </button>
+                            </div>
+                        </div>
                     </div>
                     <div v-if="analytics.traffic_countries.length" class="admin-traffic">
                         <div
