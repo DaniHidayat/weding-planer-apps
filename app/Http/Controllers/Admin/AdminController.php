@@ -311,11 +311,168 @@ class AdminController extends Controller
         ]);
     }
 
+    public function userMonitoring(Request $request): InertiaResponse
+    {
+        $validated = $request->validate([
+            'q' => ['sometimes', 'string', 'max:100'],
+            'period' => ['sometimes', 'in:7d,30d,90d,all'],
+        ]);
+        $search = trim($validated['q'] ?? '');
+        $period = $validated['period'] ?? '30d';
+
+        $now = now();
+        $today = $now->toDateString();
+        $activeThreshold = $now->copy()->subMinutes(15);
+
+        $searchUsers = function ($query) use ($search): void {
+            if ($search === '') {
+                return;
+            }
+
+            $query->where(function ($users) use ($search): void {
+                $users->where('users.name', 'like', "%{$search}%")
+                    ->orWhere('users.email', 'like', "%{$search}%");
+            });
+        };
+
+        $activeRows = DB::table('user_activity_daily')
+            ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
+            ->where('users.role', 'customer')
+            ->where('user_activity_daily.last_seen_at', '>=', $activeThreshold)
+            ->when($search !== '', fn ($query) => $searchUsers($query))
+            ->orderByDesc('user_activity_daily.last_seen_at')
+            ->get([
+                'users.id',
+                'users.name',
+                'users.email',
+                'user_activity_daily.activity_date',
+                'user_activity_daily.hits',
+                'user_activity_daily.last_seen_at',
+                'user_activity_daily.last_ip',
+                'user_activity_daily.last_user_agent',
+            ])
+            ->unique('id');
+
+        $activeUsers = $activeRows->map(function (object $row) use ($now, $today): array {
+            $lastSeen = Carbon::parse($row->last_seen_at);
+            $minutesAgo = max(0, (int) $lastSeen->diffInMinutes($now));
+            $device = Device::parse($row->last_user_agent);
+
+            return [
+                'id' => $row->id,
+                'name' => $row->name,
+                'email' => $row->email,
+                'status' => $minutesAgo <= 5 ? 'online' : 'recent',
+                'status_label' => $minutesAgo <= 5 ? 'Online' : 'Baru aktif',
+                'last_seen_label' => $lastSeen->translatedFormat('j M Y, H:i'),
+                'last_seen_relative' => $lastSeen->diffForHumans($now, true).' lalu',
+                'last_ip' => $row->last_ip ?? '-',
+                'device_label' => trim(
+                    Device::typeLabel($device['type']).' · '.Device::osLabel($device['os']).' · '.Device::browserLabel($device['browser']),
+                    ' ·',
+                ),
+                'today_hits' => $row->activity_date === $today ? (int) $row->hits : 0,
+            ];
+        })->values();
+
+        $periodDays = ['7d' => 7, '30d' => 30, '90d' => 90][$period] ?? null;
+        $periodStart = $periodDays !== null ? $now->copy()->startOfDay()->subDays($periodDays - 1)->toDateString() : null;
+
+        $frequentQuery = DB::table('user_activity_daily')
+            ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
+            ->where('users.role', 'customer')
+            ->when($periodStart !== null, fn ($query) => $query->where('user_activity_daily.activity_date', '>=', $periodStart))
+            ->when($search !== '', fn ($query) => $searchUsers($query))
+            ->groupBy('users.id', 'users.name', 'users.email')
+            ->select([
+                'users.id',
+                'users.name',
+                'users.email',
+            ])
+            ->selectRaw('SUM(user_activity_daily.hits) as total_hits')
+            ->selectRaw('COUNT(DISTINCT user_activity_daily.activity_date) as active_days')
+            ->selectRaw('MAX(user_activity_daily.last_seen_at) as last_seen_at')
+            ->orderByDesc('total_hits')
+            ->orderByDesc('active_days')
+            ->orderBy('users.name');
+
+        $frequentPage = $frequentQuery->paginate(10)->withQueryString();
+        $frequentUsers = collect($frequentPage->items())->values()->map(function (object $row, int $index) use ($frequentPage, $now): array {
+            $activeDays = max(1, (int) $row->active_days);
+            $totalHits = (int) $row->total_hits;
+            $lastSeen = $row->last_seen_at ? Carbon::parse($row->last_seen_at) : null;
+
+            return [
+                'rank' => ($frequentPage->currentPage() - 1) * $frequentPage->perPage() + $index + 1,
+                'id' => $row->id,
+                'name' => $row->name,
+                'email' => $row->email,
+                'active_days' => (int) $row->active_days,
+                'total_hits' => $totalHits,
+                'average_hits' => round($totalHits / $activeDays, 1),
+                'last_seen_label' => $lastSeen?->translatedFormat('j M Y, H:i') ?? '-',
+                'last_seen_relative' => $lastSeen ? $lastSeen->diffForHumans($now, true).' lalu' : '-',
+            ];
+        });
+
+        $activeToday = DB::table('user_activity_daily')
+            ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
+            ->where('users.role', 'customer')
+            ->where('user_activity_daily.activity_date', $today)
+            ->distinct()
+            ->count('users.id');
+        $activeSevenDaysStart = $now->copy()->startOfDay()->subDays(6)->toDateString();
+        $activeSevenDays = DB::table('user_activity_daily')
+            ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
+            ->where('users.role', 'customer')
+            ->where('user_activity_daily.activity_date', '>=', $activeSevenDaysStart)
+            ->distinct()
+            ->count('users.id');
+
+        $summary = [
+            'active_now' => $activeUsers->count(),
+            'online' => $activeUsers->where('status', 'online')->count(),
+            'active_today' => $activeToday,
+            'active_7_days' => $activeSevenDays,
+            'total_customers' => User::query()->where('role', 'customer')->count(),
+        ];
+
+        return Inertia::render('Admin/UserMonitoring/Index', [
+            'summary' => $summary,
+            'activeUsers' => $activeUsers,
+            'frequentUsers' => $frequentUsers,
+            'period' => $period,
+            'periodLabel' => [
+                '7d' => '7 hari terakhir',
+                '30d' => '30 hari terakhir',
+                '90d' => '90 hari terakhir',
+                'all' => 'Sepanjang waktu',
+            ][$period],
+            'filters' => [
+                'q' => $search,
+                'period' => $period,
+            ],
+            'pagination' => [
+                'currentPage' => $frequentPage->currentPage(),
+                'lastPage' => $frequentPage->lastPage(),
+                'from' => $frequentPage->firstItem(),
+                'to' => $frequentPage->lastItem(),
+                'total' => $frequentPage->total(),
+                'previousUrl' => $frequentPage->previousPageUrl(),
+                'nextUrl' => $frequentPage->nextPageUrl(),
+            ],
+            'sections' => $this->adminSections(),
+            'urls' => $this->adminUrls(),
+            'userName' => auth()->user()?->name ?? '',
+        ]);
+    }
+
     private function adminUrls(): array
     {
         return [
             'dashboard' => route('admin.dashboard'),
             'monitoring' => route('admin.monitoring.index'),
+            'userMonitoring' => route('admin.user-monitoring.index'),
             'weddingOrganizerInquiries' => route('admin.wedding-organizer-inquiries.index'),
             'users' => route('admin.users.index'),
             'settings' => route('admin.settings'),

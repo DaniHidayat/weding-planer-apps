@@ -1504,3 +1504,7 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
     .monitor-filter-form { width: 100%; }
     .monitor-filter-form .data-table-search { flex: 1 1 100%; }
 }
+
+/* Monitoring user (admin) */
+.status-badge.online { background: #e6f4ea; color: #2f7d4a; }
+.status-badge.recent { background: #faf3e6; color: #a27b3f; }

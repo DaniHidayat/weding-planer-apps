@@ -243,6 +243,7 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
     Route::prefix('admin')->name('admin.')->middleware(['password.change', 'admin'])->group(function (): void {
         Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/monitoring', [AdminController::class, 'monitoring'])->name('monitoring.index');
+        Route::get('/user-monitoring', [AdminController::class, 'userMonitoring'])->name('user-monitoring.index');
         Route::get('/master-data/{section}', [AdminController::class, 'masterData'])->name('master-data.index');
         Route::post('/master-data/{section}', [AdminController::class, 'storeMasterData'])->name('master-data.store');
         Route::put('/master-data/{section}/{id}', [AdminController::class, 'updateMasterData'])->whereUuid('id')->name('master-data.update');

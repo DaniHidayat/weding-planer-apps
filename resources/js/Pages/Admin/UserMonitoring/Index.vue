@@ -1,0 +1,317 @@
+<script setup lang="ts">
+import { Head, Link, router } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import AdminLayout from '../../../Layouts/AdminLayout.vue';
+
+type AdminSection = {
+    key: string;
+    label: string;
+    url: string;
+};
+
+type ActiveUser = {
+    id: string;
+    name: string;
+    email: string;
+    status: 'online' | 'recent';
+    status_label: string;
+    last_seen_label: string;
+    last_seen_relative: string;
+    last_ip: string;
+    device_label: string;
+    today_hits: number;
+};
+
+type FrequentUser = {
+    rank: number;
+    id: string;
+    name: string;
+    email: string;
+    active_days: number;
+    total_hits: number;
+    average_hits: number;
+    last_seen_label: string;
+    last_seen_relative: string;
+};
+
+const props = defineProps<{
+    sections: AdminSection[];
+    summary: {
+        active_now: number;
+        online: number;
+        active_today: number;
+        active_7_days: number;
+        total_customers: number;
+    };
+    activeUsers: ActiveUser[];
+    frequentUsers: FrequentUser[];
+    period: '7d' | '30d' | '90d' | 'all';
+    periodLabel: string;
+    filters: {
+        q: string;
+        period: '7d' | '30d' | '90d' | 'all';
+    };
+    pagination: {
+        currentPage: number;
+        lastPage: number;
+        from: number | null;
+        to: number | null;
+        total: number;
+        previousUrl: string | null;
+        nextUrl: string | null;
+    };
+    urls: {
+        dashboard: string;
+        monitoring?: string;
+        userMonitoring?: string;
+        users: string;
+        settings: string;
+        password: string;
+        logout: string;
+    };
+    userName: string;
+}>();
+
+const searchQuery = ref(props.filters.q);
+const periodFilter = ref(props.filters.period);
+
+const periodOptions: Array<{ value: '7d' | '30d' | '90d' | 'all'; label: string }> = [
+    { value: '7d', label: '7 hari terakhir' },
+    { value: '30d', label: '30 hari terakhir' },
+    { value: '90d', label: '90 hari terakhir' },
+    { value: 'all', label: 'Sepanjang waktu' },
+];
+
+function applyFilters(): void {
+    router.get(props.urls.userMonitoring ?? '/admin/user-monitoring', {
+        q: searchQuery.value.trim() || undefined,
+        period: periodFilter.value === '30d' ? undefined : periodFilter.value,
+    }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+function submitSearch(): void {
+    applyFilters();
+}
+
+function changePeriod(): void {
+    applyFilters();
+}
+</script>
+
+<template>
+    <Head title="Monitoring User — Admin Bismillah Nikah" />
+    <AdminLayout
+        :sections="props.sections"
+        :user-name="props.userName"
+        :urls="props.urls"
+        active-page="user-monitoring"
+        page-title="Monitoring User"
+    >
+        <section class="dash-hero">
+            <div class="dash-hero-copy">
+                <p class="dash-eyebrow">AKTIVITAS PENGGUNA</p>
+                <h1>User aktif &amp; paling aktif</h1>
+                <p class="dash-subtitle">Pantau customer yang sedang online saat ini dan lihat siapa saja yang paling sering kembali menggunakan planner.</p>
+            </div>
+        </section>
+
+        <div class="dash-kpis">
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon sage" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+                    </span>
+                    <span class="dash-kpi-label">Aktif sekarang</span>
+                </div>
+                <strong class="dash-kpi-value">{{ props.summary.active_now }}</strong>
+                <p class="dash-kpi-meta">{{ props.summary.online }} online dalam 5 menit terakhir</p>
+            </article>
+
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon blue" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+                    </span>
+                    <span class="dash-kpi-label">Aktif hari ini</span>
+                </div>
+                <strong class="dash-kpi-value">{{ props.summary.active_today }}</strong>
+                <p class="dash-kpi-meta">Customer membuka planner hari ini</p>
+            </article>
+
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon gold" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8"></path><path d="M14 7h6v6"></path></svg>
+                    </span>
+                    <span class="dash-kpi-label">Aktif 7 hari</span>
+                </div>
+                <strong class="dash-kpi-value">{{ props.summary.active_7_days }}</strong>
+                <p class="dash-kpi-meta">Customer aktif seminggu terakhir</p>
+            </article>
+
+            <article class="card dash-kpi">
+                <div class="dash-kpi-head">
+                    <span class="dash-kpi-icon rose" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"></circle><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87"></path></svg>
+                    </span>
+                    <span class="dash-kpi-label">Total customer</span>
+                </div>
+                <strong class="dash-kpi-value">{{ props.summary.total_customers }}</strong>
+                <p class="dash-kpi-meta">Akun customer terdaftar</p>
+            </article>
+        </div>
+
+        <div class="toolbar monitor-toolbar">
+            <form class="monitor-filter-form" @submit.prevent="submitSearch">
+                <label class="data-table-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                        <path d="m16 16 4.5 4.5"></path>
+                    </svg>
+                    <input
+                        v-model="searchQuery"
+                        type="search"
+                        placeholder="Cari nama atau email user"
+                        autocomplete="off"
+                        aria-label="Cari user"
+                    >
+                </label>
+                <select
+                    v-model="periodFilter"
+                    class="monitor-status-select"
+                    aria-label="Periode daftar user sering aktif"
+                    @change="changePeriod"
+                >
+                    <option v-for="option in periodOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+                </select>
+                <button class="button button-primary button-small" type="submit">Cari</button>
+                <Link v-if="props.filters.q || props.filters.period !== '30d'" class="button button-quiet button-small" :href="props.urls.userMonitoring ?? '/admin/user-monitoring'">Reset</Link>
+            </form>
+        </div>
+
+        <section class="dash-section" aria-labelledby="active-users-title">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title" id="active-users-title">User yang sedang aktif</h2>
+                    <p>Customer yang tercatat aktif dalam 15 menit terakhir ({{ props.activeUsers.length }} user).</p>
+                </div>
+            </div>
+
+            <div class="card data-list">
+                <div class="table-wrap">
+                    <table class="responsive-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Status</th>
+                                <th>Perangkat</th>
+                                <th>IP</th>
+                                <th>Terakhir aktif</th>
+                                <th>Aktivitas hari ini</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="user in props.activeUsers" :key="user.id">
+                                <td data-label="User">
+                                    <strong>{{ user.name }}</strong>
+                                    <small class="block muted">{{ user.email }}</small>
+                                </td>
+                                <td data-label="Status">
+                                    <span class="status-badge" :class="user.status">{{ user.status_label }}</span>
+                                </td>
+                                <td data-label="Perangkat">{{ user.device_label || 'Tidak diketahui' }}</td>
+                                <td data-label="IP">{{ user.last_ip }}</td>
+                                <td data-label="Terakhir aktif">
+                                    <span class="block">{{ user.last_seen_label }}</span>
+                                    <small class="muted">{{ user.last_seen_relative }}</small>
+                                </td>
+                                <td data-label="Aktivitas hari ini">{{ user.today_hits }}x</td>
+                            </tr>
+                            <tr v-if="props.activeUsers.length === 0">
+                                <td colspan="6" class="table-empty-cell">
+                                    <div class="empty-state table-empty-state" role="status" aria-live="polite">
+                                        <strong>{{ props.filters.q ? 'User tidak ditemukan' : 'Tidak ada user aktif' }}</strong>
+                                        <p>{{ props.filters.q ? 'Coba kata kunci pencarian lain.' : 'Customer yang sedang membuka planner akan muncul di sini.' }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="dash-section" aria-labelledby="frequent-users-title">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title" id="frequent-users-title">User yang sering aktif</h2>
+                    <p>Peringkat customer berdasarkan jumlah aktivitas pada {{ props.periodLabel.toLowerCase() }}.</p>
+                </div>
+                <span class="small muted">
+                    {{ props.pagination.from ?? 0 }}–{{ props.pagination.to ?? 0 }} dari {{ props.pagination.total }} user
+                </span>
+            </div>
+
+            <div class="card data-list">
+                <div class="table-wrap">
+                    <table class="responsive-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>User</th>
+                                <th>Hari aktif</th>
+                                <th>Total aktivitas</th>
+                                <th>Rata-rata / hari aktif</th>
+                                <th>Terakhir aktif</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="user in props.frequentUsers" :key="user.id">
+                                <td data-label="Peringkat"><strong>{{ user.rank }}</strong></td>
+                                <td data-label="User">
+                                    <strong>{{ user.name }}</strong>
+                                    <small class="block muted">{{ user.email }}</small>
+                                </td>
+                                <td data-label="Hari aktif">{{ user.active_days }} hari</td>
+                                <td data-label="Total aktivitas"><strong>{{ user.total_hits }}x</strong></td>
+                                <td data-label="Rata-rata / hari aktif">{{ user.average_hits }}x</td>
+                                <td data-label="Terakhir aktif">
+                                    <span class="block">{{ user.last_seen_label }}</span>
+                                    <small class="muted">{{ user.last_seen_relative }}</small>
+                                </td>
+                            </tr>
+                            <tr v-if="props.frequentUsers.length === 0">
+                                <td colspan="6" class="table-empty-cell">
+                                    <div class="empty-state table-empty-state" role="status" aria-live="polite">
+                                        <strong>{{ props.filters.q ? 'User tidak ditemukan' : 'Belum ada aktivitas' }}</strong>
+                                        <p>{{ props.filters.q ? 'Coba kata kunci pencarian lain.' : 'Aktivitas customer akan tercatat otomatis saat mereka menggunakan planner.' }}</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <nav v-if="props.pagination.lastPage > 1" class="flex items-center justify-between gap-4 py-4" aria-label="Navigasi halaman user sering aktif">
+                <Link
+                    v-if="props.pagination.previousUrl"
+                    class="button button-quiet button-small"
+                    :href="props.pagination.previousUrl"
+                    preserve-scroll
+                >Sebelumnya</Link>
+                <span class="small muted">Halaman {{ props.pagination.currentPage }} dari {{ props.pagination.lastPage }}</span>
+                <Link
+                    v-if="props.pagination.nextUrl"
+                    class="button button-quiet button-small"
+                    :href="props.pagination.nextUrl"
+                    preserve-scroll
+                >Berikutnya</Link>
+            </nav>
+        </section>
+    </AdminLayout>
+</template>
