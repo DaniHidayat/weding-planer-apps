@@ -26,6 +26,7 @@
         }
     </script>
     @include('components.ad-tracking-head')
+    <script src="{{ asset('js/firebase-push.js') }}" defer></script>
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
     @inertiaHead
     @include('components.app-theme')

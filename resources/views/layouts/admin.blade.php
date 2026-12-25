@@ -28,6 +28,11 @@
             </a>
             <nav class="admin-nav" aria-label="Navigasi admin">
                 <a class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}">Ringkasan</a>
+                <p>PEMANTAUAN</p>
+                <a class="{{ request()->routeIs('admin.monitoring.*') ? 'active' : '' }}" href="{{ route('admin.monitoring.index') }}">Monitoring pasangan</a>
+                <a class="{{ request()->routeIs('admin.user-monitoring.*') ? 'active' : '' }}" href="{{ route('admin.user-monitoring.index') }}">Monitoring user</a>
+                <p>KOMUNIKASI</p>
+                <a class="{{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}" href="{{ route('admin.notifications.index') }}">Push notification</a>
                 <p>MASTER DATA</p>
                 @foreach ([
                     'cities' => 'Kota venue',

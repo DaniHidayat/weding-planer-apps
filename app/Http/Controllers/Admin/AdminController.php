@@ -9,8 +9,10 @@ use App\Models\User;
 use App\Models\VendorCatalog;
 use App\Models\VendorCategory;
 use App\Models\Wedding;
+use App\Services\PushNotificationService;
 use App\Support\AppTheme;
 use App\Support\Device;
+use App\Support\FirebaseConfig;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -467,12 +469,159 @@ class AdminController extends Controller
         ]);
     }
 
+    public function notifications(Request $request): InertiaResponse
+    {
+        $validated = $request->validate([
+            'q' => ['sometimes', 'string', 'max:100'],
+        ]);
+        $search = trim($validated['q'] ?? '');
+
+        $customers = User::query()
+            ->where('role', 'customer')
+            ->when($search !== '', fn ($query) => $query->where(function ($users) use ($search): void {
+                $users->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            }))
+            ->orderBy('name')
+            ->limit(200)
+            ->get(['id', 'name', 'email'])
+            ->map(fn (User $user): array => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+            ])
+            ->values();
+
+        $cities = DB::table('cities')
+            ->leftJoin('weddings', 'weddings.venue_city_id', '=', 'cities.id')
+            ->groupBy('cities.id', 'cities.name')
+            ->select('cities.id', 'cities.name')
+            ->selectRaw('COUNT(weddings.id) as wedding_count')
+            ->orderBy('cities.name')
+            ->get()
+            ->map(fn (object $city): array => [
+                'id' => $city->id,
+                'name' => $city->name,
+                'wedding_count' => (int) $city->wedding_count,
+            ])
+            ->values();
+
+        $history = DB::table('push_notifications')
+            ->leftJoin('users as target_users', 'target_users.id', '=', 'push_notifications.target_user_id')
+            ->leftJoin('cities as target_cities', 'target_cities.id', '=', 'push_notifications.target_city_id')
+            ->leftJoin('users as senders', 'senders.id', '=', 'push_notifications.sent_by')
+            ->orderByDesc('push_notifications.created_at')
+            ->limit(50)
+            ->get([
+                'push_notifications.id',
+                'push_notifications.title',
+                'push_notifications.body',
+                'push_notifications.target_type',
+                'push_notifications.recipients_count',
+                'push_notifications.sent_count',
+                'push_notifications.failed_count',
+                'push_notifications.created_at',
+                'target_users.name as target_user_name',
+                'target_cities.name as target_city_name',
+                'senders.name as sender_name',
+            ])
+            ->map(function (object $notification): array {
+                $targetLabel = match ($notification->target_type) {
+                    'user' => $notification->target_user_name ?: 'User tertentu',
+                    'city' => $notification->target_city_name ?: 'Wilayah tertentu',
+                    default => 'Semua user',
+                };
+
+                return [
+                    'id' => $notification->id,
+                    'title' => $notification->title,
+                    'body' => $notification->body,
+                    'target_type' => $notification->target_type,
+                    'target_label' => $targetLabel,
+                    'recipients_count' => (int) $notification->recipients_count,
+                    'sent_count' => (int) $notification->sent_count,
+                    'failed_count' => (int) $notification->failed_count,
+                    'sender_name' => $notification->sender_name ?: 'Sistem',
+                    'created_at_label' => Carbon::parse($notification->created_at)->translatedFormat('j M Y, H:i'),
+                ];
+            })
+            ->values();
+
+        return Inertia::render('Admin/Notifications/Index', [
+            'customers' => $customers,
+            'cities' => $cities,
+            'history' => $history,
+            'firebaseConfigured' => FirebaseConfig::configured(),
+            'filters' => ['q' => $search],
+            'sections' => $this->adminSections(),
+            'urls' => $this->adminUrls(),
+            'userName' => auth()->user()?->name ?? '',
+        ]);
+    }
+
+    public function sendNotification(Request $request, PushNotificationService $pushNotificationService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'body' => ['required', 'string', 'max:1000'],
+            'target_type' => ['required', 'in:all,user,city'],
+            'target_user_id' => ['nullable', 'required_if:target_type,user', 'uuid', 'exists:users,id'],
+            'target_city_id' => ['nullable', 'required_if:target_type,city', 'uuid', 'exists:cities,id'],
+        ]);
+
+        $targetType = $validated['target_type'];
+        $targetUserId = $targetType === 'user' ? $validated['target_user_id'] : null;
+        $targetCityId = $targetType === 'city' ? $validated['target_city_id'] : null;
+
+        $recipientIds = match ($targetType) {
+            'user' => User::query()
+                ->where('id', $targetUserId)
+                ->where('role', 'customer')
+                ->pluck('id')
+                ->all(),
+            'city' => DB::table('weddings')
+                ->join('users', 'users.id', '=', 'weddings.owner_id')
+                ->where('weddings.venue_city_id', $targetCityId)
+                ->where('users.role', 'customer')
+                ->distinct()
+                ->pluck('weddings.owner_id')
+                ->all(),
+            default => User::query()->where('role', 'customer')->pluck('id')->all(),
+        };
+
+        if ($recipientIds === []) {
+            throw ValidationException::withMessages([
+                'target_type' => 'Tidak ada user customer yang cocok dengan target notifikasi ini.',
+            ]);
+        }
+
+        $notification = $pushNotificationService->send(
+            $validated['title'],
+            $validated['body'],
+            $recipientIds,
+            $targetType,
+            $targetUserId,
+            $targetCityId,
+            $request->user()->id,
+        );
+
+        $deliveryNote = FirebaseConfig::configured()
+            ? "{$notification->sent_count} terkirim ke perangkat, {$notification->failed_count} gagal."
+            : 'Firebase belum dikonfigurasi, notifikasi hanya tersimpan di riwayat pengguna.';
+
+        return redirect()->route('admin.notifications.index')->with(
+            'status',
+            "Notifikasi berhasil dikirim ke {$notification->recipients_count} user. {$deliveryNote}",
+        );
+    }
+
     private function adminUrls(): array
     {
         return [
             'dashboard' => route('admin.dashboard'),
             'monitoring' => route('admin.monitoring.index'),
             'userMonitoring' => route('admin.user-monitoring.index'),
+            'notifications' => route('admin.notifications.index'),
             'weddingOrganizerInquiries' => route('admin.wedding-organizer-inquiries.index'),
             'users' => route('admin.users.index'),
             'settings' => route('admin.settings'),
@@ -1114,6 +1263,14 @@ class AdminController extends Controller
                 'adsense_dashboard_slot_id',
                 'ai_assistant_enabled',
                 'app_theme',
+                'firebase_api_key',
+                'firebase_auth_domain',
+                'firebase_project_id',
+                'firebase_messaging_sender_id',
+                'firebase_app_id',
+                'firebase_vapid_key',
+                'firebase_service_account_json',
+                'firebase_server_key',
             ])
             ->pluck('value', 'key');
 
@@ -1151,7 +1308,69 @@ class AdminController extends Controller
             'aiAssistantEnabled' => $settings->has('ai_assistant_enabled')
                 ? $settings->get('ai_assistant_enabled') === '1'
                 : true,
+            'firebaseSettings' => [
+                'api_key' => (string) $settings->get('firebase_api_key', ''),
+                'auth_domain' => (string) $settings->get('firebase_auth_domain', ''),
+                'project_id' => (string) $settings->get('firebase_project_id', ''),
+                'messaging_sender_id' => (string) $settings->get('firebase_messaging_sender_id', ''),
+                'app_id' => (string) $settings->get('firebase_app_id', ''),
+                'vapid_key' => (string) $settings->get('firebase_vapid_key', ''),
+                'service_account_json' => (string) $settings->get('firebase_service_account_json', ''),
+                'server_key' => (string) $settings->get('firebase_server_key', ''),
+            ],
         ]);
+    }
+
+    public function updateFirebaseSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'firebase_api_key' => ['nullable', 'string', 'max:255'],
+            'firebase_auth_domain' => ['nullable', 'string', 'max:255'],
+            'firebase_project_id' => ['nullable', 'string', 'max:255'],
+            'firebase_messaging_sender_id' => ['nullable', 'string', 'max:255'],
+            'firebase_app_id' => ['nullable', 'string', 'max:255'],
+            'firebase_vapid_key' => ['nullable', 'string', 'max:255'],
+            'firebase_server_key' => ['nullable', 'string', 'max:255'],
+            'firebase_service_account_json' => ['nullable', 'string', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (blank($value)) {
+                    return;
+                }
+                $decoded = json_decode((string) $value, true);
+                if (! is_array($decoded)
+                    || blank($decoded['client_email'] ?? null)
+                    || blank($decoded['private_key'] ?? null)
+                    || blank($decoded['project_id'] ?? null)) {
+                    $fail('Service account JSON harus berisi client_email, private_key, dan project_id.');
+                }
+            }],
+        ]);
+
+        $now = now();
+        $settingsMap = [
+            'firebase_api_key' => $validated['firebase_api_key'] ?? null,
+            'firebase_auth_domain' => $validated['firebase_auth_domain'] ?? null,
+            'firebase_project_id' => $validated['firebase_project_id'] ?? null,
+            'firebase_messaging_sender_id' => $validated['firebase_messaging_sender_id'] ?? null,
+            'firebase_app_id' => $validated['firebase_app_id'] ?? null,
+            'firebase_vapid_key' => $validated['firebase_vapid_key'] ?? null,
+            'firebase_server_key' => $validated['firebase_server_key'] ?? null,
+            'firebase_service_account_json' => $validated['firebase_service_account_json'] ?? null,
+        ];
+
+        $rows = [];
+        foreach ($settingsMap as $key => $value) {
+            $rows[] = [
+                'id' => (string) Str::uuid(),
+                'key' => $key,
+                'value' => trim((string) $value),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::table('app_settings')->upsert($rows, ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with('status', 'Pengaturan Firebase berhasil diperbarui.');
     }
 
     public function updateAppThemeSettings(Request $request): RedirectResponse

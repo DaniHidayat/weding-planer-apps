@@ -206,4 +206,42 @@
             <button class="button button-primary" type="submit">Simpan pengaturan AdSense</button>
         </form>
     </section>
+
+    <section class="card card-pad admin-form-card">
+        <h2 class="section-title">Push Notification (Firebase)</h2>
+        <p class="page-subtitle">Isi konfigurasi Firebase di sini untuk mengaktifkan pengiriman push notification ke perangkat customer. Pengiriman memakai FCM HTTP v1 (disarankan, lewat Service Account JSON) atau legacy Server Key. Konfigurasi web dipakai customer untuk mendaftarkan token perangkat dari browser.</p>
+        <form method="POST" action="{{ route('admin.settings.firebase.update') }}" class="admin-grid-form ad-tracking-form">
+            @csrf
+            @method('PUT')
+            <label>Firebase API Key
+                <input name="firebase_api_key" type="text" maxlength="255" value="{{ old('firebase_api_key', $firebaseSettings['api_key']) }}" placeholder="AIza...">
+            </label>
+            <label>Firebase Auth Domain
+                <input name="firebase_auth_domain" type="text" maxlength="255" value="{{ old('firebase_auth_domain', $firebaseSettings['auth_domain']) }}" placeholder="project-id.firebaseapp.com">
+            </label>
+            <label>Firebase Project ID
+                <input name="firebase_project_id" type="text" maxlength="255" value="{{ old('firebase_project_id', $firebaseSettings['project_id']) }}" placeholder="project-id">
+            </label>
+            <label>Messaging Sender ID
+                <input name="firebase_messaging_sender_id" type="text" maxlength="255" value="{{ old('firebase_messaging_sender_id', $firebaseSettings['messaging_sender_id']) }}" placeholder="123456789012">
+            </label>
+            <label>Firebase App ID
+                <input name="firebase_app_id" type="text" maxlength="255" value="{{ old('firebase_app_id', $firebaseSettings['app_id']) }}" placeholder="1:123456789012:web:abc123">
+            </label>
+            <label>VAPID Key (Web Push Certificate)
+                <input name="firebase_vapid_key" type="text" maxlength="255" value="{{ old('firebase_vapid_key', $firebaseSettings['vapid_key']) }}" placeholder="B...">
+            </label>
+            <label>Legacy Server Key <span class="muted">(opsional)</span>
+                <input name="firebase_server_key" type="text" maxlength="255" value="{{ old('firebase_server_key', $firebaseSettings['server_key']) }}" placeholder="AAAA...">
+            </label>
+            <label style="grid-column: 1 / -1">Service Account JSON <span class="muted">(disarankan untuk FCM HTTP v1)</span>
+                <textarea name="firebase_service_account_json" rows="6" style="width: 100%" placeholder='{"type":"service_account","project_id":"...","client_email":"...","private_key":"-----BEGIN PRIVATE KEY-----\n..."}'>{{ old('firebase_service_account_json', $firebaseSettings['service_account_json']) }}</textarea>
+                @error('firebase_service_account_json')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <p class="ad-tracking-note">Ambil Service Account JSON dari Firebase Console → Project settings → Service accounts → Generate new private key. Untuk web push, isi API Key, Auth Domain, Project ID, Messaging Sender ID, App ID, dan VAPID Key dari Firebase Console → Project settings → General → Your apps.</p>
+            <button class="button button-primary" type="submit">Simpan pengaturan Firebase</button>
+        </form>
+    </section>
 @endsection

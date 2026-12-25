@@ -104,13 +104,7 @@
                 <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ $pageTitle }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ now()->translatedFormat('j M Y') }}</span>
-                    <button type="button" class="icon-button notification-button" aria-label="Notifikasi" title="Notifikasi">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
-                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                        </svg>
-                        <i aria-hidden="true"></i>
-                    </button>
+                    @include('components.notification-bell')
                     <a class="top-avatar" href="{{ route('devices.index') }}" aria-label="Perangkat login" data-native-navigation>{{ mb_substr(auth()->user()->name, 0, 1) }}</a>
                 </div>
             </header>
@@ -1434,6 +1428,8 @@
             syncSidebarToggle();
         })();
     </script>
+    <script src="{{ asset('js/firebase-push.js') }}" defer></script>
+    <script src="{{ asset('js/notification-bell.js') }}" defer></script>
     @yield('page-scripts')
     @include('components.ad-tracking', ['trackPageView' => false, 'hasAdSensePlacement' => false])
 </body>

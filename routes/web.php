@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\WeddingController;
 use App\Http\Controllers\Api\WeddingResourceController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\LandingEventController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
@@ -204,7 +205,21 @@ Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware(['auth', 'absolute.session'])
     ->name('logout');
 
+Route::get('/firebase-messaging-sw.js', function () {
+    $config = \App\Support\FirebaseConfig::webConfig();
+    abort_if($config === null, 404);
+
+    return response()
+        ->view('firebase-messaging-sw', ['configJson' => json_encode($config)])
+        ->header('Content-Type', 'application/javascript');
+})->name('firebase-messaging-sw');
+
 Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(function (): void {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
+    Route::post('/notifications/firebase-token', [NotificationController::class, 'registerFirebaseToken'])->name('notifications.firebase-token');
+    Route::post('/notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->whereUuid('notificationId')->name('notifications.read');
+
     Route::middleware('password.change')->group(function (): void {
         Route::get('/onboarding', [AdminController::class, 'onboarding'])->name('onboarding');
         Route::post('/onboarding', [WeddingController::class, 'store'])->name('onboarding.store');
@@ -244,6 +259,8 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
         Route::get('/monitoring', [AdminController::class, 'monitoring'])->name('monitoring.index');
         Route::get('/user-monitoring', [AdminController::class, 'userMonitoring'])->name('user-monitoring.index');
+        Route::get('/notifications', [AdminController::class, 'notifications'])->name('notifications.index');
+        Route::post('/notifications/send', [AdminController::class, 'sendNotification'])->name('notifications.send');
         Route::get('/master-data/{section}', [AdminController::class, 'masterData'])->name('master-data.index');
         Route::post('/master-data/{section}', [AdminController::class, 'storeMasterData'])->name('master-data.store');
         Route::put('/master-data/{section}/{id}', [AdminController::class, 'updateMasterData'])->whereUuid('id')->name('master-data.update');
@@ -262,6 +279,7 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::put('/settings/adsense', [AdminController::class, 'updateAdSenseSettings'])->name('settings.adsense.update');
         Route::put('/settings/ai-assistant', [AdminController::class, 'updateAiAssistantSettings'])->name('settings.ai-assistant.update');
         Route::put('/settings/app-theme', [AdminController::class, 'updateAppThemeSettings'])->name('settings.app-theme.update');
+        Route::put('/settings/firebase', [AdminController::class, 'updateFirebaseSettings'])->name('settings.firebase.update');
     });
 });
 

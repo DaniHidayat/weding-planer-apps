@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import NotificationBell from '../Components/NotificationBell.vue';
 
 type SharedProps = {
     auth: {
@@ -238,13 +239,7 @@ onBeforeUnmount(() => {
                 <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : 'Timeline' }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ navigation.today }}</span>
-                    <button type="button" class="icon-button notification-button" aria-label="Notifikasi" title="Notifikasi">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
-                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                        </svg>
-                        <i aria-hidden="true"></i>
-                    </button>
+                    <NotificationBell />
                     <a class="top-avatar" href="/account/devices" aria-label="Perangkat login">
                         {{ navigation.user_name.slice(0, 1) }}
                     </a>
