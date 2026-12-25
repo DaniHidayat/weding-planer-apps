@@ -1323,6 +1323,34 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   margin: 15mm;
 }
 @media print {
+  body.admin-dashboard-print-mode { min-width: 0; background: #fff; color: var(--ink); font-size: 10pt; }
+  body.admin-dashboard-print-mode .admin-sidebar,
+  body.admin-dashboard-print-mode .admin-topbar,
+  body.admin-dashboard-print-mode .dash-hero-actions,
+  body.admin-dashboard-print-mode .dash-period-filter,
+  body.admin-dashboard-print-mode .toast-region { display: none !important; }
+  body.admin-dashboard-print-mode .admin-main { margin: 0; background: #fff; }
+  body.admin-dashboard-print-mode .admin-content { width: 100%; max-width: none; margin: 0; padding: 0; }
+  body.admin-dashboard-print-mode .dash-hero { break-inside: avoid; margin-bottom: 14px; padding: 18px; background: #fff; box-shadow: none; }
+  body.admin-dashboard-print-mode .dash-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; break-inside: avoid; }
+  body.admin-dashboard-print-mode .dash-kpi { break-inside: avoid; padding: 12px; box-shadow: none; }
+  body.admin-dashboard-print-mode .dash-section { margin-top: 18px; break-inside: avoid-page; }
+  body.admin-dashboard-print-mode .dash-grid { gap: 8px; }
+  body.admin-dashboard-print-mode .dash-panel,
+  body.admin-dashboard-print-mode .card { box-shadow: none; }
+  body.admin-dashboard-print-mode .dash-panel { break-inside: avoid; padding: 12px; }
+  body.admin-dashboard-print-mode .dash-section-head,
+  body.admin-dashboard-print-mode .dash-panel-head { break-inside: avoid; }
+  body.admin-dashboard-print-mode .dash-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.admin-dashboard-print-mode .dash-span-2 { grid-column: span 2; }
+  body.admin-dashboard-print-mode .dash-span-3 { grid-column: 1 / -1; }
+  body.admin-dashboard-print-mode .dash-traffic { flex-direction: row; }
+  body.admin-dashboard-print-mode .dash-device-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  body.admin-dashboard-print-mode .dash-device-block + .dash-device-block { padding-left: 8px; }
+  body.admin-dashboard-print-mode .dash-event-grid { grid-template-columns: 1fr 1fr; }
+  body.admin-dashboard-print-mode .dash-city-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.admin-dashboard-print-mode .dash-shortcuts { display: none; }
+  body.admin-dashboard-print-mode a { color: inherit; text-decoration: none; }
   body.rundown-print-mode { min-width: 0; background: #fff; color: var(--ink); font-size: 11pt; }
   body.rundown-print-mode .sidebar,
   body.rundown-print-mode .topbar,

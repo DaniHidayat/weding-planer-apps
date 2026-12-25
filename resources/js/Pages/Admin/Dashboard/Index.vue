@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 
@@ -177,6 +177,26 @@ const props = defineProps<{
     };
     userName: string;
 }>();
+
+const isPrinting = ref(false);
+
+function exportDashboardPdf(): void {
+    isPrinting.value = true;
+    window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+            window.print();
+            isPrinting.value = false;
+        });
+    });
+}
+
+onMounted(() => {
+    document.body.classList.add('admin-dashboard-print-mode');
+});
+
+onBeforeUnmount(() => {
+    document.body.classList.remove('admin-dashboard-print-mode');
+});
 
 function sectionUrl(key: string): string {
     return props.sections.find((section) => section.key === key)?.url ?? props.urls.dashboard;
@@ -373,6 +393,9 @@ const maxRegisterPosition = computed(() => Math.max(
             <div class="dash-hero-actions">
                 <Link class="button button-primary button-small" :href="sectionUrl('cities')">+ Tambah kota</Link>
                 <a class="button button-quiet button-small" href="/" target="_blank" rel="noopener">Lihat situs <span aria-hidden="true">↗</span></a>
+                <button class="button button-quiet button-small" type="button" :disabled="isPrinting" @click="exportDashboardPdf">
+                    {{ isPrinting ? 'Menyiapkan PDF...' : 'Ekspor PDF' }}
+                </button>
             </div>
         </section>
 
