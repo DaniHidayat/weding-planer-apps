@@ -11,6 +11,7 @@ const props = withDefaults(defineProps<{
     sections: AdminSection[];
     urls: {
         dashboard: string;
+        monitoring?: string;
         users: string;
         weddingOrganizerInquiries?: string;
         settings: string;
@@ -57,6 +58,12 @@ function usesInertia(key: string): boolean {
                     :href="props.urls.dashboard"
                     :aria-current="props.activePage === 'dashboard' ? 'page' : undefined"
                 >Ringkasan</Link>
+                <Link
+                    v-if="props.urls.monitoring"
+                    :class="{ active: props.activePage === 'monitoring' }"
+                    :href="props.urls.monitoring"
+                    :aria-current="props.activePage === 'monitoring' ? 'page' : undefined"
+                >Monitoring pasangan</Link>
                 <p>MASTER DATA</p>
                 <template v-for="section in props.sections" :key="section.key">
                     <Link

@@ -14,6 +14,7 @@ use App\Support\Device;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -68,10 +69,253 @@ class AdminController extends Controller
         );
     }
 
+    public function monitoring(Request $request): InertiaResponse
+    {
+        $validated = $request->validate([
+            'q' => ['sometimes', 'string', 'max:100'],
+            'status' => ['sometimes', 'in:all,active,done,empty'],
+        ]);
+        $search = trim($validated['q'] ?? '');
+        $statusFilter = $validated['status'] ?? 'all';
+
+        $weddings = Wedding::query()
+            ->with('owner:id,name,email')
+            ->when($search !== '', fn ($query) => $query->where(function ($couples) use ($search): void {
+                $couples->where('bride_name', 'like', "%{$search}%")
+                    ->orWhere('groom_name', 'like', "%{$search}%")
+                    ->orWhereHas('owner', fn ($owner) => $owner
+                        ->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%"));
+            }))
+            ->orderByDesc('created_at')
+            ->get();
+
+        $countAggregates = function (string $table, ?string $doneSql = null, bool $softDeletes = false, ?string $sumSql = null): Collection {
+            $query = DB::table($table)
+                ->select('wedding_id')
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw(($doneSql ? "SUM(CASE WHEN {$doneSql} THEN 1 ELSE 0 END)" : '0').' as done');
+            if ($sumSql !== null) {
+                $query->selectRaw("COALESCE(SUM({$sumSql}), 0) as summed");
+            }
+            if ($softDeletes) {
+                $query->whereNull('deleted_at');
+            }
+
+            return $query->groupBy('wedding_id')->get()->keyBy('wedding_id');
+        };
+
+        $timelineMap = $countAggregates('timeline_tasks', "status = 'done'");
+        $giftMap = $countAggregates('gift_items', "status = 'done'");
+        $documentMap = $countAggregates('admin_documents', "status = 'done'");
+        $vendorMap = $countAggregates('vendors', "status = 'fix'", true);
+        $rundownMap = $countAggregates('rundown_items', 'is_done = 1');
+        $guestMap = $countAggregates('guests', null, true, 'pax');
+        $playlistMap = $countAggregates('playlist_songs');
+        $savingsMap = DB::table('savings_entries')
+            ->select('wedding_id')
+            ->selectRaw('COALESCE(SUM(amount), 0) as total')
+            ->groupBy('wedding_id')
+            ->pluck('total', 'wedding_id');
+        $budgetDueMap = DB::table('budget_items')
+            ->whereNull('deleted_at')
+            ->select('wedding_id')
+            ->selectRaw('COALESCE(SUM(amount_due), 0) as total')
+            ->groupBy('wedding_id')
+            ->pluck('total', 'wedding_id');
+        $budgetPaidMap = DB::table('payments')
+            ->join('budget_items', 'payments.budget_item_id', '=', 'budget_items.id')
+            ->whereNull('budget_items.deleted_at')
+            ->select('budget_items.wedding_id')
+            ->selectRaw('COALESCE(SUM(payments.amount), 0) as total')
+            ->groupBy('budget_items.wedding_id')
+            ->pluck('total', 'budget_items.wedding_id');
+
+        $percentOf = static fn (int|float $part, int|float $whole): int => $whole > 0
+            ? (int) min(100, round($part / $whole * 100))
+            : 0;
+        $rupiah = static fn (int|float $amount): string => 'Rp '.number_format((int) $amount, 0, ',', '.');
+        $stepState = static fn (int $percent): string => $percent >= 100
+            ? 'done'
+            : ($percent > 0 ? 'progress' : 'empty');
+
+        $stepDefinitions = [
+            'timeline' => 'Timeline',
+            'budget' => 'Anggaran',
+            'savings' => 'Tabungan',
+            'gifts' => 'Seserahan',
+            'documents' => 'Administrasi',
+            'vendors' => 'Vendor',
+            'guests' => 'Tamu',
+            'rundown' => 'Rundown',
+            'playlist' => 'Playlist',
+        ];
+
+        $couples = $weddings->map(function (Wedding $wedding) use (
+            $stepDefinitions,
+            $timelineMap,
+            $giftMap,
+            $documentMap,
+            $vendorMap,
+            $rundownMap,
+            $guestMap,
+            $playlistMap,
+            $savingsMap,
+            $budgetDueMap,
+            $budgetPaidMap,
+            $percentOf,
+            $rupiah,
+            $stepState,
+        ): array {
+            $id = $wedding->id;
+
+            $timeline = $timelineMap->get($id);
+            $timelineTotal = (int) ($timeline->total ?? 0);
+            $timelineDone = (int) ($timeline->done ?? 0);
+
+            $budgetDue = (int) ($budgetDueMap->get($id) ?? 0);
+            $budgetPaid = (int) ($budgetPaidMap->get($id) ?? 0);
+
+            $savings = (int) ($savingsMap->get($id) ?? 0);
+            $savingsTarget = (int) $wedding->savings_target;
+
+            $gifts = $giftMap->get($id);
+            $giftTotal = (int) ($gifts->total ?? 0);
+            $giftDone = (int) ($gifts->done ?? 0);
+
+            $documents = $documentMap->get($id);
+            $documentTotal = (int) ($documents->total ?? 0);
+            $documentDone = (int) ($documents->done ?? 0);
+
+            $vendors = $vendorMap->get($id);
+            $vendorTotal = (int) ($vendors->total ?? 0);
+            $vendorDone = (int) ($vendors->done ?? 0);
+
+            $guests = $guestMap->get($id);
+            $guestTotal = (int) ($guests->total ?? 0);
+            $guestPax = (int) ($guests->summed ?? 0);
+
+            $rundown = $rundownMap->get($id);
+            $rundownTotal = (int) ($rundown->total ?? 0);
+            $rundownDone = (int) ($rundown->done ?? 0);
+
+            $playlistTotal = (int) ($playlistMap->get($id)?->total ?? 0);
+
+            $percents = [
+                'timeline' => $percentOf($timelineDone, $timelineTotal),
+                'budget' => $percentOf($budgetPaid, $budgetDue),
+                'savings' => $percentOf($savings, $savingsTarget),
+                'gifts' => $percentOf($giftDone, $giftTotal),
+                'documents' => $percentOf($documentDone, $documentTotal),
+                'vendors' => $percentOf($vendorDone, $vendorTotal),
+                'guests' => $guestTotal > 0 ? 100 : 0,
+                'rundown' => $percentOf($rundownDone, $rundownTotal),
+                'playlist' => $playlistTotal > 0 ? 100 : 0,
+            ];
+
+            $details = [
+                'timeline' => "{$timelineDone}/{$timelineTotal} tugas selesai",
+                'budget' => "{$rupiah($budgetPaid)} / {$rupiah($budgetDue)}",
+                'savings' => $savingsTarget > 0
+                    ? "{$rupiah($savings)} / {$rupiah($savingsTarget)}"
+                    : ($savings > 0 ? "{$rupiah($savings)} terkumpul" : 'Target belum diisi'),
+                'gifts' => "{$giftDone}/{$giftTotal} barang siap",
+                'documents' => "{$documentDone}/{$documentTotal} dokumen siap",
+                'vendors' => "{$vendorDone}/{$vendorTotal} vendor fix",
+                'guests' => $guestTotal > 0
+                    ? "{$guestTotal} tamu · {$guestPax} pax"
+                    : 'Belum ada tamu',
+                'rundown' => "{$rundownDone}/{$rundownTotal} susunan selesai",
+                'playlist' => $playlistTotal > 0 ? "{$playlistTotal} lagu" : 'Belum ada lagu',
+            ];
+
+            $steps = collect($stepDefinitions)->map(fn (string $label, string $key): array => [
+                'key' => $key,
+                'label' => $label,
+                'percent' => $percents[$key],
+                'state' => $stepState($percents[$key]),
+                'detail' => $details[$key],
+            ])->values()->all();
+
+            $overall = (int) round(array_sum($percents) / count($percents));
+
+            return [
+                'id' => $id,
+                'couple_name' => trim($wedding->groom_name.' & '.$wedding->bride_name),
+                'owner_name' => $wedding->owner?->name ?? '-',
+                'owner_email' => $wedding->owner?->email ?? '-',
+                'wedding_date_label' => $wedding->wedding_date?->translatedFormat('j F Y') ?? 'Belum ditentukan',
+                'created_at_label' => $wedding->created_at?->translatedFormat('j M Y') ?? '-',
+                'overall_progress' => $overall,
+                'state' => $stepState($overall),
+                'completed_steps' => count(array_filter($percents, fn (int $percent): bool => $percent >= 100)),
+                'total_steps' => count($percents),
+                'steps' => $steps,
+            ];
+        });
+
+        $stepSummary = collect($stepDefinitions)->map(function (string $label, string $key) use ($couples): array {
+            $percents = $couples->pluck("steps")->map(fn (array $steps) => collect($steps)->firstWhere('key', $key)['percent'] ?? 0);
+
+            return [
+                'key' => $key,
+                'label' => $label,
+                'average_progress' => $percents->isNotEmpty() ? (int) round($percents->avg()) : 0,
+                'done_count' => $percents->filter(fn (int $percent): bool => $percent >= 100)->count(),
+                'total' => $percents->count(),
+            ];
+        })->values()->all();
+
+        $summary = [
+            'total_couples' => $couples->count(),
+            'average_progress' => $couples->isNotEmpty() ? (int) round($couples->avg('overall_progress')) : 0,
+            'done_count' => $couples->where('overall_progress', '>=', 100)->count(),
+            'empty_count' => $couples->where('overall_progress', 0)->count(),
+        ];
+
+        $filtered = $couples->when($statusFilter === 'done', fn (Collection $items) => $items->where('overall_progress', '>=', 100))
+            ->when($statusFilter === 'active', fn (Collection $items) => $items->where('overall_progress', '>', 0)->where('overall_progress', '<', 100))
+            ->when($statusFilter === 'empty', fn (Collection $items) => $items->where('overall_progress', 0))
+            ->values();
+
+        $perPage = 10;
+        $currentPage = max(1, (int) $request->query('page', 1));
+        $page = new LengthAwarePaginator(
+            $filtered->forPage($currentPage, $perPage)->values(),
+            $filtered->count(),
+            $perPage,
+            $currentPage,
+            ['path' => route('admin.monitoring.index'), 'query' => $request->query()],
+        );
+
+        return Inertia::render('Admin/Monitoring/Index', [
+            'summary' => $summary,
+            'stepSummary' => $stepSummary,
+            'couples' => $page->items(),
+            'pagination' => [
+                'currentPage' => $page->currentPage(),
+                'lastPage' => $page->lastPage(),
+                'from' => $page->firstItem(),
+                'to' => $page->lastItem(),
+                'total' => $page->total(),
+                'previousUrl' => $page->previousPageUrl(),
+                'nextUrl' => $page->nextPageUrl(),
+            ],
+            'filters' => [
+                'q' => $search,
+                'status' => $statusFilter,
+            ],
+            'sections' => $this->adminSections(),
+            'urls' => $this->adminUrls(),
+            'userName' => auth()->user()?->name ?? '',
+        ]);
+    }
+
     private function adminUrls(): array
     {
         return [
             'dashboard' => route('admin.dashboard'),
+            'monitoring' => route('admin.monitoring.index'),
             'weddingOrganizerInquiries' => route('admin.wedding-organizer-inquiries.index'),
             'users' => route('admin.users.index'),
             'settings' => route('admin.settings'),

@@ -1456,3 +1456,51 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .walkthrough-card { animation: none; }
 }
 
+
+/* Monitoring pasangan (admin) */
+.status-badge.progress { background: #faf3e6; color: #a27b3f; }
+.status-badge.empty { background: #f3f4f1; color: #849087; }
+.monitor-step-summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.monitor-step-summary { display: grid; gap: 8px; padding: 14px 16px; }
+.monitor-step-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.monitor-step-summary-head strong { color: var(--ink); font-size: 11px; font-weight: 700; }
+.monitor-step-summary-head span { color: var(--sage-dark); font-size: 11px; font-weight: 700; }
+.monitor-step-summary small { color: var(--muted); font-size: 9px; }
+.monitor-filter-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.monitor-status-select { min-height: 36px; padding: 0 32px 0 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
+.monitor-couple-list { display: grid; gap: 12px; }
+.monitor-couple { display: grid; gap: 14px; padding: 18px; }
+.monitor-couple.is-done { border-color: #cfe0d2; }
+.monitor-couple-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.monitor-couple-meta { min-width: 220px; flex: 1 1 280px; }
+.monitor-couple-meta h3 { margin: 0; color: var(--ink); font: 600 18px/1.25 "Playfair Display", serif; }
+.monitor-couple-meta p { margin: 4px 0 0; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.monitor-couple-date strong { color: #34443a; font-weight: 600; }
+.monitor-couple-progress { width: min(260px, 100%); flex: 1 1 220px; display: grid; gap: 6px; }
+.monitor-couple-progress-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.monitor-couple-progress-head strong { color: var(--ink); font: 600 20px/1 "Playfair Display", serif; }
+.monitor-couple-progress small { color: var(--muted); font-size: 9px; }
+.monitor-couple-progress .progress-track { height: 7px; }
+.monitor-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; padding-top: 13px; border-top: 1px solid var(--sage-light); }
+.monitor-step { display: grid; gap: 6px; padding: 10px 11px; border: 1px solid var(--sage-light); border-radius: 10px; background: #fbfcfa; }
+.monitor-step.is-empty { background: #f8f9f7; }
+.monitor-step-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.monitor-step-head span { color: var(--muted); font-size: 10px; font-weight: 700; }
+.monitor-step-head strong { color: var(--ink); font-size: 11px; font-weight: 700; }
+.monitor-step .progress-fill { background: var(--sage); }
+.monitor-step.is-progress .progress-fill { background: var(--gold); }
+.monitor-step.is-empty .progress-fill { background: #d9ded8; }
+.monitor-step small { color: var(--muted); font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+@media (max-width: 980px) {
+    .monitor-step-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .monitor-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .monitor-couple { padding: 14px; }
+}
+@media (max-width: 520px) {
+    .monitor-step-summary-grid { grid-template-columns: 1fr; }
+    .monitor-steps { grid-template-columns: 1fr; }
+    .monitor-filter-form { width: 100%; }
+    .monitor-filter-form .data-table-search { flex: 1 1 100%; }
+}
