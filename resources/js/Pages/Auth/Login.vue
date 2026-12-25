@@ -41,6 +41,8 @@ function submit(): void {
     >
         <GoogleSignIn :href="urls.google" label="Lanjutkan dengan Google" />
 
+        <div class="auth-divider" role="separator"><span>atau</span></div>
+
         <form class="auth-form" @submit.prevent="submit">
             <div class="auth-field">
                 <label for="email">Email</label>

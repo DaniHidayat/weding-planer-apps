@@ -284,6 +284,23 @@ const page = usePage<SharedProps>();
     background: var(--theme-bg);
 }
 
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    height: 1px;
+    flex: 1;
+    background: var(--line);
+    content: "";
+}
+
 .auth-google-mark {
     width: 18px;
     height: 18px;
@@ -475,6 +492,10 @@ const page = usePage<SharedProps>();
 
     .auth-form {
         gap: 10px;
+        margin-top: 12px;
+    }
+
+    .auth-divider {
         margin-top: 12px;
     }
 
