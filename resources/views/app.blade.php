@@ -27,12 +27,14 @@
     </script>
     @include('components.ad-tracking-head')
     <script src="{{ asset('js/firebase-push.js') }}" defer></script>
+    <script src="{{ asset('js/notification-permission.js') }}" defer></script>
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
     @inertiaHead
     @include('components.app-theme')
 </head>
 <body class="antialiased">
     @inertia
+    @include('components.notification-permission-modal')
     @unless (request()->routeIs('password.request', 'password.reset'))
         @include('components.ad-tracking', [
             'trackPageView' => request()->routeIs('login', 'register', 'verification.notice'),

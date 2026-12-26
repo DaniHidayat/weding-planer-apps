@@ -15,10 +15,6 @@ const loading = ref(false);
 const error = ref('');
 const notifications = ref<NotificationItem[]>([]);
 const unreadCount = ref(0);
-const hasFirebase = ref(false);
-const pushStatus = ref('');
-const pushEnabling = ref(false);
-const pushEnabled = ref(false);
 const centerRef = ref<HTMLElement | null>(null);
 
 let pollTimer: number | null = null;
@@ -39,9 +35,9 @@ async function load(): Promise<void> {
         const data = await response.json();
         notifications.value = data.notifications ?? [];
         unreadCount.value = Number(data.unread_count ?? 0);
-        hasFirebase.value = Boolean(data.firebase);
         if (data.firebase) {
             (window as any).__BN_FIREBASE__ = data.firebase;
+            window.dispatchEvent(new CustomEvent('bn-firebase-config', { detail: data.firebase }));
         }
         error.value = '';
     } catch {
@@ -98,22 +94,6 @@ function toggle(): void {
         load().finally(() => {
             loading.value = false;
         });
-    }
-}
-
-async function enablePush(): Promise<void> {
-    const push = (window as any).BnPush;
-    if (!push) {
-        pushStatus.value = 'Skrip push belum dimuat.';
-        return;
-    }
-    pushEnabling.value = true;
-    pushStatus.value = 'Meminta izin notifikasi...';
-    const result = await push.enable();
-    pushEnabling.value = false;
-    pushStatus.value = result.message;
-    if (result.ok) {
-        pushEnabled.value = true;
     }
 }
 
@@ -186,16 +166,6 @@ onBeforeUnmount(() => {
                         <small>{{ item.created_at_label }}</small>
                     </button>
                 </template>
-            </div>
-            <div class="notification-panel-foot">
-                <button
-                    v-if="hasFirebase && !pushEnabled"
-                    type="button"
-                    class="button button-quiet button-small"
-                    :disabled="pushEnabling"
-                    @click="enablePush"
-                >Aktifkan notifikasi browser</button>
-                <small v-if="pushStatus">{{ pushStatus }}</small>
             </div>
         </div>
     </div>

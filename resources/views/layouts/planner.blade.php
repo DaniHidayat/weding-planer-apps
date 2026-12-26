@@ -1428,8 +1428,10 @@
             syncSidebarToggle();
         })();
     </script>
+    @include('components.notification-permission-modal')
     <script src="{{ asset('js/firebase-push.js') }}" defer></script>
     <script src="{{ asset('js/notification-bell.js') }}" defer></script>
+    <script src="{{ asset('js/notification-permission.js') }}" defer></script>
     @yield('page-scripts')
     @include('components.ad-tracking', ['trackPageView' => false, 'hasAdSensePlacement' => false])
 </body>

@@ -14,9 +14,5 @@
         <div class="notification-list" data-notification-list>
             <p class="notification-empty">Memuat notifikasi...</p>
         </div>
-        <div class="notification-panel-foot">
-            <button type="button" class="button button-quiet button-small" data-notification-enable-push hidden>Aktifkan notifikasi browser</button>
-            <small data-notification-push-status></small>
-        </div>
     </div>
 </div>

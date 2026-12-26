@@ -31,17 +31,13 @@
         const badge = center.querySelector('[data-notification-badge]');
         const list = center.querySelector('[data-notification-list]');
         const readAll = center.querySelector('[data-notification-read-all]');
-        const enablePush = center.querySelector('[data-notification-enable-push]');
-        const pushStatus = center.querySelector('[data-notification-push-status]');
 
-        let state = { notifications: [], unread_count: 0, firebase: null };
+        let state = { notifications: [], unread_count: 0 };
 
         function render() {
             const count = Number(state.unread_count || 0);
             badge.textContent = count > 99 ? '99+' : String(count);
             badge.hidden = count === 0;
-
-            enablePush.hidden = !state.firebase;
 
             list.innerHTML = '';
             if (!state.notifications.length) {
@@ -79,6 +75,7 @@
                 state = data;
                 if (data.firebase) {
                     window.__BN_FIREBASE__ = data.firebase;
+                    window.dispatchEvent(new CustomEvent('bn-firebase-config', { detail: data.firebase }));
                 }
                 render();
             }).catch(() => {
@@ -117,21 +114,6 @@
             state.unread_count = 0;
             render();
             requestJson('/notifications/read-all', { method: 'POST' }).catch(() => {});
-        });
-
-        enablePush.addEventListener('click', async () => {
-            if (!window.BnPush) {
-                pushStatus.textContent = 'Skrip push belum dimuat.';
-                return;
-            }
-            enablePush.disabled = true;
-            pushStatus.textContent = 'Meminta izin notifikasi...';
-            const result = await window.BnPush.enable();
-            pushStatus.textContent = result.message;
-            enablePush.disabled = result.ok;
-            if (result.ok) {
-                enablePush.hidden = true;
-            }
         });
 
         document.addEventListener('click', (event) => {
