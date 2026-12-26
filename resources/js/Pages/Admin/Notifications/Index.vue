@@ -34,11 +34,21 @@ type HistoryItem = {
     created_at_label: string;
 };
 
+type NotificationStats = {
+    total_customers: number;
+    allowed_users: number;
+    disallowed_users: number;
+    allowed_percent: number;
+    disallowed_percent: number;
+    registered_devices: number;
+};
+
 const props = defineProps<{
     sections: AdminSection[];
     customers: Customer[];
     cities: City[];
     history: HistoryItem[];
+    notificationStats: NotificationStats;
     firebaseConfigured: boolean;
     filters: { q: string };
     urls: {
@@ -99,6 +109,49 @@ function submit(): void {
                 <h1>Push notification</h1>
                 <p class="dash-subtitle">Kirim pesan ke semua customer, customer tertentu, atau customer di wilayah/kota tertentu. Semua pesan juga tersimpan di riwayat ikon lonceng masing-masing user.</p>
             </div>
+        </section>
+
+        <section class="admin-stat-grid" aria-label="Status izin notifikasi customer">
+            <article class="card card-pad admin-stat-card">
+                <div class="admin-stat-heading">
+                    <span class="admin-stat-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                    </span>
+                    <small>Mengizinkan notifikasi</small>
+                </div>
+                <strong>{{ props.notificationStats.allowed_users }} user</strong>
+                <span>{{ props.notificationStats.allowed_percent }}% dari {{ props.notificationStats.total_customers }} customer</span>
+            </article>
+            <article class="card card-pad admin-stat-card">
+                <div class="admin-stat-heading">
+                    <span class="admin-stat-icon rose" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            <path d="M3 3l18 18"></path>
+                        </svg>
+                    </span>
+                    <small>Belum mengizinkan</small>
+                </div>
+                <strong>{{ props.notificationStats.disallowed_users }} user</strong>
+                <span>{{ props.notificationStats.disallowed_percent }}% customer belum aktifkan notifikasi</span>
+            </article>
+            <article class="card card-pad admin-stat-card">
+                <div class="admin-stat-heading">
+                    <span class="admin-stat-icon gold" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <rect x="7" y="2" width="10" height="20" rx="2"></rect>
+                            <path d="M11 18h2"></path>
+                        </svg>
+                    </span>
+                    <small>Perangkat terdaftar</small>
+                </div>
+                <strong>{{ props.notificationStats.registered_devices }} perangkat</strong>
+                <span>Total token push customer yang tersimpan</span>
+            </article>
         </section>
 
         <div v-if="!props.firebaseConfigured" class="card card-pad admin-notice" style="margin-bottom: 16px">

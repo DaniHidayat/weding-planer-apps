@@ -547,10 +547,35 @@ class AdminController extends Controller
             })
             ->values();
 
+        $totalCustomers = User::query()->where('role', 'customer')->count();
+
+        $allowedUsers = DB::table('user_push_tokens')
+            ->join('users', 'users.id', '=', 'user_push_tokens.user_id')
+            ->where('users.role', 'customer')
+            ->distinct()
+            ->count('user_push_tokens.user_id');
+
+        $registeredDevices = DB::table('user_push_tokens')
+            ->join('users', 'users.id', '=', 'user_push_tokens.user_id')
+            ->where('users.role', 'customer')
+            ->count();
+
+        $disallowedUsers = max(0, $totalCustomers - $allowedUsers);
+
+        $notificationStats = [
+            'total_customers' => $totalCustomers,
+            'allowed_users' => $allowedUsers,
+            'disallowed_users' => $disallowedUsers,
+            'allowed_percent' => $totalCustomers > 0 ? (int) round($allowedUsers / $totalCustomers * 100) : 0,
+            'disallowed_percent' => $totalCustomers > 0 ? (int) round($disallowedUsers / $totalCustomers * 100) : 0,
+            'registered_devices' => $registeredDevices,
+        ];
+
         return Inertia::render('Admin/Notifications/Index', [
             'customers' => $customers,
             'cities' => $cities,
             'history' => $history,
+            'notificationStats' => $notificationStats,
             'firebaseConfigured' => FirebaseConfig::configured(),
             'filters' => ['q' => $search],
             'sections' => $this->adminSections(),

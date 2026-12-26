@@ -18,7 +18,7 @@ class NotificationController extends Controller
             ->join('push_notifications', 'push_notifications.id', '=', 'push_notification_recipients.notification_id')
             ->where('push_notification_recipients.user_id', $userId)
             ->orderByDesc('push_notifications.created_at')
-            ->limit(30)
+            ->limit(5)
             ->get([
                 'push_notifications.id',
                 'push_notifications.title',
