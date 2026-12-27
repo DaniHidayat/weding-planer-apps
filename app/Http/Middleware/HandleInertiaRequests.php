@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\WeddingOrganizerContact;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -18,6 +19,11 @@ class HandleInertiaRequests extends Middleware
 
     public function share(Request $request): array
     {
+        $organizerContact = WeddingOrganizerContact::current();
+        $organizerEmail = $organizerContact['ready']
+            ? $organizerContact['email']
+            : (string) config('mail.from.address', '');
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -25,6 +31,11 @@ class HandleInertiaRequests extends Middleware
             ],
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
+            ],
+            'organizerContact' => [
+                'ready' => $organizerContact['ready'],
+                'email' => $organizerEmail,
+                'whatsappUrl' => $organizerContact['whatsappUrl'],
             ],
         ];
     }

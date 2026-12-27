@@ -1046,7 +1046,7 @@ class AdminPanelTest extends TestCase
             ->assertSee($googleUser->email)
             ->assertSee($emailUser->email);
 
-        $this->get('/admin/users?method=google')
+        $this->get('/admin/users?q=&role=all&method=google')
             ->assertOk()
             ->assertSee($googleUser->email)
             ->assertDontSee($emailUser->email);
@@ -1055,6 +1055,30 @@ class AdminPanelTest extends TestCase
             ->assertOk()
             ->assertSee($emailUser->email)
             ->assertDontSee($googleUser->email);
+
+        $this->get('/admin/users?q=&role=all&method=all')
+            ->assertOk()
+            ->assertSee($googleUser->email)
+            ->assertSee($emailUser->email);
+    }
+
+    public function test_admin_users_pagination_renders_admin_styled_navigation(): void
+    {
+        $admin = $this->makeUser('pagination-admin@example.test', 'admin');
+        foreach (range(1, 21) as $index) {
+            $this->makeUser("pagination-user-{$index}@example.test");
+        }
+
+        $this->asUser($admin)->get('/admin/users')
+            ->assertOk()
+            ->assertSee('pagination-bar', false)
+            ->assertSee('pagination-link', false)
+            ->assertSee('Ke halaman 2', false)
+            ->assertDontSee('sm:flex-1', false);
+
+        $this->get('/admin/users?page=2')
+            ->assertOk()
+            ->assertSee('pagination-link is-current', false);
     }
 
     public function test_admin_can_update_the_donation_link_used_on_customer_dashboard(): void

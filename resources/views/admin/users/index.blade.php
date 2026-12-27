@@ -47,5 +47,5 @@
             />
         @endforelse</tbody>
     </table></div></div>
-    <div class="admin-pagination">{{ $users->links() }}</div>
+    <div class="admin-pagination">{{ $users->links('admin.partials.pagination') }}</div>
 @endsection

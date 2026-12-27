@@ -10,6 +10,11 @@ type SharedProps = {
     flash: {
         status: string | null;
     };
+    organizerContact: {
+        ready: boolean;
+        email: string;
+        whatsappUrl: string;
+    };
 };
 
 const props = withDefaults(defineProps<{
@@ -28,6 +33,12 @@ const props = withDefaults(defineProps<{
 });
 
 const page = usePage<SharedProps>();
+const businessHelpHref = computed(() => {
+    const email = page.props.organizerContact.email.trim();
+    return email
+        ? `mailto:${email}?subject=${encodeURIComponent('Bantuan Bisnis - Bismillah Nikah')}`
+        : '/';
+});
 const csrfToken = typeof document === 'undefined'
     ? ''
     : document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
@@ -205,6 +216,10 @@ onBeforeUnmount(() => {
                         </a>
                     </template>
                 </template>
+                <p class="nav-caption nav-caption-spaced">BANTUAN</p>
+                <a class="nav-link" :href="businessHelpHref">
+                    <span class="nav-icon" aria-hidden="true">?</span>Bantuan Bisnis
+                </a>
             </nav>
             <div class="sidebar-bottom">
                 <div class="profile-button">
@@ -296,6 +311,7 @@ onBeforeUnmount(() => {
                     >{{ item.name }}</Link>
                     <a v-else :href="item.href">{{ item.name }}</a>
                 </template>
+                <a :href="businessHelpHref">Bantuan Bisnis</a>
                 <form method="POST" action="/logout" @submit="resetDonationPrompt">
                     <input type="hidden" name="_token" :value="csrfToken">
                     <button type="submit" aria-label="Logout dari akun">Logout</button>

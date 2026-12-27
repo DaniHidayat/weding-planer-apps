@@ -46,6 +46,13 @@
             ['page' => 'playlist', 'name' => 'Playlist', 'icon' => '♫', 'group' => 'HARI-H'],
         ];
     @endphp
+    @php
+        $organizerContact = \App\Support\WeddingOrganizerContact::current();
+        $businessHelpEmail = $organizerContact['ready']
+            ? $organizerContact['email']
+            : (string) config('mail.from.address', '');
+        $businessHelpSubject = rawurlencode('Bantuan Bisnis - Bismillah Nikah');
+    @endphp
     <div class="app-shell" id="planner-shell">
         <aside class="sidebar" id="planner-sidebar">
             <button type="button" class="sidebar-close" data-sidebar-close aria-label="Tutup menu navigasi">
@@ -73,6 +80,16 @@
                         @endif
                     </a>
                 @endforeach
+                <p class="nav-caption nav-caption-spaced">BANTUAN</p>
+                @if ($businessHelpEmail !== '')
+                    <a class="nav-link" href="mailto:{{ $businessHelpEmail }}?subject={{ $businessHelpSubject }}">
+                        <span class="nav-icon">?</span>Bantuan Bisnis
+                    </a>
+                @else
+                    <a class="nav-link" href="{{ route('home') }}">
+                        <span class="nav-icon">?</span>Bantuan Bisnis
+                    </a>
+                @endif
             </nav>
             <div class="sidebar-bottom">
                 <div class="profile-button">
@@ -141,6 +158,11 @@
                 @foreach ($mobileMorePages as $mobilePage)
                     <a class="{{ $page === $mobilePage ? 'active' : '' }}" href="{{ route('planner.'.$mobilePage) }}">{{ $navigation[array_search($mobilePage, array_column($navigation, 'page'))]['name'] }}</a>
                 @endforeach
+                @if ($businessHelpEmail !== '')
+                    <a href="mailto:{{ $businessHelpEmail }}?subject={{ $businessHelpSubject }}">Bantuan Bisnis</a>
+                @else
+                    <a href="{{ route('home') }}">Bantuan Bisnis</a>
+                @endif
                 <form class="mobile-logout-form" method="POST" action="{{ route('logout') }}" data-native-navigation data-reset-donation-prompt>
                     @csrf
                     <button type="submit" aria-label="Logout dari akun">Logout</button>

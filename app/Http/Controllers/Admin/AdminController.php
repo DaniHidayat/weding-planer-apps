@@ -74,7 +74,7 @@ class AdminController extends Controller
     public function monitoring(Request $request): InertiaResponse
     {
         $validated = $request->validate([
-            'q' => ['sometimes', 'string', 'max:100'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'status' => ['sometimes', 'in:all,active,done,empty'],
         ]);
         $search = trim($validated['q'] ?? '');
@@ -316,7 +316,7 @@ class AdminController extends Controller
     public function userMonitoring(Request $request): InertiaResponse
     {
         $validated = $request->validate([
-            'q' => ['sometimes', 'string', 'max:100'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
             'period' => ['sometimes', 'in:7d,30d,90d,all'],
         ]);
         $search = trim($validated['q'] ?? '');
@@ -472,7 +472,7 @@ class AdminController extends Controller
     public function notifications(Request $request): InertiaResponse
     {
         $validated = $request->validate([
-            'q' => ['sometimes', 'string', 'max:100'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
         $search = trim($validated['q'] ?? '');
 
@@ -698,7 +698,7 @@ class AdminController extends Controller
     public function weddingOrganizerInquiries(Request $request): InertiaResponse
     {
         $validated = $request->validate([
-            'q' => ['sometimes', 'string', 'max:100'],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
         ]);
         $search = trim($validated['q'] ?? '');
         $query = DB::table('wedding_organizer_inquiries');
@@ -1946,9 +1946,9 @@ class AdminController extends Controller
     public function users(Request $request): View
     {
         $request->validate([
-            'q' => ['sometimes', 'string', 'max:100'],
-            'role' => ['sometimes', Rule::in(['all', 'admin', 'customer'])],
-            'method' => ['sometimes', Rule::in(['all', 'google', 'email', 'phone'])],
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'role' => ['sometimes', 'nullable', Rule::in(['all', 'admin', 'customer'])],
+            'method' => ['sometimes', 'nullable', Rule::in(['all', 'google', 'email', 'phone'])],
         ]);
         $query = User::query()
             ->with(['authIdentities:id,user_id,provider'])
@@ -1963,7 +1963,7 @@ class AdminController extends Controller
         if ($request->query('role') && $request->query('role') !== 'all') {
             $query->where('role', $request->query('role'));
         }
-        $method = (string) $request->query('method', 'all');
+        $method = (string) ($request->query('method') ?: 'all');
         if ($method !== 'all') {
             $query->whereHas('authIdentities', fn ($identities) => $identities->where('provider', $method));
         }
