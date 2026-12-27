@@ -9,8 +9,8 @@ messaging.onBackgroundMessage((payload) => {
     const notification = payload.notification || {};
     self.registration.showNotification(notification.title || 'Notifikasi Bismillah Nikah', {
         body: notification.body || '',
-        icon: '/favicon-32x32.png',
-        badge: '/favicon-32x32.png',
+        icon: '/favicon-512x512.png',
+        badge: '/icons/notification-badge.png',
         data: payload.data || {},
     });
 });
