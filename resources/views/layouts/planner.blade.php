@@ -1429,9 +1429,9 @@
         })();
     </script>
     @include('components.notification-permission-modal')
-    <script src="{{ asset('js/firebase-push.js') }}" defer></script>
-    <script src="{{ asset('js/notification-bell.js') }}" defer></script>
-    <script src="{{ asset('js/notification-permission.js') }}" defer></script>
+    <script src="{{ asset('js/firebase-push.js') }}?v={{ filemtime(public_path('js/firebase-push.js')) }}" defer></script>
+    <script src="{{ asset('js/notification-bell.js') }}?v={{ filemtime(public_path('js/notification-bell.js')) }}" defer></script>
+    <script src="{{ asset('js/notification-permission.js') }}?v={{ filemtime(public_path('js/notification-permission.js')) }}" defer></script>
     @yield('page-scripts')
     @include('components.ad-tracking', ['trackPageView' => false, 'hasAdSensePlacement' => false])
 </body>

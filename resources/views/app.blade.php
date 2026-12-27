@@ -26,8 +26,8 @@
         }
     </script>
     @include('components.ad-tracking-head')
-    <script src="{{ asset('js/firebase-push.js') }}" defer></script>
-    <script src="{{ asset('js/notification-permission.js') }}" defer></script>
+    <script src="{{ asset('js/firebase-push.js') }}?v={{ filemtime(public_path('js/firebase-push.js')) }}" defer></script>
+    <script src="{{ asset('js/notification-permission.js') }}?v={{ filemtime(public_path('js/notification-permission.js')) }}" defer></script>
     @vite(['resources/css/app.css', 'resources/js/app.ts'])
     @inertiaHead
     @include('components.app-theme')

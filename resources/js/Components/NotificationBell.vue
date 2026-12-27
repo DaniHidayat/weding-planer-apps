@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 type NotificationItem = {
     id: string;
@@ -16,8 +16,57 @@ const error = ref('');
 const notifications = ref<NotificationItem[]>([]);
 const unreadCount = ref(0);
 const centerRef = ref<HTMLElement | null>(null);
+const firebaseAvailable = ref(false);
+const enablingPush = ref(false);
+const enableMessage = ref('');
+const pushPermission = ref<'default' | 'granted' | 'denied' | 'unsupported'>(readPushPermission());
 
 let pollTimer: number | null = null;
+
+function readPushPermission(): 'default' | 'granted' | 'denied' | 'unsupported' {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+        return 'unsupported';
+    }
+
+    return Notification.permission as 'default' | 'granted' | 'denied';
+}
+
+const showPermissionCta = computed(() => firebaseAvailable.value
+    && (pushPermission.value === 'default' || pushPermission.value === 'denied' || enableMessage.value !== ''));
+
+async function enablePush(): Promise<void> {
+    if (enablingPush.value) {
+        return;
+    }
+
+    const bnPush = (window as any).BnPush;
+    if (!bnPush) {
+        enableMessage.value = 'Fitur notifikasi belum siap. Muat ulang halaman.';
+        return;
+    }
+
+    enablingPush.value = true;
+    enableMessage.value = '';
+    try {
+        const result = await bnPush.enable();
+        pushPermission.value = readPushPermission();
+        enableMessage.value = typeof result?.message === 'string'
+            ? result.message
+            : (result?.ok ? 'Notifikasi browser aktif di perangkat ini.' : 'Gagal mengaktifkan notifikasi.');
+        if (result?.ok) {
+            try {
+                window.localStorage.removeItem('bn-notification-prompt-dismissed-at');
+            } catch {
+                // Storage may be unavailable.
+            }
+        }
+    } catch {
+        pushPermission.value = readPushPermission();
+        enableMessage.value = 'Gagal mengaktifkan notifikasi.';
+    } finally {
+        enablingPush.value = false;
+    }
+}
 
 const csrfToken = typeof document === 'undefined'
     ? ''
@@ -37,7 +86,10 @@ async function load(): Promise<void> {
         unreadCount.value = Number(data.unread_count ?? 0);
         if (data.firebase) {
             (window as any).__BN_FIREBASE__ = data.firebase;
+            firebaseAvailable.value = true;
             window.dispatchEvent(new CustomEvent('bn-firebase-config', { detail: data.firebase }));
+        } else {
+            firebaseAvailable.value = false;
         }
         error.value = '';
     } catch {
@@ -90,6 +142,8 @@ async function markAllRead(): Promise<void> {
 function toggle(): void {
     open.value = !open.value;
     if (open.value) {
+        pushPermission.value = readPushPermission();
+        enableMessage.value = '';
         loading.value = notifications.value.length === 0;
         load().finally(() => {
             loading.value = false;
@@ -166,6 +220,19 @@ onBeforeUnmount(() => {
                         <small>{{ item.created_at_label }}</small>
                     </button>
                 </template>
+            </div>
+            <div v-if="showPermissionCta" class="notification-permission-cta" :class="{ 'is-blocked': pushPermission === 'denied' && enableMessage === '' }">
+                <template v-if="pushPermission === 'default'">
+                    <p>Agar pengingat dan info penting masuk ke perangkat ini, aktifkan notifikasi.</p>
+                    <button
+                        type="button"
+                        class="button button-primary button-small"
+                        :disabled="enablingPush"
+                        @click="enablePush"
+                    >{{ enablingPush ? 'Mengaktifkan...' : 'Aktifkan notifikasi' }}</button>
+                </template>
+                <p v-else-if="pushPermission === 'denied' && enableMessage === ''">Notifikasi diblokir browser. Buka pengaturan situs di browser, izinkan notifikasi, lalu muat ulang halaman.</p>
+                <small v-if="enableMessage !== ''" role="status" aria-live="polite">{{ enableMessage }}</small>
             </div>
         </div>
     </div>

@@ -1534,6 +1534,11 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .notification-item p { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; white-space: pre-line; }
 .notification-item small { display: block; margin-top: 5px; color: #9aa49c; font-size: 9px; }
 .notification-empty { padding: 22px 12px; color: var(--muted); font-size: 11px; text-align: center; }
+.notification-permission-cta { display: grid; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--sage-light); background: #fbfcfa; }
+.notification-permission-cta p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+.notification-permission-cta .button { width: 100%; min-height: 40px; justify-content: center; }
+.notification-permission-cta small { color: var(--sage-dark); font-size: 9px; line-height: 1.5; }
+.notification-permission-cta.is-blocked p { color: #ad6d67; }
 .notification-permission-dialog { width: min(420px, calc(100vw - 32px)); max-width: none; padding: 0; overflow: visible; border: 0; border-radius: 24px; background: transparent; color: var(--ink); }
 .notification-permission-dialog::backdrop { background: rgba(34, 43, 36, .48); backdrop-filter: blur(4px); }
 .notification-permission-card { position: relative; padding: 32px 28px 26px; border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: 0 28px 80px rgba(34,43,36,.24); text-align: center; }

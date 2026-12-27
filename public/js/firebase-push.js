@@ -1,19 +1,22 @@
 (function () {
     let appInstance = null;
     let messagingInstance = null;
+    let enablingPromise = null;
 
-    window.BnPush = {
-        async enable() {
-            const config = window.__BN_FIREBASE__;
-            if (!config) {
-                return { ok: false, message: 'Konfigurasi Firebase web belum diisi admin.' };
-            }
-            if (!('serviceWorker' in navigator) || !('Notification' in window)) {
-                return { ok: false, message: 'Browser ini tidak mendukung push notification.' };
-            }
+    function enableInternal() {
+        const config = window.__BN_FIREBASE__;
+        if (!config) {
+            return Promise.resolve({ ok: false, message: 'Konfigurasi Firebase web belum diisi admin.' });
+        }
+        if (!('serviceWorker' in navigator) || !('Notification' in window)) {
+            return Promise.resolve({ ok: false, message: 'Browser ini tidak mendukung push notification.' });
+        }
 
+        return (async () => {
             try {
-                const permission = await Notification.requestPermission();
+                const permission = Notification.permission === 'granted'
+                    ? 'granted'
+                    : await Notification.requestPermission();
                 if (permission !== 'granted') {
                     return { ok: false, message: 'Izin notifikasi ditolak.' };
                 }
@@ -66,6 +69,18 @@
             } catch (error) {
                 return { ok: false, message: 'Gagal mengaktifkan push: ' + (error && error.message ? error.message : error) };
             }
+        })();
+    }
+
+    window.BnPush = {
+        enable() {
+            if (!enablingPromise) {
+                enablingPromise = enableInternal().finally(() => {
+                    enablingPromise = null;
+                });
+            }
+
+            return enablingPromise;
         },
     };
 })();

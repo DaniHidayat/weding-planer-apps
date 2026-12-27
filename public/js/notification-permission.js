@@ -1,8 +1,66 @@
 (function () {
+    const DISMISS_KEY = 'bn-notification-prompt-dismissed-at';
+    const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
     let shownInThisPageLoad = false;
+    let autoRegistered = false;
+    let registering = false;
 
     function isSupported() {
         return 'Notification' in window && 'serviceWorker' in navigator;
+    }
+
+    function dismissedRecently() {
+        try {
+            const raw = window.localStorage.getItem(DISMISS_KEY);
+            if (!raw) {
+                return false;
+            }
+            const at = Number(raw);
+
+            return Number.isFinite(at) && (Date.now() - at) < DISMISS_COOLDOWN_MS;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function rememberDismissal() {
+        try {
+            window.localStorage.setItem(DISMISS_KEY, String(Date.now()));
+        } catch (error) {
+            // Storage may be unavailable; the dialog still closes for this page load.
+        }
+    }
+
+    function clearDismissal() {
+        try {
+            window.localStorage.removeItem(DISMISS_KEY);
+        } catch (error) {
+            // Ignore storage failures.
+        }
+    }
+
+    // Customer lama yang sudah memberi izin browser sebelumnya tetap didaftarkan
+    // token push-nya tanpa perlu menampilkan dialog izin lagi.
+    async function registerIfGranted() {
+        if (autoRegistered || registering || !isSupported() || !window.__BN_FIREBASE__ || !window.BnPush) {
+            return;
+        }
+        if (Notification.permission !== 'granted') {
+            return;
+        }
+
+        registering = true;
+        try {
+            const result = await window.BnPush.enable();
+            if (result && result.ok) {
+                autoRegistered = true;
+                clearDismissal();
+            }
+        } catch (error) {
+            // Coba lagi pada pemuatan halaman berikutnya.
+        } finally {
+            registering = false;
+        }
     }
 
     function boot() {
@@ -32,13 +90,25 @@
             }
         }
 
+        function dismissDialog() {
+            rememberDismissal();
+            closeDialog();
+        }
+
         function maybeShow() {
-            if (shownInThisPageLoad || !isSupported() || !window.__BN_FIREBASE__ || dialog.open) {
+            if (!isSupported() || !window.__BN_FIREBASE__) {
                 return;
             }
-            if (Notification.permission !== 'default') {
+
+            if (Notification.permission === 'granted') {
+                void registerIfGranted();
                 return;
             }
+
+            if (shownInThisPageLoad || Notification.permission !== 'default' || dialog.open || dismissedRecently()) {
+                return;
+            }
+
             shownInThisPageLoad = true;
             dialog.showModal();
         }
@@ -56,6 +126,7 @@
             const result = await window.BnPush.enable();
 
             if (result.ok) {
+                clearDismissal();
                 showStatus(result.message);
                 window.setTimeout(closeDialog, 700);
                 return;
@@ -67,6 +138,7 @@
             if ('Notification' in window && Notification.permission === 'denied') {
                 enableButton.hidden = true;
                 laterButton.textContent = 'Tutup';
+                rememberDismissal();
                 showStatus('Izin notifikasi diblokir browser. Aktifkan dari pengaturan situs di browser, lalu muat ulang halaman.');
                 return;
             }
@@ -74,13 +146,16 @@
             showStatus(result.message);
         });
 
-        laterButton.addEventListener('click', closeDialog);
-        closeButton?.addEventListener('click', closeDialog);
+        laterButton.addEventListener('click', dismissDialog);
+        closeButton?.addEventListener('click', dismissDialog);
 
         dialog.addEventListener('click', (event) => {
             if (event.target === dialog) {
-                closeDialog();
+                dismissDialog();
             }
+        });
+        dialog.addEventListener('cancel', () => {
+            rememberDismissal();
         });
 
         window.addEventListener('bn-firebase-config', maybeShow);
