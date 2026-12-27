@@ -205,6 +205,35 @@ class PushNotificationTest extends TestCase
             && $request->hasHeader('Authorization', 'key=test-server-key'));
     }
 
+    public function test_admin_notifications_page_lists_customers_who_enabled_notifications(): void
+    {
+        $admin = $this->makeUser('admin-subscribers@example.test', 'admin');
+        $subscriber = $this->makeUser('subscriber-push@example.test');
+        $this->makeUser('not-subscribed-push@example.test');
+
+        $this->asUser($subscriber)->postJson(route('notifications.firebase-token'), [
+            'token' => 'fcm-token-phone',
+            'device_label' => 'Chrome Android',
+        ])->assertOk();
+        $this->asUser($subscriber)->postJson(route('notifications.firebase-token'), [
+            'token' => 'fcm-token-laptop',
+            'device_label' => 'Safari iPhone',
+        ])->assertOk();
+
+        $this->asUser($admin)->get(route('admin.notifications.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Notifications/Index')
+                ->has('subscribers', 1)
+                ->where('subscribers.0.id', $subscriber->id)
+                ->where('subscribers.0.email', $subscriber->email)
+                ->where('subscribers.0.devices_count', 2)
+                ->where('subscribers.0.device_labels', ['Chrome Android', 'Safari iPhone'])
+                ->where('notificationStats.allowed_users', 1)
+                ->where('notificationStats.disallowed_users', 1)
+                ->has('subscribers', 1));
+    }
+
     public function test_admin_can_update_firebase_settings(): void
     {
         $admin = $this->makeUser('admin-settings-fb@example.test', 'admin');

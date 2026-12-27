@@ -16,12 +16,18 @@
     <form method="GET" class="admin-user-filter">
         <input name="q" value="{{ request('q') }}" placeholder="Cari nama atau email">
         <select name="role"><option value="all">Semua peran</option><option value="admin" @selected(request('role') === 'admin')>Admin</option><option value="customer" @selected(request('role') === 'customer')>Customer</option></select>
+        <select name="method" aria-label="Metode daftar">
+            <option value="all" @selected(($methodFilter ?? 'all') === 'all')>Semua metode</option>
+            <option value="google" @selected(($methodFilter ?? 'all') === 'google')>Google</option>
+            <option value="email" @selected(($methodFilter ?? 'all') === 'email')>Email</option>
+            <option value="phone" @selected(($methodFilter ?? 'all') === 'phone')>Nomor HP</option>
+        </select>
         <button class="button button-quiet" type="submit">Cari</button>
     </form>
     <div class="card data-list"><div class="table-wrap"><table class="responsive-table">
-        <thead><tr><th>Nama / email</th><th>Peran</th><th>Rencana</th><th>Dibuat</th><th>Aksi</th></tr></thead>
+        <thead><tr><th>Nama / email</th><th>Peran</th><th>Metode daftar</th><th>Rencana</th><th>Dibuat</th><th>Aksi</th></tr></thead>
         <tbody>@forelse ($users as $user)
-            <tr><td data-label="Pengguna"><strong>{{ $user->name }}</strong><small class="admin-subline">{{ $user->email ?: $user->phone ?: 'Tanpa email' }}</small></td><td data-label="Peran">{{ $user->role === 'admin' ? 'Admin' : 'Customer' }} @if (strtolower((string) $user->email) === $superadminEmail)<small class="admin-subline">Superadmin</small>@endif</td><td data-label="Rencana">{{ $user->owned_weddings_count + $user->weddings_count }}</td><td data-label="Dibuat">{{ $user->created_at?->format('d M Y') }}</td><td data-label="Aksi">
+            <tr><td data-label="Pengguna"><strong>{{ $user->name }}</strong><small class="admin-subline">{{ $user->email ?: $user->phone ?: 'Tanpa email' }}</small></td><td data-label="Peran">{{ $user->role === 'admin' ? 'Admin' : 'Customer' }} @if (strtolower((string) $user->email) === $superadminEmail)<small class="admin-subline">Superadmin</small>@endif</td><td data-label="Metode daftar"><span class="user-providers">@forelse ($user->authIdentities->pluck('provider')->unique() as $provider)@php($providerLabel = ['google' => 'Google', 'email' => 'Email', 'phone' => 'Nomor HP'][$provider] ?? ucfirst($provider))<span class="status-badge {{ $provider }}">{{ $providerLabel }}</span>@empty<span class="status-badge todo">Tidak tercatat</span>@endforelse</span></td><td data-label="Rencana">{{ $user->owned_weddings_count + $user->weddings_count }}</td><td data-label="Dibuat">{{ $user->created_at?->format('d M Y') }}</td><td data-label="Aksi">
                 <details class="inline-form"><summary class="button button-quiet button-small">Ubah</summary><div class="form-popover"><form method="POST" action="{{ route('admin.users.update', $user) }}">@csrf @method('PUT')
                     <label>Nama<input name="name" value="{{ $user->name }}" required></label><label>Email<input name="email" type="email" value="{{ $user->email }}" required></label>
                     <label>Peran<select name="role"><option value="customer" @selected($user->role === 'customer')>Customer</option><option value="admin" @selected($user->role === 'admin')>Admin</option></select></label>
@@ -35,7 +41,7 @@
             </td></tr>
         @empty
             <x-table-empty-state
-                :colspan="5"
+                :colspan="6"
                 title="Data tidak ada"
                 description="Belum ada user yang cocok dengan pencarian atau filter ini."
             />

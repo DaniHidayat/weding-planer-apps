@@ -43,11 +43,22 @@ type NotificationStats = {
     registered_devices: number;
 };
 
+type Subscriber = {
+    id: string;
+    name: string;
+    email: string | null;
+    devices_count: number;
+    device_labels: string[];
+    last_used_at_label: string | null;
+    registered_at_label: string | null;
+};
+
 const props = defineProps<{
     sections: AdminSection[];
     customers: Customer[];
     cities: City[];
     history: HistoryItem[];
+    subscribers: Subscriber[];
     notificationStats: NotificationStats;
     firebaseConfigured: boolean;
     filters: { q: string };
@@ -215,6 +226,51 @@ function submit(): void {
                     </button>
                 </div>
             </form>
+        </section>
+
+        <section class="dash-section" aria-labelledby="notification-subscribers-title" style="margin-top: 8px">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title" id="notification-subscribers-title">User yang mengaktifkan notifikasi</h2>
+                    <p>Customer yang sudah mengizinkan notifikasi di perangkatnya (maksimal 200 teratas).</p>
+                </div>
+            </div>
+            <div class="card data-list">
+                <div class="table-wrap">
+                    <table class="responsive-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Perangkat</th>
+                                <th>Terakhir aktif</th>
+                                <th>Terdaftar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="subscriber in props.subscribers" :key="subscriber.id">
+                                <td data-label="User">
+                                    <strong>{{ subscriber.name }}</strong>
+                                    <small class="block muted">{{ subscriber.email || '—' }}</small>
+                                </td>
+                                <td data-label="Perangkat">
+                                    {{ subscriber.devices_count }} perangkat
+                                    <small v-if="subscriber.device_labels.length" class="block muted">{{ subscriber.device_labels.join(', ') }}</small>
+                                </td>
+                                <td data-label="Terakhir aktif">{{ subscriber.last_used_at_label || '—' }}</td>
+                                <td data-label="Terdaftar">{{ subscriber.registered_at_label || '—' }}</td>
+                            </tr>
+                            <tr v-if="props.subscribers.length === 0">
+                                <td colspan="4" class="table-empty-cell">
+                                    <div class="empty-state table-empty-state" role="status" aria-live="polite">
+                                        <strong>Belum ada user yang mengaktifkan notifikasi</strong>
+                                        <p>Customer yang mengizinkan notifikasi di perangkatnya akan tampil di sini.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </section>
 
         <section class="dash-section" aria-labelledby="notification-history-title" style="margin-top: 8px">

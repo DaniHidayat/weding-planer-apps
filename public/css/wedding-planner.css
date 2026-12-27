@@ -162,6 +162,9 @@ h1 { margin-bottom: 6px; font: 600 28px/1.2 "Playfair Display", serif; letter-sp
 .task-row:first-child { border-top: 0; }
 .task-check { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; border: 1.5px solid #d5ddd4; border-radius: 6px; background: #fff; color: #fff; cursor: pointer; }
 .task-check.checked { border-color: var(--sage); background: var(--sage); }
+button.task-check { padding: 0; font: inherit; line-height: 1; }
+.task-check:hover { border-color: #9bb89a; }
+.task-check[aria-busy="true"] { cursor: wait; opacity: .85; }
 .task-copy { min-width: 0; flex: 1; }
 .task-copy strong { display: block; overflow: hidden; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .task-copy small { display: block; margin-top: 4px; color: #9aa49c; font-size: 9px; }
@@ -237,6 +240,10 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .status-badge.in_progress, .status-badge.negotiation { background: #faf3e6; color: #a27b3f; }
 .status-badge.todo, .status-badge.candidate { background: #f3f4f1; color: #849087; }
 .status-badge.overdue { background: var(--rose-light); color: #ad6d67; }
+.user-providers { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.status-badge.google { background: #e8f0fe; color: #1a73e8; }
+.status-badge.email { background: #edf3ed; color: #5d7a64; }
+.status-badge.phone { background: #faf3e6; color: #a27b3f; }
 .progress-cell { display: flex; min-width: 115px; align-items: center; gap: 8px; }
 .progress-cell .progress-track { width: 70px; }
 .progress-cell small { color: var(--muted); font-size: 9px; }

@@ -562,6 +562,45 @@ class AdminController extends Controller
 
         $disallowedUsers = max(0, $totalCustomers - $allowedUsers);
 
+        $subscribersQuery = DB::table('user_push_tokens')
+            ->join('users', 'users.id', '=', 'user_push_tokens.user_id')
+            ->where('users.role', 'customer')
+            ->groupBy('users.id', 'users.name', 'users.email')
+            ->orderBy('users.name')
+            ->limit(200)
+            ->select('users.id', 'users.name', 'users.email')
+            ->selectRaw('COUNT(*) as devices_count')
+            ->selectRaw('MAX(user_push_tokens.last_used_at) as last_used_at')
+            ->selectRaw('MIN(user_push_tokens.created_at) as registered_at');
+        $subscribers = $subscribersQuery->get();
+
+        $deviceLabels = $subscribers->isEmpty()
+            ? collect()
+            : DB::table('user_push_tokens')
+                ->whereIn('user_id', $subscribers->pluck('id'))
+                ->whereNotNull('device_label')
+                ->where('device_label', '!=', '')
+                ->orderBy('user_push_tokens.id')
+                ->get(['user_id', 'device_label'])
+                ->groupBy('user_id')
+                ->map(fn ($rows): array => $rows->pluck('device_label')->unique()->values()->all());
+
+        $subscribers = $subscribers
+            ->map(fn (object $subscriber): array => [
+                'id' => $subscriber->id,
+                'name' => $subscriber->name,
+                'email' => $subscriber->email,
+                'devices_count' => (int) $subscriber->devices_count,
+                'device_labels' => $deviceLabels->get($subscriber->id, []),
+                'last_used_at_label' => $subscriber->last_used_at
+                    ? Carbon::parse($subscriber->last_used_at)->translatedFormat('j M Y, H:i')
+                    : null,
+                'registered_at_label' => $subscriber->registered_at
+                    ? Carbon::parse($subscriber->registered_at)->translatedFormat('j M Y, H:i')
+                    : null,
+            ])
+            ->values();
+
         $notificationStats = [
             'total_customers' => $totalCustomers,
             'allowed_users' => $allowedUsers,
@@ -575,6 +614,7 @@ class AdminController extends Controller
             'customers' => $customers,
             'cities' => $cities,
             'history' => $history,
+            'subscribers' => $subscribers,
             'notificationStats' => $notificationStats,
             'firebaseConfigured' => FirebaseConfig::configured(),
             'filters' => ['q' => $search],
@@ -1908,8 +1948,11 @@ class AdminController extends Controller
         $request->validate([
             'q' => ['sometimes', 'string', 'max:100'],
             'role' => ['sometimes', Rule::in(['all', 'admin', 'customer'])],
+            'method' => ['sometimes', Rule::in(['all', 'google', 'email', 'phone'])],
         ]);
-        $query = User::query()->withCount(['ownedWeddings', 'weddings']);
+        $query = User::query()
+            ->with(['authIdentities:id,user_id,provider'])
+            ->withCount(['ownedWeddings', 'weddings']);
         $search = trim((string) $request->query('q', ''));
 
         if ($search !== '') {
@@ -1920,10 +1963,15 @@ class AdminController extends Controller
         if ($request->query('role') && $request->query('role') !== 'all') {
             $query->where('role', $request->query('role'));
         }
+        $method = (string) $request->query('method', 'all');
+        if ($method !== 'all') {
+            $query->whereHas('authIdentities', fn ($identities) => $identities->where('provider', $method));
+        }
 
         return view('admin.users.index', [
             'users' => $query->orderBy('name')->paginate(20)->withQueryString(),
             'superadminEmail' => strtolower((string) config('superadmin.email')),
+            'methodFilter' => $method,
         ]);
     }
 

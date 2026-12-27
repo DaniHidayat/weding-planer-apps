@@ -208,6 +208,71 @@ class PlannerPagesTest extends TestCase
         ]);
     }
 
+    public function test_documents_checklist_toggle_updates_status_without_editing_details(): void
+    {
+        $user = User::create([
+            'name' => 'Dina',
+            'email' => 'documents-toggle@example.test',
+            'password' => 'password-123',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $wedding = Wedding::create([
+            'owner_id' => $user->id,
+            'groom_name' => 'Arif',
+            'bride_name' => 'Dina',
+            'wedding_date' => now()->addMonths(6)->toDateString(),
+            'total_budget' => 75_000_000,
+            'savings_target' => 50_000_000,
+        ]);
+        $user->weddings()->attach($wedding->id, ['role' => 'owner']);
+        $this->actingAs($user)->withSession([
+            'auth_absolute_expires_at' => now()->addDay()->timestamp,
+        ]);
+
+        $document = AdminDocument::withoutGlobalScopes()->forceCreate([
+            'wedding_id' => $wedding->id,
+            'name' => 'KTP',
+            'status' => 'todo',
+            'amount' => 50_000,
+            'note' => 'Fotokopi 3 lembar.',
+        ]);
+        $updateUrl = route('planner.resources.update', [
+            'resource' => 'admin-documents',
+            'id' => $document->id,
+        ]);
+
+        $this->get('/documents')
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Planner/Documents/Index')
+                ->where('items.data.0.name', 'KTP')
+                ->where('items.data.0.status', 'todo')
+                ->where('stats.done', 0));
+
+        $this->patch($updateUrl, ['status' => 'done'])
+            ->assertRedirect(route('planner.documents'));
+        $this->assertDatabaseHas('admin_documents', [
+            'id' => $document->id,
+            'name' => 'KTP',
+            'status' => 'done',
+            'amount' => 50_000,
+            'note' => 'Fotokopi 3 lembar.',
+        ]);
+
+        $this->get('/documents')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('items.data.0.status', 'done')
+                ->where('stats.done', 1));
+
+        $this->patch($updateUrl, ['status' => 'todo'])
+            ->assertRedirect(route('planner.documents'));
+        $this->assertDatabaseHas('admin_documents', [
+            'id' => $document->id,
+            'status' => 'todo',
+            'amount' => 50_000,
+            'note' => 'Fotokopi 3 lembar.',
+        ]);
+    }
+
     public function test_budget_items_load_in_pages_of_ten_and_mutations_preserve_filters(): void
     {
         $user = User::create([

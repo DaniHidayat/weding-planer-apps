@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, InfiniteScroll, useForm } from '@inertiajs/vue3';
+import { Head, InfiniteScroll, router, useForm } from '@inertiajs/vue3';
 import { computed, nextTick, ref } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
@@ -63,7 +63,7 @@ const walkthroughSteps: WalkthroughStep[] = [
     {
         target: '[data-tour="documents-list"]',
         title: 'Checklist dokumen',
-        body: 'Gunakan tombol Ubah untuk memperbarui status atau catatan, dan Hapus untuk membuang dokumen yang tidak diperlukan.',
+        body: 'Klik kotak centang untuk menandai dokumen selesai atau belum. Gunakan tombol Ubah untuk memperbarui catatan dan biaya, serta Hapus untuk membuang dokumen yang tidak diperlukan.',
     },
     {
         target: '[data-tour="documents-guide"]',
@@ -82,6 +82,7 @@ const formDialog = ref<HTMLDialogElement | null>(null);
 const deleteDialog = ref<HTMLDialogElement | null>(null);
 const editingItem = ref<AdminDocument | null>(null);
 const deletingItem = ref<AdminDocument | null>(null);
+const pendingDocumentId = ref<string | null>(null);
 
 const documentForm = useForm<DocumentForm>({
     name: '',
@@ -171,6 +172,23 @@ function confirmDelete(): void {
         onSuccess: closeDeleteDialog,
     });
 }
+
+function toggleDocument(item: AdminDocument): void {
+    if (pendingDocumentId.value !== null) {
+        return;
+    }
+
+    pendingDocumentId.value = item.id;
+    router.patch(`/planner/admin-documents/${item.id}`, {
+        status: item.status === 'done' ? 'todo' : 'done',
+    }, {
+        preserveScroll: true,
+        reset: ['items'],
+        onFinish: () => {
+            pendingDocumentId.value = null;
+        },
+    });
+}
 </script>
 
 <template>
@@ -241,11 +259,20 @@ function confirmDelete(): void {
                     class="checklist-row"
                     data-infinite-item
                 >
-                    <span
+                    <button
+                        type="button"
                         class="task-check"
                         :class="{ checked: item.status === 'done' }"
-                        :aria-label="`Status ${item.name}: ${item.status_label}`"
-                    >{{ item.status === 'done' ? '✓' : '' }}</span>
+                        role="checkbox"
+                        :aria-checked="item.status === 'done'"
+                        :aria-busy="pendingDocumentId === item.id"
+                        :aria-label="item.status === 'done' ? `Tandai belum selesai: ${item.name}` : `Tandai selesai: ${item.name}`"
+                        :disabled="pendingDocumentId !== null"
+                        @click="toggleDocument(item)"
+                    >
+                        <span v-if="pendingDocumentId === item.id" class="timeline-checkbox-spinner" aria-hidden="true"></span>
+                        <span v-else aria-hidden="true">{{ item.status === 'done' ? '✓' : '' }}</span>
+                    </button>
                     <div class="checklist-copy">
                         <strong>{{ item.name }}</strong>
                         <small>{{ item.note || 'Tambahkan catatan atau biaya jika diperlukan.' }}</small>

@@ -1024,6 +1024,39 @@ class AdminPanelTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $managedUser->id]);
     }
 
+    public function test_admin_users_page_shows_registration_method_and_filters_by_it(): void
+    {
+        $admin = $this->makeUser('method-admin@example.test', 'admin');
+        $googleUser = $this->makeUser('google-user@example.test');
+        $googleUser->authIdentities()->create([
+            'provider' => 'google',
+            'provider_uid' => 'google-uid-1',
+        ]);
+        $emailUser = $this->makeUser('email-user@example.test');
+        $emailUser->authIdentities()->create([
+            'provider' => 'email',
+            'provider_uid' => $emailUser->email,
+        ]);
+
+        $this->asUser($admin)->get('/admin/users')
+            ->assertOk()
+            ->assertSee('Metode daftar')
+            ->assertSee('status-badge google', false)
+            ->assertSee('status-badge email', false)
+            ->assertSee($googleUser->email)
+            ->assertSee($emailUser->email);
+
+        $this->get('/admin/users?method=google')
+            ->assertOk()
+            ->assertSee($googleUser->email)
+            ->assertDontSee($emailUser->email);
+
+        $this->get('/admin/users?method=email')
+            ->assertOk()
+            ->assertSee($emailUser->email)
+            ->assertDontSee($googleUser->email);
+    }
+
     public function test_admin_can_update_the_donation_link_used_on_customer_dashboard(): void
     {
         $admin = $this->makeUser('donation-admin@example.test', 'admin');
