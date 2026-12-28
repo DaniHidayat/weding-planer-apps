@@ -3,6 +3,8 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppLayout from '../../../Layouts/AppLayout.vue';
 import ProductWalkthrough, { type WalkthroughStep } from '../../../Components/ProductWalkthrough.vue';
+import BannerSlider from '../../../Components/BannerSlider.vue';
+import type { BannerSlide } from '../../../banner';
 
 type City = {
     id: string;
@@ -78,6 +80,7 @@ const props = defineProps<{
         publisher_id: string;
         slot_id: string;
     };
+    banners: BannerSlide[];
 }>();
 
 const page = usePage<SharedProps>();
@@ -517,6 +520,8 @@ onUnmounted(() => {
                 <span class="countdown-small">{{ countdownSmall }}</span>
             </div>
         </section>
+
+        <BannerSlider v-if="props.banners.length" :banners="props.banners" />
 
         <div class="stats-grid" data-tour="dashboard-stats">
             <article class="card stat-card">

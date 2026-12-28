@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdminDocument;
+use App\Models\Banner;
 use App\Models\BudgetItem;
 use App\Models\City;
 use App\Models\GiftItem;
@@ -485,6 +486,22 @@ class PlannerController extends Controller
                     'publisher_id' => $dashboardSettings->get('adsense_publisher_id', ''),
                     'slot_id' => $dashboardSettings->get('adsense_dashboard_slot_id', ''),
                 ],
+                'banners' => Banner::query()
+                    ->live()
+                    ->forCity($wedding->venue_city_id)
+                    ->orderBy('sort_order')
+                    ->orderBy('created_at')
+                    ->get()
+                    ->map(fn (Banner $banner): array => [
+                        'id' => $banner->id,
+                        'title' => $banner->title,
+                        'advertiser_name' => $banner->advertiser_name,
+                        'description' => $banner->description,
+                        'image_url' => $banner->image_url,
+                        'target_url' => $banner->target_url,
+                        'is_ad' => $banner->is_ad,
+                    ])
+                    ->values(),
             ]);
         }
 

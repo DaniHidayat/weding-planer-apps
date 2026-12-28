@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\WeddingController;
 use App\Http\Controllers\Api\WeddingResourceController;
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\BannerTrackingController;
 use App\Http\Controllers\LandingEventController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlannerController;
@@ -222,6 +223,8 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
     Route::post('/notifications/firebase-token', [NotificationController::class, 'registerFirebaseToken'])->name('notifications.firebase-token');
     Route::post('/notifications/{notificationId}/read', [NotificationController::class, 'markRead'])->whereUuid('notificationId')->name('notifications.read');
+    Route::post('/banners/{banner}/impression', [BannerTrackingController::class, 'impression'])->whereUuid('banner')->middleware('throttle:120,1')->name('banners.impression');
+    Route::post('/banners/{banner}/click', [BannerTrackingController::class, 'click'])->whereUuid('banner')->middleware('throttle:120,1')->name('banners.click');
 
     Route::middleware('password.change')->group(function (): void {
         Route::get('/onboarding', [AdminController::class, 'onboarding'])->name('onboarding');
@@ -269,6 +272,10 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::put('/master-data/{section}/{id}', [AdminController::class, 'updateMasterData'])->whereUuid('id')->name('master-data.update');
         Route::delete('/master-data/{section}/{id}', [AdminController::class, 'destroyMasterData'])->whereUuid('id')->name('master-data.destroy');
         Route::get('/wedding-organizer-inquiries', [AdminController::class, 'weddingOrganizerInquiries'])->name('wedding-organizer-inquiries.index');
+        Route::get('/banners', [AdminController::class, 'banners'])->name('banners.index');
+        Route::post('/banners', [AdminController::class, 'storeBanner'])->name('banners.store');
+        Route::put('/banners/{banner}', [AdminController::class, 'updateBanner'])->whereUuid('banner')->name('banners.update');
+        Route::delete('/banners/{banner}', [AdminController::class, 'destroyBanner'])->whereUuid('banner')->name('banners.destroy');
         Route::get('/users', [AdminController::class, 'users'])->name('users.index');
         Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');

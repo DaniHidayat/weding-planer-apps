@@ -82,6 +82,7 @@ return [
     ],
 
     'vendor_image_disk' => env('VENDOR_IMAGE_DISK', 'public'),
+    'banner_image_disk' => env('BANNER_IMAGE_DISK', 'public'),
 
     /*
     |--------------------------------------------------------------------------

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Banner;
 use App\Models\City;
 use App\Models\GiftItemTemplate;
 use App\Models\User;
@@ -69,6 +70,171 @@ class AdminController extends Controller
             array_keys(self::MASTER_SECTIONS),
             array_values(self::MASTER_SECTIONS),
         );
+    }
+
+    public function banners(): InertiaResponse
+    {
+        $banners = Banner::query()
+            ->with('city')
+            ->orderBy('sort_order')
+            ->orderBy('created_at')
+            ->get();
+
+        return Inertia::render('Admin/Banners/Index', [
+            'banners' => $banners->map(fn (Banner $banner): array => $this->presentBanner($banner))->values(),
+            'cities' => City::query()->orderBy('name')->get(['id', 'name']),
+            'sections' => $this->adminSections(),
+            'urls' => [
+                ...$this->adminUrls(),
+                'store' => route('admin.banners.store'),
+                'updateBase' => route('admin.banners.index').'/',
+                'destroyBase' => route('admin.banners.index').'/',
+            ],
+            'userName' => auth()->user()?->name ?? '',
+        ]);
+    }
+
+    public function storeBanner(Request $request): RedirectResponse
+    {
+        $validated = $this->validateBanner($request);
+        $validated['image_path'] = $this->storeBannerImage($request->file('image'));
+
+        Banner::query()->create($validated);
+
+        return redirect()->route('admin.banners.index')->with('status', 'Banner berhasil ditambahkan.');
+    }
+
+    public function updateBanner(Request $request, string $id): RedirectResponse
+    {
+        $banner = Banner::query()->findOrFail($id);
+        $validated = $this->validateBanner($request, updating: true);
+
+        if ($request->hasFile('image')) {
+            $newImagePath = $this->storeBannerImage($request->file('image'));
+            $previousImagePath = $banner->image_path;
+            $banner->fill($validated);
+            $banner->image_path = $newImagePath;
+            $banner->save();
+            $this->deleteBannerImage($previousImagePath);
+        } else {
+            $banner->update($validated);
+        }
+
+        return redirect()->route('admin.banners.index')->with('status', 'Banner berhasil diperbarui.');
+    }
+
+    public function destroyBanner(string $id): RedirectResponse
+    {
+        $banner = Banner::query()->findOrFail($id);
+        $imagePath = $banner->image_path;
+        $banner->delete();
+        $this->deleteBannerImage($imagePath);
+
+        return redirect()->route('admin.banners.index')->with('status', 'Banner berhasil dihapus.');
+    }
+
+    private function validateBanner(Request $request, bool $updating = false): array
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'advertiser_name' => ['nullable', 'string', 'max:150'],
+            'description' => ['required', 'string', 'max:1000'],
+            'image' => [$updating ? 'nullable' : 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'target_url' => ['nullable', 'url:http,https', 'max:2048'],
+            'sort_order' => ['required', 'integer', 'min:1', 'max:9999'],
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'target_city_id' => ['nullable', 'uuid', Rule::exists('cities', 'id')],
+            'is_active' => ['sometimes', 'boolean'],
+            'is_ad' => ['sometimes', 'boolean'],
+        ], [
+            'title.required' => 'Judul banner wajib diisi.',
+            'description.required' => 'Deskripsi banner wajib diisi.',
+            'image.required' => 'Gambar banner wajib diunggah.',
+            'image.image' => 'File gambar banner tidak valid.',
+            'image.mimes' => 'Gambar banner harus berformat JPG, PNG, atau WebP.',
+            'image.max' => 'Ukuran gambar banner maksimal 5 MB.',
+            'image.uploaded' => 'Gambar banner gagal diunggah. Pastikan ukurannya tidak lebih dari 5 MB.',
+            'target_url.url' => 'URL tujuan harus diawali http:// atau https://.',
+            'sort_order.required' => 'Urutan tampil wajib diisi.',
+            'sort_order.integer' => 'Urutan tampil harus berupa angka.',
+            'sort_order.min' => 'Urutan tampil minimal 1.',
+            'ends_at.after_or_equal' => 'Tanggal selesai harus sama atau setelah tanggal mulai.',
+            'target_city_id.exists' => 'Kota target tidak ditemukan.',
+        ]);
+
+        unset($validated['image']);
+
+        $validated['advertiser_name'] = filled($validated['advertiser_name'] ?? null)
+            ? $validated['advertiser_name']
+            : null;
+        $validated['target_url'] = filled($validated['target_url'] ?? null)
+            ? $validated['target_url']
+            : null;
+        $validated['starts_at'] = $validated['starts_at'] ?? null;
+        $validated['ends_at'] = $validated['ends_at'] ?? null;
+        $validated['target_city_id'] = $validated['target_city_id'] ?? null;
+        $validated['is_active'] = $request->boolean('is_active');
+        $validated['is_ad'] = $request->boolean('is_ad');
+        $validated['sort_order'] = (int) $validated['sort_order'];
+
+        return $validated;
+    }
+
+    private function storeBannerImage(UploadedFile $image): string
+    {
+        $path = $image->store('banners', config('filesystems.banner_image_disk'));
+        if (! $path) {
+            throw new RuntimeException('Gambar banner gagal disimpan.');
+        }
+
+        return $path;
+    }
+
+    private function deleteBannerImage(string $path): void
+    {
+        if (! Storage::disk(config('filesystems.banner_image_disk'))->delete($path)) {
+            throw new RuntimeException('Gambar banner gagal dihapus dari penyimpanan.');
+        }
+    }
+
+    private function presentBanner(Banner $banner): array
+    {
+        $today = Carbon::today();
+        $status = 'live';
+        $statusLabel = 'Tayang';
+
+        if (! $banner->is_active) {
+            $status = 'inactive';
+            $statusLabel = 'Nonaktif';
+        } elseif ($banner->starts_at && $banner->starts_at->gt($today)) {
+            $status = 'scheduled';
+            $statusLabel = 'Terjadwal';
+        } elseif ($banner->ends_at && $banner->ends_at->lt($today)) {
+            $status = 'ended';
+            $statusLabel = 'Berakhir';
+        }
+
+        return [
+            'id' => $banner->id,
+            'title' => $banner->title,
+            'advertiser_name' => $banner->advertiser_name,
+            'description' => $banner->description,
+            'image_url' => $banner->image_url,
+            'target_url' => $banner->target_url,
+            'sort_order' => $banner->sort_order,
+            'starts_at' => $banner->starts_at?->format('Y-m-d'),
+            'ends_at' => $banner->ends_at?->format('Y-m-d'),
+            'target_city_id' => $banner->target_city_id,
+            'target_city_name' => $banner->city?->name,
+            'is_active' => $banner->is_active,
+            'is_ad' => $banner->is_ad,
+            'impressions' => (int) $banner->impressions,
+            'clicks' => (int) $banner->clicks,
+            'status' => $status,
+            'status_label' => $statusLabel,
+            'created_at_label' => $banner->created_at?->translatedFormat('j M Y') ?? '',
+        ];
     }
 
     public function monitoring(Request $request): InertiaResponse
@@ -688,6 +854,7 @@ class AdminController extends Controller
             'userMonitoring' => route('admin.user-monitoring.index'),
             'notifications' => route('admin.notifications.index'),
             'weddingOrganizerInquiries' => route('admin.wedding-organizer-inquiries.index'),
+            'banners' => route('admin.banners.index'),
             'users' => route('admin.users.index'),
             'settings' => route('admin.settings'),
             'password' => route('account.password.edit'),

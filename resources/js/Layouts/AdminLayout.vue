@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<{
         notifications?: string;
         users: string;
         weddingOrganizerInquiries?: string;
+        banners?: string;
         settings: string;
         password: string;
         logout: string;
@@ -88,6 +89,13 @@ function usesInertia(key: string): boolean {
                         :aria-current="props.activePage === section.key ? 'page' : undefined"
                     >{{ section.label }}</a>
                 </template>
+                <p>KONTEN</p>
+                <Link
+                    v-if="props.urls.banners"
+                    :class="{ active: props.activePage === 'banners' }"
+                    :href="props.urls.banners"
+                    :aria-current="props.activePage === 'banners' ? 'page' : undefined"
+                >Banner slider</Link>
                 <p>KOMUNIKASI</p>
                 <Link
                     v-if="props.urls.notifications"
