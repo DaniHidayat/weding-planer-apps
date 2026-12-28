@@ -622,7 +622,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Head title="Bismillah Wedding Planner | Atur Budget &amp; Timeline Nikah" />
+    <Head title="Wedding Planner Gratis untuk Pernikahan | Bismillah" />
 
     <div class="min-h-screen">
         <header class="sticky top-0 z-40 bg-cream/80 backdrop-blur-xl">
@@ -699,7 +699,7 @@ onUnmounted(() => {
                             </span>
                         </div>
                         <h1 class="max-w-2xl font-display text-4xl leading-[1.12] tracking-tight text-charcoal sm:text-5xl lg:text-[3.6rem]">
-                            Atur budget, checklist, dan vendor pernikahan dalam <span class="text-sage">satu aplikasi</span>.
+                            Wedding planner gratis untuk atur budget, checklist, dan vendor dalam <span class="text-sage">satu aplikasi</span>.
                         </h1>
                         <p class="mt-6 max-w-xl text-base leading-7 text-charcoal/65 sm:text-lg">
                             Dari perencanaan pernikahan hingga hari resepsi: anggaran, checklist, dan vendor tersusun rapi supaya persiapan terasa lebih tenang.

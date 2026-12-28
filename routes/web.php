@@ -122,9 +122,12 @@ Route::get('/privacy-policy', fn () => Inertia::render('Legal/Privacy'))
     ->name('legal.privacy');
 
 Route::get('/sitemap.xml', function () {
-    $homeUrl = rtrim(config('app.url'), '/').'/';
+    $baseUrl = rtrim(config('app.url'), '/');
+    $homeUrl = $baseUrl.'/';
+    $termsUrl = route('legal.terms');
+    $privacyUrl = route('legal.privacy');
 
-    return response()->view('sitemap', compact('homeUrl'), 200, [
+    return response()->view('sitemap', compact('homeUrl', 'termsUrl', 'privacyUrl'), 200, [
         'Content-Type' => 'application/xml; charset=UTF-8',
     ]);
 })->name('sitemap');

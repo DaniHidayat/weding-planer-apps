@@ -3,28 +3,32 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Rencanakan pernikahan lebih tenang dengan wedding planner online. Atur budget, timeline, rundown, dan vendor lokal dalam satu dashboard. Gratis saat launching.">
+    <meta name="description" content="Wedding planner gratis untuk pasangan Indonesia. Atur budget, checklist, timeline, rundown, dan vendor pernikahan dalam satu dashboard gratis.">
+    <meta name="keywords" content="wedding planner gratis, aplikasi wedding planner, perencana pernikahan, rencana pernikahan">
     <meta name="robots" content="{{ app()->environment('production') ? 'index, follow, max-image-preview:large' : 'noindex, nofollow' }}">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
     <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
-    <title>Bismillah Wedding Planner | Atur Budget &amp; Timeline Nikah</title>
+    <title>Wedding Planner Gratis untuk Pernikahan | Bismillah</title>
     @if (app()->environment('production'))
         <link rel="canonical" href="{{ rtrim(config('app.url'), '/') }}/">
     @endif
     <meta property="og:type" content="website">
     <meta property="og:locale" content="id_ID">
     <meta property="og:site_name" content="Bismillah Wedding Planner">
-    <meta property="og:title" content="Bismillah Wedding Planner | Atur Budget &amp; Timeline Nikah">
-    <meta property="og:description" content="Rencanakan pernikahan lebih tenang. Atur budget, timeline, rundown, dan vendor dalam satu dashboard. Gratis saat launching.">
+    <meta property="og:title" content="Wedding Planner Gratis untuk Pernikahan | Bismillah">
+    <meta property="og:description" content="Atur budget, checklist, timeline, rundown, dan vendor pernikahan dalam satu dashboard gratis.">
     @if (app()->environment('production'))
         <meta property="og:url" content="{{ rtrim(config('app.url'), '/') }}/">
     @endif
+    <meta property="og:image" content="{{ rtrim(config('app.url'), '/') }}/images/landing/hero-pelaminan-1.jpg">
+    <meta property="og:image:alt" content="Bismillah Wedding Planner untuk perencanaan pernikahan">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Bismillah Wedding Planner | Atur Budget &amp; Timeline Nikah">
-    <meta name="twitter:description" content="Rencanakan pernikahan lebih tenang dengan budget, timeline, rundown, dan vendor dalam satu dashboard.">
+    <meta name="twitter:title" content="Wedding Planner Gratis untuk Pernikahan | Bismillah">
+    <meta name="twitter:description" content="Atur budget, checklist, timeline, rundown, dan vendor pernikahan dalam satu dashboard gratis.">
+    <meta name="twitter:image" content="{{ rtrim(config('app.url'), '/') }}/images/landing/hero-pelaminan-1.jpg">
     @php
         $seoSchema = [
             '@context' => 'https://schema.org',
@@ -34,10 +38,49 @@
             'applicationCategory' => 'LifestyleApplication',
             'operatingSystem' => 'Web',
             'inLanguage' => 'id-ID',
-            'description' => 'Aplikasi wedding planner online untuk mengatur anggaran, timeline, rundown, dan vendor pernikahan.',
+            'description' => 'Aplikasi wedding planner gratis untuk mengatur anggaran, checklist, timeline, rundown, dan vendor pernikahan.',
+            'offers' => [
+                '@type' => 'Offer',
+                'price' => '0',
+                'priceCurrency' => 'IDR',
+                'description' => 'Paket dasar gratis.',
+            ],
+        ];
+    @endphp
+    @php
+        $seoFaqSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'FAQPage',
+            'mainEntity' => [
+                [
+                    '@type' => 'Question',
+                    'name' => 'Apakah data rencana saya aman?',
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => 'Rencana tersimpan di akun kalian. Gunakan kata sandi yang kuat dan jangan membagikannya untuk membantu menjaga akses tetap aman.',
+                    ],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name' => 'Apakah ada biaya untuk wedding planner Bismillah?',
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => 'Paket dasar tetap gratis. Paket berbayar dapat memiliki harga khusus selama periode promosi.',
+                    ],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name' => 'Bisa berbagi akses langsung dengan pasangan?',
+                    'acceptedAnswer' => [
+                        '@type' => 'Answer',
+                        'text' => 'Untuk saat ini, rencana terhubung ke akun pemilik. Rundown dapat diekspor ke PDF untuk dibagikan.',
+                    ],
+                ],
+            ],
         ];
     @endphp
     <script type="application/ld+json">@json($seoSchema)</script>
+    <script type="application/ld+json">@json($seoFaqSchema)</script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">

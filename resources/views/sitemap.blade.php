@@ -3,4 +3,10 @@
     <url>
         <loc>{{ $homeUrl }}</loc>
     </url>
+    <url>
+        <loc>{{ $termsUrl }}</loc>
+    </url>
+    <url>
+        <loc>{{ $privacyUrl }}</loc>
+    </url>
 </urlset>
