@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 
 type AdminSection = {
@@ -47,9 +47,17 @@ const props = defineProps<{
     frequentUsers: FrequentUser[];
     period: '7d' | '30d' | '90d' | 'all';
     periodLabel: string;
+    reportDate: {
+        date: string;
+        label: string;
+        short_label: string;
+        is_today: boolean;
+        max_date: string;
+    };
     filters: {
         q: string;
         period: '7d' | '30d' | '90d' | 'all';
+        date: string;
     };
     pagination: {
         currentPage: number;
@@ -74,6 +82,16 @@ const props = defineProps<{
 
 const searchQuery = ref(props.filters.q);
 const periodFilter = ref(props.filters.period);
+const reportDate = ref(props.reportDate.date);
+
+watch(
+    () => [props.filters.q, props.filters.period, props.filters.date] as const,
+    ([q, period, date]) => {
+        searchQuery.value = q;
+        periodFilter.value = period;
+        reportDate.value = date;
+    },
+);
 
 const periodOptions: Array<{ value: '7d' | '30d' | '90d' | 'all'; label: string }> = [
     { value: '7d', label: '7 hari terakhir' },
@@ -86,6 +104,7 @@ function applyFilters(): void {
     router.get(props.urls.userMonitoring ?? '/admin/user-monitoring', {
         q: searchQuery.value.trim() || undefined,
         period: periodFilter.value === '30d' ? undefined : periodFilter.value,
+        date: reportDate.value === props.reportDate.max_date ? undefined : reportDate.value,
     }, {
         preserveState: true,
         preserveScroll: true,
@@ -98,6 +117,10 @@ function submitSearch(): void {
 }
 
 function changePeriod(): void {
+    applyFilters();
+}
+
+function changeReportDate(): void {
     applyFilters();
 }
 </script>
@@ -115,7 +138,7 @@ function changePeriod(): void {
             <div class="dash-hero-copy">
                 <p class="dash-eyebrow">AKTIVITAS PENGGUNA</p>
                 <h1>User aktif &amp; paling aktif</h1>
-                <p class="dash-subtitle">Pantau customer yang sedang online saat ini dan lihat siapa saja yang paling sering kembali menggunakan planner.</p>
+                <p class="dash-subtitle">Pantau customer yang sedang online saat ini dan lihat laporan aktivitas harian berdasarkan tanggal yang dipilih.</p>
             </div>
         </section>
 
@@ -136,10 +159,12 @@ function changePeriod(): void {
                     <span class="dash-kpi-icon blue" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
                     </span>
-                    <span class="dash-kpi-label">Aktif hari ini</span>
+                    <span class="dash-kpi-label">{{ props.reportDate.is_today ? 'Aktif hari ini' : `Aktif ${props.reportDate.short_label}` }}</span>
                 </div>
                 <strong class="dash-kpi-value">{{ props.summary.active_today }}</strong>
-                <p class="dash-kpi-meta">Customer membuka planner hari ini</p>
+                <p class="dash-kpi-meta">
+                    {{ props.reportDate.is_today ? 'Customer membuka planner hari ini' : `Customer membuka planner pada ${props.reportDate.label}` }}
+                </p>
             </article>
 
             <article class="card dash-kpi">
@@ -150,7 +175,9 @@ function changePeriod(): void {
                     <span class="dash-kpi-label">Aktif 7 hari</span>
                 </div>
                 <strong class="dash-kpi-value">{{ props.summary.active_7_days }}</strong>
-                <p class="dash-kpi-meta">Customer aktif seminggu terakhir</p>
+                <p class="dash-kpi-meta">
+                    {{ props.reportDate.is_today ? 'Customer aktif seminggu terakhir' : `Customer aktif 7 hari s.d. ${props.reportDate.label}` }}
+                </p>
             </article>
 
             <article class="card dash-kpi">
@@ -161,7 +188,9 @@ function changePeriod(): void {
                     <span class="dash-kpi-label">Total customer</span>
                 </div>
                 <strong class="dash-kpi-value">{{ props.summary.total_customers }}</strong>
-                <p class="dash-kpi-meta">Akun customer terdaftar</p>
+                <p class="dash-kpi-meta">
+                    {{ props.reportDate.is_today ? 'Akun customer terdaftar' : `Akun customer terdaftar s.d. ${props.reportDate.label}` }}
+                </p>
             </article>
         </div>
 
@@ -180,6 +209,17 @@ function changePeriod(): void {
                         aria-label="Cari user"
                     >
                 </label>
+                <label class="monitor-date-field">
+                    <span>Tanggal laporan</span>
+                    <input
+                        v-model="reportDate"
+                        class="monitor-date-input"
+                        type="date"
+                        :max="props.reportDate.max_date"
+                        aria-label="Pilih tanggal laporan"
+                        @change="changeReportDate"
+                    >
+                </label>
                 <select
                     v-model="periodFilter"
                     class="monitor-status-select"
@@ -189,16 +229,24 @@ function changePeriod(): void {
                     <option v-for="option in periodOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
                 </select>
                 <button class="button button-primary button-small" type="submit">Cari</button>
-                <Link v-if="props.filters.q || props.filters.period !== '30d'" class="button button-quiet button-small" :href="props.urls.userMonitoring ?? '/admin/user-monitoring'">Reset</Link>
+                <Link
+                    v-if="props.filters.q || props.filters.period !== '30d' || !props.reportDate.is_today"
+                    class="button button-quiet button-small"
+                    :href="props.urls.userMonitoring ?? '/admin/user-monitoring'"
+                >Reset</Link>
             </form>
         </div>
 
         <section class="dash-section" aria-labelledby="active-users-title">
             <div class="dash-section-head">
                 <div>
-                    <h2 class="dash-section-title" id="active-users-title">User yang sedang aktif</h2>
-                    <p>Customer yang tercatat aktif dalam 15 menit terakhir ({{ props.activeUsers.length }} user).</p>
+                    <h2 class="dash-section-title" id="active-users-title">
+                        {{ props.reportDate.is_today ? 'User yang sedang aktif' : `User yang aktif pada ${props.reportDate.label}` }}
+                    </h2>
+                    <p v-if="props.reportDate.is_today">Customer yang tercatat aktif dalam 15 menit terakhir ({{ props.activeUsers.length }} user).</p>
+                    <p v-else>Customer yang tercatat aktif pada {{ props.reportDate.label }} ({{ props.activeUsers.length }} user).</p>
                 </div>
+                <span v-if="!props.reportDate.is_today" class="dash-pill">Laporan {{ props.reportDate.short_label }}</span>
             </div>
 
             <div class="card data-list">
@@ -211,7 +259,7 @@ function changePeriod(): void {
                                 <th>Perangkat</th>
                                 <th>IP</th>
                                 <th>Terakhir aktif</th>
-                                <th>Aktivitas hari ini</th>
+                                <th>{{ props.reportDate.is_today ? 'Aktivitas hari ini' : 'Aktivitas tanggal ini' }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -229,13 +277,15 @@ function changePeriod(): void {
                                     <span class="block">{{ user.last_seen_label }}</span>
                                     <small class="muted">{{ user.last_seen_relative }}</small>
                                 </td>
-                                <td data-label="Aktivitas hari ini">{{ user.today_hits }}x</td>
+                                <td :data-label="props.reportDate.is_today ? 'Aktivitas hari ini' : 'Aktivitas tanggal ini'">{{ user.today_hits }}x</td>
                             </tr>
                             <tr v-if="props.activeUsers.length === 0">
                                 <td colspan="6" class="table-empty-cell">
                                     <div class="empty-state table-empty-state" role="status" aria-live="polite">
                                         <strong>{{ props.filters.q ? 'User tidak ditemukan' : 'Tidak ada user aktif' }}</strong>
-                                        <p>{{ props.filters.q ? 'Coba kata kunci pencarian lain.' : 'Customer yang sedang membuka planner akan muncul di sini.' }}</p>
+                                        <p v-if="props.filters.q">Coba kata kunci pencarian lain.</p>
+                                        <p v-else-if="props.reportDate.is_today">Customer yang sedang membuka planner akan muncul di sini.</p>
+                                        <p v-else>Belum ada customer yang membuka planner pada {{ props.reportDate.label }}.</p>
                                     </div>
                                 </td>
                             </tr>

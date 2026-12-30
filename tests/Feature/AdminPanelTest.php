@@ -518,6 +518,90 @@ class AdminPanelTest extends TestCase
                 ->has('analytics.hourly_visitors', 24));
     }
 
+    public function test_dashboard_user_growth_chart_shows_daily_data_and_filters_by_date_range(): void
+    {
+        $admin = $this->makeUser('growth-admin@example.test', 'admin');
+        DB::table('users')->where('id', $admin->id)->update([
+            'created_at' => now()->subDays(60)->setTime(9, 0),
+        ]);
+
+        $oldCustomer = $this->makeUser('growth-old@example.test');
+        DB::table('users')->where('id', $oldCustomer->id)->update([
+            'created_at' => now()->subDays(40)->setTime(12, 0),
+        ]);
+
+        foreach (['growth-first@example.test', 'growth-second@example.test'] as $email) {
+            $customer = $this->makeUser($email);
+            DB::table('users')->where('id', $customer->id)->update([
+                'created_at' => now()->subDays(2)->setTime(15, 0),
+            ]);
+        }
+
+        $defaultStart = now()->subDays(29)->toDateString();
+        $defaultEnd = now()->toDateString();
+
+        $this->asUser($admin)->get('/admin')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.user_growth.period.start', $defaultStart)
+                ->where('analytics.user_growth.period.end', $defaultEnd)
+                ->where('analytics.user_growth.period.days', 30)
+                ->where('analytics.user_growth.period.is_default', true)
+                ->has('analytics.user_growth.daily', 30)
+                ->where('analytics.user_growth.daily.27.date', now()->subDays(2)->toDateString())
+                ->where('analytics.user_growth.daily.27.count', 2)
+                ->where('analytics.user_growth.daily.27.total_accounts', 4)
+                ->where('analytics.user_growth.daily.29.count', 0)
+                ->where('analytics.user_growth.daily.29.total_accounts', 4)
+                ->where('analytics.user_growth.summary.new_accounts', 2)
+                ->where('analytics.user_growth.summary.total_accounts', 4)
+                ->where('analytics.user_growth.summary.average_per_day', 0.1)
+                ->where('analytics.user_growth.summary.peak_count', 2));
+
+        $rangeStart = now()->subDays(45)->toDateString();
+        $rangeEnd = now()->subDays(39)->toDateString();
+
+        $this->asUser($admin)->get("/admin?growth_start={$rangeStart}&growth_end={$rangeEnd}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Dashboard/Index')
+                ->where('analytics.user_growth.period.start', $rangeStart)
+                ->where('analytics.user_growth.period.end', $rangeEnd)
+                ->where('analytics.user_growth.period.days', 7)
+                ->where('analytics.user_growth.period.is_default', false)
+                ->has('analytics.user_growth.daily', 7)
+                ->where('analytics.user_growth.daily.0.total_accounts', 1)
+                ->where('analytics.user_growth.daily.5.date', now()->subDays(40)->toDateString())
+                ->where('analytics.user_growth.daily.5.count', 1)
+                ->where('analytics.user_growth.daily.5.total_accounts', 2)
+                ->where('analytics.user_growth.summary.new_accounts', 1)
+                ->where('analytics.user_growth.summary.total_accounts', 2)
+                ->where('analytics.user_growth.summary.average_per_day', 0.1)
+                ->where('analytics.user_growth.summary.peak_count', 1));
+
+        $this->asUser($admin)->get("/admin?growth_start={$rangeEnd}&growth_end={$rangeStart}")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.user_growth.period.start', $rangeStart)
+                ->where('analytics.user_growth.period.end', $rangeEnd)
+                ->where('analytics.user_growth.period.days', 7));
+
+        $this->asUser($admin)->get('/admin?growth_start=2026-02-31&growth_end=invalid')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.user_growth.period.start', $defaultStart)
+                ->where('analytics.user_growth.period.end', $defaultEnd)
+                ->where('analytics.user_growth.period.is_default', true));
+
+        $this->asUser($admin)->get('/admin?growth_start='.now()->subDays(500)->toDateString().'&growth_end='.$defaultEnd)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('analytics.user_growth.period.start', now()->subDays(365)->toDateString())
+                ->where('analytics.user_growth.period.end', $defaultEnd)
+                ->where('analytics.user_growth.period.days', 366));
+    }
+
     public function test_dashboard_traffic_period_filter_groups_daily_weekly_and_monthly(): void
     {
         $admin = $this->makeUser('period-admin@example.test', 'admin');

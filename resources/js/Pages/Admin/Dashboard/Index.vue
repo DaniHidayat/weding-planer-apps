@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 
@@ -25,6 +25,36 @@ type GrowthPoint = {
     weddings: number;
     customer_height: number;
     wedding_height: number;
+};
+
+type UserGrowthDay = {
+    date: string;
+    label: string;
+    range_label: string;
+    count: number;
+    total_accounts: number;
+    height: number;
+};
+
+type UserGrowth = {
+    period: {
+        start: string;
+        end: string;
+        label: string;
+        days: number;
+        default_start: string;
+        default_end: string;
+        max_end: string;
+        is_default: boolean;
+    };
+    daily: UserGrowthDay[];
+    summary: {
+        new_accounts: number;
+        total_accounts: number;
+        average_per_day: number;
+        peak_count: number;
+        peak_label: string | null;
+    };
 };
 
 type UpcomingMonth = {
@@ -124,6 +154,7 @@ type Analytics = {
         cities_in_use: number;
     };
     growth: GrowthPoint[];
+    user_growth: UserGrowth;
     upcoming_months: UpcomingMonth[];
     top_cities: TopCity[];
     daily_visitors: DailyVisitor[];
@@ -291,20 +322,71 @@ const countryPeriodOptions: Array<{ key: CountryPeriodKey; label: string }> = [
     { key: '30d', label: '30 hari' },
 ];
 
+const growthStart = ref(props.analytics.user_growth.period.start);
+const growthEnd = ref(props.analytics.user_growth.period.end);
+const growthFilterError = ref('');
+
+watch(
+    () => [props.analytics.user_growth.period.start, props.analytics.user_growth.period.end] as const,
+    ([start, end]) => {
+        growthStart.value = start;
+        growthEnd.value = end;
+        growthFilterError.value = '';
+    },
+);
+
+function dashboardQuery(overrides: Record<string, string> = {}): Record<string, string> {
+    const query: Record<string, string> = {
+        period: props.analytics.period.key,
+        device_range: props.analytics.device_period.key,
+        country_range: props.analytics.country_period.key,
+    };
+
+    if (!props.analytics.user_growth.period.is_default) {
+        query.growth_start = props.analytics.user_growth.period.start;
+        query.growth_end = props.analytics.user_growth.period.end;
+    }
+
+    return { ...query, ...overrides };
+}
+
+function reloadDashboard(query: Record<string, string>): void {
+    router.get(props.urls.dashboard, query, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
+}
+
+function applyUserGrowthFilter(): void {
+    if (!growthStart.value || !growthEnd.value) {
+        growthFilterError.value = 'Pilih tanggal mulai dan tanggal akhir.';
+        return;
+    }
+
+    if (growthStart.value > growthEnd.value) {
+        growthFilterError.value = 'Tanggal mulai tidak boleh setelah tanggal akhir.';
+        return;
+    }
+
+    growthFilterError.value = '';
+    reloadDashboard(dashboardQuery({
+        growth_start: growthStart.value,
+        growth_end: growthEnd.value,
+    }));
+}
+
+function resetUserGrowthFilter(): void {
+    growthFilterError.value = '';
+    reloadDashboard(dashboardQuery());
+}
+
 function changeTrafficPeriod(period: TrafficPeriod['key']): void {
     if (period === props.analytics.period.key) {
         return;
     }
 
-    router.get(props.urls.dashboard, {
-        period,
-        device_range: props.analytics.device_period.key,
-        country_range: props.analytics.country_period.key,
-    }, {
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-    });
+    reloadDashboard(dashboardQuery({ period }));
 }
 
 function changeDevicePeriod(deviceRange: DevicePeriodKey): void {
@@ -312,15 +394,7 @@ function changeDevicePeriod(deviceRange: DevicePeriodKey): void {
         return;
     }
 
-    router.get(props.urls.dashboard, {
-        period: props.analytics.period.key,
-        device_range: deviceRange,
-        country_range: props.analytics.country_period.key,
-    }, {
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-    });
+    reloadDashboard(dashboardQuery({ device_range: deviceRange }));
 }
 
 function changeCountryPeriod(countryRange: CountryPeriodKey): void {
@@ -328,15 +402,7 @@ function changeCountryPeriod(countryRange: CountryPeriodKey): void {
         return;
     }
 
-    router.get(props.urls.dashboard, {
-        period: props.analytics.period.key,
-        device_range: props.analytics.device_period.key,
-        country_range: countryRange,
-    }, {
-        preserveState: true,
-        preserveScroll: true,
-        replace: true,
-    });
+    reloadDashboard(dashboardQuery({ country_range: countryRange }));
 }
 
 const visitorsChangeTone = computed(() => {
@@ -747,11 +813,73 @@ const maxRegisterPosition = computed(() => Math.max(
             <div class="dash-section-head">
                 <div>
                     <h2 class="dash-section-title" id="dash-growth-title">Pertumbuhan &amp; sebaran</h2>
-                    <p>Akun baru, rencana pernikahan, dan kota dengan permintaan tertinggi.</p>
+                    <p>Pertumbuhan akun user harian, rencana pernikahan, dan kota dengan permintaan tertinggi.</p>
                 </div>
-                <span class="dash-period">6 bulan terakhir</span>
+                <span class="dash-period">Harian &amp; 6 bulan</span>
             </div>
             <div class="dash-grid dash-grid-3">
+                <article class="card dash-panel dash-span-3 dash-user-growth-panel">
+                    <div class="dash-panel-head dash-user-growth-head">
+                        <div>
+                            <h3>Pertumbuhan akun user harian</h3>
+                            <p>Jumlah akun user baru per hari dan total akun kumulatif, {{ analytics.user_growth.period.label }}.</p>
+                        </div>
+                        <form class="dash-growth-filter" @submit.prevent="applyUserGrowthFilter">
+                            <label class="dash-growth-field">
+                                <span>Dari tanggal</span>
+                                <input v-model="growthStart" type="date" :max="analytics.user_growth.period.max_end" required>
+                            </label>
+                            <label class="dash-growth-field">
+                                <span>Sampai tanggal</span>
+                                <input v-model="growthEnd" type="date" :max="analytics.user_growth.period.max_end" required>
+                            </label>
+                            <button class="button button-primary button-small" type="submit">Terapkan</button>
+                            <button
+                                v-if="!analytics.user_growth.period.is_default"
+                                class="button button-quiet button-small"
+                                type="button"
+                                @click="resetUserGrowthFilter"
+                            >Reset</button>
+                        </form>
+                    </div>
+                    <p v-if="growthFilterError" class="dash-growth-error" role="alert">{{ growthFilterError }}</p>
+                    <div class="dash-growth-overview">
+                        <div class="dash-mini-stats">
+                            <span><small>Akun baru</small><strong>+{{ analytics.user_growth.summary.new_accounts }}</strong></span>
+                            <span><small>Total akun</small><strong>{{ analytics.user_growth.summary.total_accounts }}</strong></span>
+                            <span><small>Rata-rata/hari</small><strong>{{ analytics.user_growth.summary.average_per_day }}</strong></span>
+                            <span v-if="analytics.user_growth.summary.peak_label">
+                                <small>Puncak harian</small>
+                                <strong>{{ analytics.user_growth.summary.peak_count }} <em>{{ analytics.user_growth.summary.peak_label }}</em></strong>
+                            </span>
+                        </div>
+                        <span class="dash-pill">{{ analytics.user_growth.period.days }} hari</span>
+                    </div>
+                    <p v-if="analytics.user_growth.summary.new_accounts === 0" class="admin-analytics-empty dash-growth-empty">
+                        Belum ada akun user baru pada rentang tanggal ini.
+                    </p>
+                    <div class="dash-growth-chart" role="list" :aria-label="`Akun user baru per hari, ${analytics.user_growth.period.label}`">
+                        <div
+                            v-for="day in analytics.user_growth.daily"
+                            :key="day.date"
+                            class="dash-growth-column"
+                            :class="{ 'is-zero': day.count === 0 }"
+                            role="listitem"
+                            :aria-label="`${day.range_label}: ${day.count} akun baru, total ${day.total_accounts} akun`"
+                            :title="`${day.range_label}: +${day.count} akun, total ${day.total_accounts} akun`"
+                        >
+                            <strong>{{ day.count }}</strong>
+                            <div class="dash-growth-track" aria-hidden="true">
+                                <span :style="{ height: `${day.height}%` }"></span>
+                            </div>
+                            <small>{{ day.label }}</small>
+                        </div>
+                    </div>
+                    <p class="admin-chart-footnote">
+                        Angka di atas batang adalah akun user baru pada tanggal tersebut. Arahkan kursor ke batang untuk melihat total akun kumulatif.
+                        <span v-if="analytics.user_growth.period.days > 45"> Geser grafik ke samping untuk melihat tanggal lainnya.</span>
+                    </p>
+                </article>
                 <article class="card dash-panel dash-span-2">
                     <div class="dash-panel-head">
                         <div><h3>Pertumbuhan akun &amp; rencana</h3><p>Customer baru dan rencana yang dibuat per bulan.</p></div>

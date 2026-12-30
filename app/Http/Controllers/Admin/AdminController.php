@@ -47,7 +47,7 @@ class AdminController extends Controller
         'budget-scenarios' => 'Skenario anggaran',
     ];
 
-    public function dashboard(): InertiaResponse
+    public function dashboard(Request $request): InertiaResponse
     {
         return Inertia::render('Admin/Dashboard/Index', [
             'counts' => [
@@ -59,7 +59,7 @@ class AdminController extends Controller
                 'gift_templates' => GiftItemTemplate::query()->count(),
                 'budget_scenarios' => DB::table('budget_scenarios')->count(),
             ],
-            'analytics' => $this->dashboardAnalytics(),
+            'analytics' => $this->dashboardAnalytics($request),
             'sections' => $this->adminSections(),
             'urls' => $this->adminUrls(),
             'userName' => auth()->user()?->name ?? '',
@@ -497,7 +497,25 @@ class AdminController extends Controller
 
         $now = now();
         $today = $now->toDateString();
+        $requestedDate = $this->parseDashboardDate($request->query('date'));
+        if ($requestedDate === null || $requestedDate->gt($now->copy()->startOfDay())) {
+            $requestedDate = $now->copy()->startOfDay();
+        }
+        $reportDate = $requestedDate->toDateString();
+        $isTodayReport = $reportDate === $today;
+        $reportDateEnd = $requestedDate->copy()->endOfDay();
+        $monthNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+            7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $shortMonthNames = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $reportDateLabel = $requestedDate->format('j').' '.$monthNames[(int) $requestedDate->format('n')].' '.$requestedDate->format('Y');
+        $reportDateShortLabel = $requestedDate->format('j').' '.$shortMonthNames[(int) $requestedDate->format('n')].' '.$requestedDate->format('Y');
         $activeThreshold = $now->copy()->subMinutes(15);
+        $onlineThreshold = $now->copy()->subMinutes(5);
 
         $searchUsers = function ($query) use ($search): void {
             if ($search === '') {
@@ -510,35 +528,38 @@ class AdminController extends Controller
             });
         };
 
-        $activeRows = DB::table('user_activity_daily')
+        $activeColumns = [
+            'users.id',
+            'users.name',
+            'users.email',
+            'user_activity_daily.activity_date',
+            'user_activity_daily.hits',
+            'user_activity_daily.last_seen_at',
+            'user_activity_daily.last_ip',
+            'user_activity_daily.last_user_agent',
+        ];
+
+        $liveActiveRows = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
             ->where('user_activity_daily.last_seen_at', '>=', $activeThreshold)
             ->when($search !== '', fn ($query) => $searchUsers($query))
             ->orderByDesc('user_activity_daily.last_seen_at')
-            ->get([
-                'users.id',
-                'users.name',
-                'users.email',
-                'user_activity_daily.activity_date',
-                'user_activity_daily.hits',
-                'user_activity_daily.last_seen_at',
-                'user_activity_daily.last_ip',
-                'user_activity_daily.last_user_agent',
-            ])
+            ->get($activeColumns)
             ->unique('id');
 
-        $activeUsers = $activeRows->map(function (object $row) use ($now, $today): array {
+        $formatActiveUser = function (object $row) use ($now, $reportDate, $isTodayReport): array {
             $lastSeen = Carbon::parse($row->last_seen_at);
             $minutesAgo = max(0, (int) $lastSeen->diffInMinutes($now));
             $device = Device::parse($row->last_user_agent);
+            $isOnline = $isTodayReport && $minutesAgo <= 5;
 
             return [
                 'id' => $row->id,
                 'name' => $row->name,
                 'email' => $row->email,
-                'status' => $minutesAgo <= 5 ? 'online' : 'recent',
-                'status_label' => $minutesAgo <= 5 ? 'Online' : 'Baru aktif',
+                'status' => $isOnline ? 'online' : 'recent',
+                'status_label' => $isTodayReport ? ($isOnline ? 'Online' : 'Baru aktif') : 'Aktif',
                 'last_seen_label' => $lastSeen->translatedFormat('j M Y, H:i'),
                 'last_seen_relative' => $lastSeen->diffForHumans($now, true).' lalu',
                 'last_ip' => $row->last_ip ?? '-',
@@ -546,16 +567,32 @@ class AdminController extends Controller
                     Device::typeLabel($device['type']).' · '.Device::osLabel($device['os']).' · '.Device::browserLabel($device['browser']),
                     ' ·',
                 ),
-                'today_hits' => $row->activity_date === $today ? (int) $row->hits : 0,
+                'today_hits' => $row->activity_date === $reportDate ? (int) $row->hits : 0,
             ];
-        })->values();
+        };
+
+        $liveActiveUsers = $liveActiveRows->map($formatActiveUser)->values();
+        $activeUsers = $isTodayReport
+            ? $liveActiveUsers
+            : DB::table('user_activity_daily')
+                ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
+                ->where('users.role', 'customer')
+                ->where('user_activity_daily.activity_date', $reportDate)
+                ->when($search !== '', fn ($query) => $searchUsers($query))
+                ->orderByDesc('user_activity_daily.hits')
+                ->orderByDesc('user_activity_daily.last_seen_at')
+                ->get($activeColumns)
+                ->unique('id')
+                ->map($formatActiveUser)
+                ->values();
 
         $periodDays = ['7d' => 7, '30d' => 30, '90d' => 90][$period] ?? null;
-        $periodStart = $periodDays !== null ? $now->copy()->startOfDay()->subDays($periodDays - 1)->toDateString() : null;
+        $periodStart = $periodDays !== null ? $requestedDate->copy()->subDays($periodDays - 1)->toDateString() : null;
 
         $frequentQuery = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
+            ->where('user_activity_daily.activity_date', '<=', $reportDate)
             ->when($periodStart !== null, fn ($query) => $query->where('user_activity_daily.activity_date', '>=', $periodStart))
             ->when($search !== '', fn ($query) => $searchUsers($query))
             ->groupBy('users.id', 'users.name', 'users.email')
@@ -593,39 +630,55 @@ class AdminController extends Controller
         $activeToday = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
-            ->where('user_activity_daily.activity_date', $today)
+            ->where('user_activity_daily.activity_date', $reportDate)
             ->distinct()
             ->count('users.id');
-        $activeSevenDaysStart = $now->copy()->startOfDay()->subDays(6)->toDateString();
+        $activeSevenDaysStart = $requestedDate->copy()->subDays(6)->toDateString();
         $activeSevenDays = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
-            ->where('user_activity_daily.activity_date', '>=', $activeSevenDaysStart)
+            ->whereBetween('user_activity_daily.activity_date', [$activeSevenDaysStart, $reportDate])
             ->distinct()
             ->count('users.id');
+        $totalCustomers = User::query()
+            ->where('role', 'customer')
+            ->where('created_at', '<=', $reportDateEnd)
+            ->count();
 
         $summary = [
-            'active_now' => $activeUsers->count(),
-            'online' => $activeUsers->where('status', 'online')->count(),
+            'active_now' => $liveActiveUsers->count(),
+            'online' => $liveActiveRows
+                ->filter(fn (object $row): bool => Carbon::parse($row->last_seen_at)->greaterThanOrEqualTo($onlineThreshold))
+                ->count(),
             'active_today' => $activeToday,
             'active_7_days' => $activeSevenDays,
-            'total_customers' => User::query()->where('role', 'customer')->count(),
+            'total_customers' => $totalCustomers,
         ];
+        $periodLabel = [
+            '7d' => '7 hari terakhir',
+            '30d' => '30 hari terakhir',
+            '90d' => '90 hari terakhir',
+            'all' => 'Sepanjang waktu',
+        ][$period];
+        $periodLabel = $isTodayReport ? $periodLabel : $periodLabel.' s.d. '.$reportDateLabel;
 
         return Inertia::render('Admin/UserMonitoring/Index', [
             'summary' => $summary,
             'activeUsers' => $activeUsers,
             'frequentUsers' => $frequentUsers,
             'period' => $period,
-            'periodLabel' => [
-                '7d' => '7 hari terakhir',
-                '30d' => '30 hari terakhir',
-                '90d' => '90 hari terakhir',
-                'all' => 'Sepanjang waktu',
-            ][$period],
+            'periodLabel' => $periodLabel,
+            'reportDate' => [
+                'date' => $reportDate,
+                'label' => $reportDateLabel,
+                'short_label' => $reportDateShortLabel,
+                'is_today' => $isTodayReport,
+                'max_date' => $today,
+            ],
             'filters' => [
                 'q' => $search,
                 'period' => $period,
+                'date' => $reportDate,
             ],
             'pagination' => [
                 'currentPage' => $frequentPage->currentPage(),
@@ -916,7 +969,7 @@ class AdminController extends Controller
         ]);
     }
 
-    private function dashboardAnalytics(): array
+    private function dashboardAnalytics(Request $request): array
     {
         $now = now();
         $currentMonth = $now->copy()->startOfMonth();
@@ -961,6 +1014,75 @@ class AdminController extends Controller
         });
 
         $today = $now->toDateString();
+        $todayDate = $now->copy()->startOfDay();
+        $defaultGrowthEnd = $todayDate->copy();
+        $defaultGrowthStart = $todayDate->copy()->subDays(29);
+        $growthStart = $this->parseDashboardDate($request->query('growth_start'));
+        $growthEnd = $this->parseDashboardDate($request->query('growth_end'));
+
+        if ($growthStart === null && $growthEnd === null) {
+            $growthStart = $defaultGrowthStart->copy();
+            $growthEnd = $defaultGrowthEnd->copy();
+        } else {
+            $growthEnd ??= $defaultGrowthEnd->copy();
+            $growthStart ??= $growthEnd->copy()->subDays(29);
+        }
+
+        if ($growthStart->gt($todayDate)) {
+            $growthStart = $defaultGrowthStart->copy();
+        }
+        if ($growthEnd->gt($todayDate)) {
+            $growthEnd = $todayDate->copy();
+        }
+        if ($growthStart->gt($growthEnd)) {
+            [$growthStart, $growthEnd] = [$growthEnd, $growthStart];
+        }
+        if ($growthStart->diffInDays($growthEnd) > 365) {
+            $growthStart = $growthEnd->copy()->subDays(365);
+        }
+
+        $formatGrowthDate = static fn (Carbon $date): string => $date->format('d').' '.$monthNames[(int) $date->format('n')].' '.$date->format('Y');
+        $growthRangeStart = $growthStart->copy()->startOfDay();
+        $growthRangeEnd = $growthEnd->copy()->endOfDay();
+        $accountsBeforeGrowthRange = User::query()
+            ->where('created_at', '<', $growthRangeStart)
+            ->count();
+        $growthAccountCounts = User::query()
+            ->whereBetween('created_at', [$growthRangeStart, $growthRangeEnd])
+            ->get(['created_at'])
+            ->countBy(fn (User $user): string => $user->created_at->format('Y-m-d'));
+        $growthDayCount = (int) $growthRangeStart->diffInDays($growthRangeEnd->copy()->startOfDay()) + 1;
+        $maxDailyAccounts = max(1, (int) $growthAccountCounts->max());
+        $runningAccounts = $accountsBeforeGrowthRange;
+        $userGrowthDaily = collect(range(0, $growthDayCount - 1))
+            ->map(function (int $offset) use ($growthRangeStart, $growthAccountCounts, $maxDailyAccounts, &$runningAccounts, $formatGrowthDate): array {
+                $date = $growthRangeStart->copy()->addDays($offset);
+                $dateKey = $date->toDateString();
+                $count = (int) $growthAccountCounts->get($dateKey, 0);
+                $runningAccounts += $count;
+
+                return [
+                    'date' => $dateKey,
+                    'label' => $date->format('d/m'),
+                    'range_label' => $formatGrowthDate($date),
+                    'count' => $count,
+                    'total_accounts' => $runningAccounts,
+                    'height' => $count > 0 ? (int) max(5, round($count / $maxDailyAccounts * 100)) : 0,
+                ];
+            });
+        $growthNewAccounts = (int) $growthAccountCounts->sum();
+        $growthPeakCount = (int) $growthAccountCounts->max();
+        $growthPeakDateKey = $growthPeakCount > 0
+            ? $growthAccountCounts
+                ->filter(fn (int $count): bool => $count === $growthPeakCount)
+                ->keys()
+                ->sort()
+                ->first()
+            : null;
+        $growthPeakLabel = $growthPeakDateKey !== null
+            ? $formatGrowthDate(Carbon::parse($growthPeakDateKey))
+            : null;
+
         $upcomingEnd = $currentMonth->copy()->addMonths(6)->subDay();
         $upcomingWeddingCounts = Wedding::query()
             ->whereBetween('wedding_date', [$today, $upcomingEnd->toDateString()])
@@ -1002,7 +1124,7 @@ class AdminController extends Controller
             ->groupBy('visitor_date')
             ->pluck('visitor_count', 'visitor_date');
 
-        $period = (string) request()->query('period', 'daily');
+        $period = (string) $request->query('period', 'daily');
         if (! in_array($period, ['daily', 'weekly', 'monthly'], true)) {
             $period = 'daily';
         }
@@ -1175,7 +1297,7 @@ class AdminController extends Controller
                 ];
             });
 
-        $countryRange = (string) request()->query('country_range', '30d');
+        $countryRange = (string) $request->query('country_range', '30d');
         if (! in_array($countryRange, ['today', '7d', '30d'], true)) {
             $countryRange = '30d';
         }
@@ -1235,7 +1357,7 @@ class AdminController extends Controller
             ];
         });
 
-        $deviceRange = (string) request()->query('device_range', '30d');
+        $deviceRange = (string) $request->query('device_range', '30d');
         if (! in_array($deviceRange, ['today', '7d', '30d'], true)) {
             $deviceRange = '30d';
         }
@@ -1335,6 +1457,27 @@ class AdminController extends Controller
                 'cities_in_use' => Wedding::query()->whereNotNull('venue_city_id')->distinct()->count('venue_city_id'),
             ],
             'growth' => $growth,
+            'user_growth' => [
+                'period' => [
+                    'start' => $growthStart->toDateString(),
+                    'end' => $growthEnd->toDateString(),
+                    'label' => $formatGrowthDate($growthStart).' - '.$formatGrowthDate($growthEnd),
+                    'days' => $growthDayCount,
+                    'default_start' => $defaultGrowthStart->toDateString(),
+                    'default_end' => $defaultGrowthEnd->toDateString(),
+                    'max_end' => $todayDate->toDateString(),
+                    'is_default' => $growthStart->toDateString() === $defaultGrowthStart->toDateString()
+                        && $growthEnd->toDateString() === $defaultGrowthEnd->toDateString(),
+                ],
+                'daily' => $userGrowthDaily,
+                'summary' => [
+                    'new_accounts' => $growthNewAccounts,
+                    'total_accounts' => $accountsBeforeGrowthRange + $growthNewAccounts,
+                    'average_per_day' => $growthDayCount > 0 ? round($growthNewAccounts / $growthDayCount, 1) : 0.0,
+                    'peak_count' => $growthPeakCount,
+                    'peak_label' => $growthPeakLabel,
+                ],
+            ],
             'upcoming_months' => $upcomingMonths,
             'top_cities' => $topCities,
             'daily_visitors' => $dailyVisitors,
@@ -1391,6 +1534,21 @@ class AdminController extends Controller
                 'generated_at' => now()->toIso8601String(),
             ],
         ];
+    }
+
+    private function parseDashboardDate(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::createFromFormat('!Y-m-d', $value);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $date instanceof Carbon && $date->format('Y-m-d') === $value ? $date : null;
     }
 
     /**
