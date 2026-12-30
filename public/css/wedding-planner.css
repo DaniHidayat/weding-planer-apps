@@ -1511,6 +1511,9 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .monitor-step-summary small { color: var(--muted); font-size: 9px; }
 .monitor-filter-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .monitor-status-select { min-height: 36px; padding: 0 32px 0 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
+.monitor-date-field { display: inline-flex; align-items: center; gap: 7px; }
+.monitor-date-field > span { color: var(--muted); font-size: 10px; font-weight: 700; white-space: nowrap; }
+.monitor-date-input { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
 .monitor-couple-list { display: grid; gap: 12px; }
 .monitor-couple { display: grid; gap: 14px; padding: 18px; }
 .monitor-couple.is-done { border-color: #cfe0d2; }
@@ -1546,6 +1549,8 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
     .monitor-steps { grid-template-columns: 1fr; }
     .monitor-filter-form { width: 100%; }
     .monitor-filter-form .data-table-search { flex: 1 1 100%; }
+    .monitor-date-field { flex: 1 1 100%; }
+    .monitor-date-input { flex: 1; min-width: 0; }
 }
 
 /* Monitoring user (admin) */

@@ -490,7 +490,25 @@ class AdminController extends Controller
 
         $now = now();
         $today = $now->toDateString();
+        $requestedDate = $this->parseDashboardDate($request->query('date'));
+        if ($requestedDate === null || $requestedDate->gt($now->copy()->startOfDay())) {
+            $requestedDate = $now->copy()->startOfDay();
+        }
+        $reportDate = $requestedDate->toDateString();
+        $isTodayReport = $reportDate === $today;
+        $reportDateEnd = $requestedDate->copy()->endOfDay();
+        $monthNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
+            7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+        $shortMonthNames = [
+            1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+        ];
+        $reportDateLabel = $requestedDate->format('j').' '.$monthNames[(int) $requestedDate->format('n')].' '.$requestedDate->format('Y');
+        $reportDateShortLabel = $requestedDate->format('j').' '.$shortMonthNames[(int) $requestedDate->format('n')].' '.$requestedDate->format('Y');
         $activeThreshold = $now->copy()->subMinutes(15);
+        $onlineThreshold = $now->copy()->subMinutes(5);
 
         $searchUsers = function ($query) use ($search): void {
             if ($search === '') {
@@ -503,35 +521,38 @@ class AdminController extends Controller
             });
         };
 
-        $activeRows = DB::table('user_activity_daily')
+        $activeColumns = [
+            'users.id',
+            'users.name',
+            'users.email',
+            'user_activity_daily.activity_date',
+            'user_activity_daily.hits',
+            'user_activity_daily.last_seen_at',
+            'user_activity_daily.last_ip',
+            'user_activity_daily.last_user_agent',
+        ];
+
+        $liveActiveRows = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
             ->where('user_activity_daily.last_seen_at', '>=', $activeThreshold)
             ->when($search !== '', fn ($query) => $searchUsers($query))
             ->orderByDesc('user_activity_daily.last_seen_at')
-            ->get([
-                'users.id',
-                'users.name',
-                'users.email',
-                'user_activity_daily.activity_date',
-                'user_activity_daily.hits',
-                'user_activity_daily.last_seen_at',
-                'user_activity_daily.last_ip',
-                'user_activity_daily.last_user_agent',
-            ])
+            ->get($activeColumns)
             ->unique('id');
 
-        $activeUsers = $activeRows->map(function (object $row) use ($now, $today): array {
+        $formatActiveUser = function (object $row) use ($now, $reportDate, $isTodayReport): array {
             $lastSeen = Carbon::parse($row->last_seen_at);
             $minutesAgo = max(0, (int) $lastSeen->diffInMinutes($now));
             $device = Device::parse($row->last_user_agent);
+            $isOnline = $isTodayReport && $minutesAgo <= 5;
 
             return [
                 'id' => $row->id,
                 'name' => $row->name,
                 'email' => $row->email,
-                'status' => $minutesAgo <= 5 ? 'online' : 'recent',
-                'status_label' => $minutesAgo <= 5 ? 'Online' : 'Baru aktif',
+                'status' => $isOnline ? 'online' : 'recent',
+                'status_label' => $isTodayReport ? ($isOnline ? 'Online' : 'Baru aktif') : 'Aktif',
                 'last_seen_label' => $lastSeen->translatedFormat('j M Y, H:i'),
                 'last_seen_relative' => $lastSeen->diffForHumans($now, true).' lalu',
                 'last_ip' => $row->last_ip ?? '-',
@@ -539,16 +560,32 @@ class AdminController extends Controller
                     Device::typeLabel($device['type']).' · '.Device::osLabel($device['os']).' · '.Device::browserLabel($device['browser']),
                     ' ·',
                 ),
-                'today_hits' => $row->activity_date === $today ? (int) $row->hits : 0,
+                'today_hits' => $row->activity_date === $reportDate ? (int) $row->hits : 0,
             ];
-        })->values();
+        };
+
+        $liveActiveUsers = $liveActiveRows->map($formatActiveUser)->values();
+        $activeUsers = $isTodayReport
+            ? $liveActiveUsers
+            : DB::table('user_activity_daily')
+                ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
+                ->where('users.role', 'customer')
+                ->where('user_activity_daily.activity_date', $reportDate)
+                ->when($search !== '', fn ($query) => $searchUsers($query))
+                ->orderByDesc('user_activity_daily.hits')
+                ->orderByDesc('user_activity_daily.last_seen_at')
+                ->get($activeColumns)
+                ->unique('id')
+                ->map($formatActiveUser)
+                ->values();
 
         $periodDays = ['7d' => 7, '30d' => 30, '90d' => 90][$period] ?? null;
-        $periodStart = $periodDays !== null ? $now->copy()->startOfDay()->subDays($periodDays - 1)->toDateString() : null;
+        $periodStart = $periodDays !== null ? $requestedDate->copy()->subDays($periodDays - 1)->toDateString() : null;
 
         $frequentQuery = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
+            ->where('user_activity_daily.activity_date', '<=', $reportDate)
             ->when($periodStart !== null, fn ($query) => $query->where('user_activity_daily.activity_date', '>=', $periodStart))
             ->when($search !== '', fn ($query) => $searchUsers($query))
             ->groupBy('users.id', 'users.name', 'users.email')
@@ -586,39 +623,55 @@ class AdminController extends Controller
         $activeToday = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
-            ->where('user_activity_daily.activity_date', $today)
+            ->where('user_activity_daily.activity_date', $reportDate)
             ->distinct()
             ->count('users.id');
-        $activeSevenDaysStart = $now->copy()->startOfDay()->subDays(6)->toDateString();
+        $activeSevenDaysStart = $requestedDate->copy()->subDays(6)->toDateString();
         $activeSevenDays = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
-            ->where('user_activity_daily.activity_date', '>=', $activeSevenDaysStart)
+            ->whereBetween('user_activity_daily.activity_date', [$activeSevenDaysStart, $reportDate])
             ->distinct()
             ->count('users.id');
+        $totalCustomers = User::query()
+            ->where('role', 'customer')
+            ->where('created_at', '<=', $reportDateEnd)
+            ->count();
 
         $summary = [
-            'active_now' => $activeUsers->count(),
-            'online' => $activeUsers->where('status', 'online')->count(),
+            'active_now' => $liveActiveUsers->count(),
+            'online' => $liveActiveRows
+                ->filter(fn (object $row): bool => Carbon::parse($row->last_seen_at)->greaterThanOrEqualTo($onlineThreshold))
+                ->count(),
             'active_today' => $activeToday,
             'active_7_days' => $activeSevenDays,
-            'total_customers' => User::query()->where('role', 'customer')->count(),
+            'total_customers' => $totalCustomers,
         ];
+        $periodLabel = [
+            '7d' => '7 hari terakhir',
+            '30d' => '30 hari terakhir',
+            '90d' => '90 hari terakhir',
+            'all' => 'Sepanjang waktu',
+        ][$period];
+        $periodLabel = $isTodayReport ? $periodLabel : $periodLabel.' s.d. '.$reportDateLabel;
 
         return Inertia::render('Admin/UserMonitoring/Index', [
             'summary' => $summary,
             'activeUsers' => $activeUsers,
             'frequentUsers' => $frequentUsers,
             'period' => $period,
-            'periodLabel' => [
-                '7d' => '7 hari terakhir',
-                '30d' => '30 hari terakhir',
-                '90d' => '90 hari terakhir',
-                'all' => 'Sepanjang waktu',
-            ][$period],
+            'periodLabel' => $periodLabel,
+            'reportDate' => [
+                'date' => $reportDate,
+                'label' => $reportDateLabel,
+                'short_label' => $reportDateShortLabel,
+                'is_today' => $isTodayReport,
+                'max_date' => $today,
+            ],
             'filters' => [
                 'q' => $search,
                 'period' => $period,
+                'date' => $reportDate,
             ],
             'pagination' => [
                 'currentPage' => $frequentPage->currentPage(),
