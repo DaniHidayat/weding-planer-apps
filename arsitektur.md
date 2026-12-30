@@ -59,6 +59,8 @@ Aplikasi ini **hybrid**:
 | Admin: dashboard, master-data **kota**, master-data **vendor** | Inertia + Vue | Vue |
 | Admin: settings, users, master-data vendor-categories/gift-templates/budget-scenarios | Blade | Blade |
 | Akun: perangkat login, ubah kata sandi | Blade | Blade |
+| Akun: Ajak Pasangan (kolaborasi pasangan) | Inertia + Vue (`Account/Partner`) | Vue |
+| Undangan pasangan publik (`/invite/{token}`) | Inertia + Vue (`Invite/Show`) | Vue |
 | Email & sitemap | Blade | Blade |
 
 Backend Laravel tetap sumber kebenaran: routing, auth, validasi, policy, hitung budget/tabungan, dan multi-tenancy per wedding. Inertia hanya mengganti lapisan tampilan.
@@ -96,6 +98,7 @@ apps/
 │  │  │  ├─ PlaylistSearchController.php       # JSON search (web route)
 │  │  │  ├─ WeddingAgentController.php         # AI agent preview/execute
 │  │  │  ├─ Account/{DeviceSession,Password}Controller.php
+│  │  │  ├─ PartnerInvitationController.php    # Ajak Pasangan: undangan, terima, keluarkan partner
 │  │  │  ├─ Admin/AdminController.php          # admin dashboard/master-data/users/settings
 │  │  │  ├─ Api/                               # /api/v1 (paralel)
 │  │  │  │  ├─ WeddingResourceController.php
@@ -133,7 +136,9 @@ apps/
 │  │  ├─ Layouts/{AppLayout,AuthLayout,AdminLayout}.vue
 │  │  ├─ Components/Auth/{GoogleSignIn,PasswordInput}.vue
 │  │  └─ Pages/
+│  │     ├─ Account/Partner.vue
 │  │     ├─ Auth/{Login,Register,ForgotPassword,ResetPassword,VerifyEmail,Onboarding}.vue
+│  │     ├─ Invite/Show.vue
 │  │     ├─ Landing/Index.vue
 │  │     ├─ Planner/{Dashboard,Timeline,Scenarios,Budget,Savings,Gifts,Documents,Vendors,Guests,Rundown,Playlist}/Index.vue
 │  │     ├─ Admin/Dashboard/Index.vue
@@ -207,6 +212,11 @@ Semua route di `routes/web.php` (routing API juga di file ini, tanpa `api.php`).
 | `/timeline`, `/scenarios`, `/budget`, `/savings`, `/gifts`, `/documents`, `/vendors`, `/guests`, `/rundown`, `/playlist` | `PlannerController::show` dengan `defaults('page', ...)` | `planner.{page}` |
 | `/account/devices` (`GET`,`DELETE /{sessionId}`) | `DeviceSessionController` | `devices.*` |
 | `/account/password` (`GET`,`PUT`) | `PasswordController` | `account.password.*` |
+| `/account/partner` | `PartnerInvitationController::index` | `partner.index` |
+| `POST /account/partner/invitations`, `DELETE /account/partner/invitations/{id}` | `PartnerInvitationController::store` / `destroy` (owner) | `partner.invitations.*` |
+| `DELETE /account/partner/member` | `PartnerInvitationController::removePartner` (owner) | `partner.member.destroy` |
+| `GET /invite/{token}` | `PartnerInvitationController::show` (publik, throttle 60/menit) | `invite.show` |
+| `POST /invite/{token}/accept` | `PartnerInvitationController::accept` (login + `verified.contact`, tanpa `wedding`, throttle 20/menit) | `invite.accept` |
 | POST `/planner/{resource}` / PATCH `/planner/{resource}/{id}` / DELETE | `PlannerResourceController` | `planner.resources.*` |
 | POST `/planner/budget-items/{id}/payments` | `PlannerResourceController::addPayment` | `planner.payments.store` |
 | POST `/planner/budget-scenarios/{scenario}` | `BudgetScenarioController::apply` | `planner.scenarios.apply` |
@@ -255,6 +265,15 @@ Semua route di `routes/web.php` (routing API juga di file ini, tanpa `api.php`).
 - Google OAuth: tombol harus `<a href>` biasa (full redirect), jangan `<Link>`.
 - OTP: driver `log` (local/testing) atau `http` (`config/services.php` → `OtpSender` binding di `AppServiceProvider`).
 
+### Kolaborasi pasangan
+- Satu wedding maksimal satu `owner` dan satu `partner` (pivot `wedding_members.role`). Partner bisa membaca/mengubah seluruh data planner; hanya owner yang boleh membuat/mencabut undangan, mengeluarkan partner, dan menghapus wedding.
+- Undangan disimpan di `wedding_invitations`: token acak 64 karakter, hanya hash SHA-256 (`token_hash`) yang disimpan; berlaku 7 hari, sekali pakai; link baru otomatis mencabut link lama; link asli hanya ditampilkan sekali lewat flash session `invitation_url`.
+- Terima undangan (`invite.accept`) berjalan dalam transaksi `lockForUpdate` dan mengecek ulang: belum dipakai, belum dicabut, belum kedaluwarsa, belum ada partner, dan user belum punya wedding (KP-05). Setelah diterima, partner langsung masuk dashboard (melewati onboarding).
+- Tamu yang membuka `/invite/{token}` disimpan di `url.intended`; alur daftar + verifikasi email, login email, OTP (`redirect_to` pada respons JSON `verifyOtp`), dan Google mengembalikan ke halaman undangan. Verifikasi email memakai `redirect()->intended(route('onboarding'))`.
+- Halaman undangan publik hanya menampilkan nama mempelai, nama pengundang, dan masa berlaku; `GET` tidak mengubah data; `Referrer-Policy: no-referrer` untuk route `invite.*`; tanpa script iklan/analitik.
+- Mengeluarkan partner menghapus keanggotaan pivot tanpa menghapus data wedding. Request web partner berikutnya diarahkan ke `onboarding`; request API dengan middleware `wedding` mendapat `409 onboarding_required`.
+- **Gerbang Pro (Fase 5) tidak diimplementasikan** (dilewati): belum ada config `features.partner_invite_requires_pro`; `WeddingPolicy::invitePartner` saat ini hanya mengecek owner.
+
 ### Admin
 - `role === 'admin'`; customer yang akses `/admin` → 403.
 - `must_change_password` memaksa ke `/account/password` dulu (`RequirePasswordChange`).
@@ -284,6 +303,7 @@ Semua route di `routes/web.php` (routing API juga di file ini, tanpa `api.php`).
 | `PasswordResetOtp` | `password_reset_otps` | |
 | `Wedding` | `weddings` | tanggal, total_budget, savings_target, venue_city_id |
 | `WeddingMember` | `wedding_members` | pivot role owner/partner |
+| `WeddingInvitation` | `wedding_invitations` | undangan pasangan: `token_hash`, `expires_at`, `accepted_by`, `accepted_at`, `revoked_at` |
 | `City` | `cities` | latitude/longitude |
 | `VendorCategory` | `vendor_categories` | `field_schema` JSON |
 | `VendorCatalog` | `vendor_catalog` | katalog rekomendasi, `attributes`, image |
@@ -364,8 +384,11 @@ createInertiaApp({
 - Semua page di-import eager via `import.meta.glob('./Pages/**/*.vue')`.
 - Nama page = path relatif tanpa `.vue` (contoh `Planner/Budget/Index`).
 
+### Shared props (`HandleInertiaRequests`)
+- `auth.user` (`id`, `name`), `flash.status`, `organizerContact`, `adsense`, dan `weddingHasMultipleMembers` (boolean: `true` bila wedding user saat ini punya ≥ 2 anggota; `false` untuk guest/tanpa wedding/satu anggota).
+
 ### Layout
-- `Layouts/AppLayout.vue` — shell planner: sidebar desktop (grup WORKSPACE/KEUANGAN/PERSIAPAN/HARI-H), bottom-nav mobile, toast dari `flash.status`, menu aktif via prop `activePage`. Memakai `usePage()` untuk auth/flash.
+- `Layouts/AppLayout.vue` — shell planner: sidebar desktop (grup WORKSPACE/KEUANGAN/PERSIAPAN/HARI-H/KOLABORASI), bottom-nav mobile, toast dari `flash.status`, menu aktif via prop `activePage`. Memakai `usePage()` untuk auth/flash. Menu "Ajak Pasangan" (`/account/partner`) ada di grup KOLABORASI, daftar akun sidebar, dan panel "lebih" mobile; submit logout memanggil `clearInertiaPageCache()`.
 - `Layouts/AuthLayout.vue` — panel login/daftar, style inline scoped.
 - `Layouts/AdminLayout.vue` — shell admin (`admin-shell`, sidebar, topbar, toast, slot). `activePage`, `pageTitle`, `sections`, `urls`, `userName`.
 
@@ -383,7 +406,7 @@ createInertiaApp({
 
 ### Utilitas
 - `currencyInput.ts`: `formatCurrency()` (titik ribuan) dan `handleCurrencyInput()` menjaga posisi kursor.
-- `inertiaPageCache.ts`: cache kustom untuk page yang diawali `Planner/` (maks 12 halaman) + restore scroll. **Tidak** mencakup `Admin/` atau `Auth/`. Hati-hati data basi.
+- `inertiaPageCache.ts`: cache kustom untuk page yang diawali `Planner/` (maks 12 halaman) + restore scroll. **Tidak** mencakup `Admin/` atau `Auth/`. Cache dinonaktifkan dan dibersihkan bila shared prop `weddingHasMultipleMembers` bernilai `true` (wedding ≥ 2 anggota), serta dibersihkan saat request non-GET, pergantian akun (`auth.user.id`), dan logout (`clearInertiaPageCache()`). Hati-hati data basi.
 - `Components/` baru berisi `Auth/GoogleSignIn.vue` dan `Auth/PasswordInput.vue`. **Belum ada** folder `Components/domain`, `Composables`, `Types`, `Utils` walau disebut di dokumen migrasi.
 
 ### Styling
@@ -393,7 +416,7 @@ createInertiaApp({
 - Tambah style baru di `public/css/wedding-planner.css` memakai kelas semantik. **Jangan** mengandalkan utility Tailwind.
 
 ### Root views
-- `app.blade.php`: meta, `@vite(['resources/css/app.css','resources/js/app.ts'])`, `@inertiaHead`, `@inertia`, include ad-tracking. `meta csrf-token` tersedia (dipakai layout admin untuk logout form).
+- `app.blade.php`: meta, `@vite(['resources/css/app.css','resources/js/app.ts'])`, `@inertiaHead`, `@inertia`, include ad-tracking (dikecualikan untuk route `password.request`, `password.reset`, dan `invite.*`). `meta csrf-token` tersedia (dipakai layout admin untuk logout form). `SecurityHeaders` mengatur `Referrer-Policy: no-referrer` untuk route `invite.*`, selain itu `strict-origin-when-cross-origin`.
 - `landing-app.blade.php`: HTML/SEO lengkap untuk `/` lalu `@inertia`.
 
 ---
@@ -424,6 +447,7 @@ vendor/bin/pint                     # format PHP
 ### Test setup
 - `phpunit.xml` + `.env.testing` → MySQL `wedding_planner_test` (host 127.0.0.1, user root, tanpa password), `SESSION_DRIVER=array`, `MAIL_MAILER=array`.
 - Test penting: `AdminPanelTest`, `PlannerPagesTest`, `WeddingApiTest`, `InertiaSetupTest`, `AuthPasswordVisibilityTest`, `GoogleAuthButtonTest`, `PasswordResetOtpTest`, `PlaylistSearchTest`, `SyncVendorImagesToR2Test`; unit `BudgetCalculatorTest`, `SavingsCalculatorTest`.
+- Kolaborasi pasangan: `WeddingCollaborationTest`, `WeddingCollaborationInvitationTest`, `WeddingCollaborationRemovalTest`, `WeddingCollaborationFreshDataTest`.
 - Saat migrasi halaman ke Inertia, assertion `assertSee` HTML Blade **harus** diganti `assertInertia(...)`.
 
 ### Known baseline issues

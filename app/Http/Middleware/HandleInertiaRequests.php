@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\WeddingOrganizerContact;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -32,11 +33,33 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
+            'weddingHasMultipleMembers' => function () use ($request): bool {
+                $wedding = $request->user()?->currentWedding();
+
+                return $wedding !== null && $wedding->members()->count() >= 2;
+            },
             'organizerContact' => [
                 'ready' => $organizerContact['ready'],
                 'email' => $organizerEmail,
                 'whatsappUrl' => $organizerContact['whatsappUrl'],
             ],
+            'adsense' => function (): array {
+                $settings = DB::table('app_settings')
+                    ->whereIn('key', [
+                        'adsense_enabled',
+                        'adsense_publisher_id',
+                        'adsense_dashboard_slot_id',
+                    ])
+                    ->pluck('value', 'key');
+                $publisherId = (string) $settings->get('adsense_publisher_id', '');
+                $slotId = (string) $settings->get('adsense_dashboard_slot_id', '');
+
+                return [
+                    'enabled' => $settings->get('adsense_enabled') === '1' && $publisherId !== '' && $slotId !== '',
+                    'publisher_id' => $publisherId,
+                    'slot_id' => $slotId,
+                ];
+            },
         ];
     }
 }

@@ -13,3 +13,9 @@
 .adsense-placement:has(ins[data-ad-status="unfilled"]) {
     display: none;
 }
+
+@media print {
+    .adsense-placement {
+        display: none !important;
+    }
+}

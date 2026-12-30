@@ -104,6 +104,121 @@
     </section>
 
     <section class="card card-pad admin-form-card">
+        <h2 class="section-title">Laporan Pernikahan PDF Pro</h2>
+        <p class="page-subtitle">Pengaturan ini tampil di halaman Laporan untuk customer non-Pro. Harga dan nomor WhatsApp diambil dari sini tanpa perlu deploy. Jika harga belum diisi (atau 0), halaman menampilkan "Segera hadir" dan menyembunyikan instruksi serta tombol WhatsApp.</p>
+        <form method="POST" action="{{ route('admin.settings.pro-report.update') }}" class="admin-grid-form ad-tracking-form">
+            @csrf
+            @method('PUT')
+            <label>Harga Pro (Rupiah)
+                <input name="pro_report_price" type="text" inputmode="numeric" maxlength="10" value="{{ old('pro_report_price', $proReportSettings['price'] > 0 ? (string) $proReportSettings['price'] : '') }}" placeholder="99000">
+                <small>Isi angka tanpa titik atau Rp, contoh 99000. Kosongkan atau isi 0 untuk status "Segera hadir".</small>
+                @error('pro_report_price')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label>Nomor WhatsApp konfirmasi
+                <input name="pro_report_whatsapp_number" type="tel" maxlength="32" value="{{ old('pro_report_whatsapp_number', $proReportSettings['whatsapp_number']) }}" placeholder="+62812...">
+                <small>Nomor tujuan tombol konfirmasi. Format 08..., 62..., atau +62... didukung.</small>
+                @error('pro_report_whatsapp_number')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label class="admin-full-width">Instruksi pembayaran
+                <textarea name="pro_report_payment_instructions" rows="4" maxlength="2000" placeholder="Contoh: Transfer ke BCA 1234567890 a.n. ... lalu kirim bukti via WhatsApp.">{{ old('pro_report_payment_instructions', $proReportSettings['payment_instructions']) }}</textarea>
+                <small>Tampil apa adanya sebagai teks (baris baru dipertahankan), tanpa HTML.</small>
+                @error('pro_report_payment_instructions')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <div class="admin-full-width">
+                <button class="button button-primary" type="submit">Simpan pengaturan Laporan Pro</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card card-pad admin-form-card">
+        <h2 class="section-title">Pembayaran Otomatis (Midtrans)</h2>
+        <p class="page-subtitle">Aktifkan pembayaran Pro otomatis lewat Midtrans Snap. Harga diambil dari Harga Pro di atas (minimal Rp 1.000). Server Key disimpan terenkripsi dan tidak pernah ditampilkan utuh; biarkan kosong jika tidak ingin mengubahnya. Jika mode diganti, kedua key wajib diisi ulang untuk mode baru.</p>
+        <form method="POST" action="{{ route('admin.settings.midtrans.update') }}" class="admin-grid-form ad-tracking-form">
+            @csrf
+            @method('PUT')
+            <label>Mode Midtrans
+                <select name="midtrans_mode" id="midtrans-mode" data-stored-mode="{{ $midtransSettings['mode'] }}">
+                    <option value="sandbox" @selected(old('midtrans_mode', $midtransSettings['mode']) === 'sandbox')>Sandbox (uji coba)</option>
+                    <option value="production" @selected(old('midtrans_mode', $midtransSettings['mode']) === 'production')>Production (pembayaran asli)</option>
+                </select>
+                <small>Default sandbox. Ganti ke production hanya setelah key production siap.</small>
+                @error('midtrans_mode')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label>Client Key
+                <input name="midtrans_client_key" id="midtrans-client-key" type="text" maxlength="255" autocomplete="off" value="{{ old('midtrans_client_key', $midtransSettings['client_key']) }}" placeholder="SB-Mid-client-...">
+                <small>Client Key boleh dikirim ke browser customer saat Snap dimuat. Kosongkan untuk menghapus key saat mode tidak diubah.</small>
+                @error('midtrans_client_key')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label class="admin-full-width">Server Key
+                <input name="midtrans_server_key" id="midtrans-server-key" type="password" maxlength="255" autocomplete="new-password" value="" placeholder="{{ $midtransSettings['server_key_set'] ? ($midtransSettings['server_key_readable'] ? 'Tersimpan, 4 karakter terakhir: '.$midtransSettings['server_key_last_four'].' (kosongkan jika tidak diubah)' : 'Tersimpan tetapi gagal didekripsi, isi ulang') : 'Belum diisi' }}">
+                <small>
+                    @if ($midtransSettings['server_key_set'] && $midtransSettings['server_key_readable'])
+                        Server Key tersimpan terenkripsi (4 karakter terakhir: {{ $midtransSettings['server_key_last_four'] }}). Biarkan kosong untuk mempertahankan key saat ini.
+                    @elseif ($midtransSettings['server_key_set'])
+                        Server Key tersimpan tetapi gagal didekripsi. Isi ulang Server Key agar pembayaran dapat aktif.
+                    @else
+                        Server Key belum diisi. Key disimpan terenkripsi dan tidak pernah dikirim ke browser.
+                    @endif
+                </small>
+                @error('midtrans_server_key')
+                    <small class="error" role="alert">{{ $message }}</small>
+                @enderror
+            </label>
+            <label class="admin-checkbox ad-tracking-toggle">
+                <input type="hidden" name="midtrans_payment_enabled" value="0">
+                <input type="checkbox" name="midtrans_payment_enabled" value="1" @checked(old('midtrans_payment_enabled', $midtransSettings['payment_enabled']))>
+                <span>Aktifkan pembayaran Pro otomatis</span>
+            </label>
+            @error('midtrans_payment_enabled')
+                <p class="error admin-full-width" role="alert">{{ $message }}</p>
+            @enderror
+            <p class="ad-tracking-note">
+                Status konfigurasi: {{ $midtransSettings['configured'] ? 'key lengkap dan dapat didekripsi' : 'key belum lengkap atau tidak dapat didekripsi' }}.
+                Tombol beli hanya tampil jika pembayaran aktif, key lengkap, dan Harga Pro minimal Rp 1.000.
+            </p>
+            <div class="admin-full-width">
+                <button class="button button-primary" type="submit">Simpan pengaturan Midtrans</button>
+            </div>
+        </form>
+        <script>
+            (() => {
+                const modeSelect = document.getElementById('midtrans-mode');
+                const serverKeyInput = document.getElementById('midtrans-server-key');
+                const clientKeyInput = document.getElementById('midtrans-client-key');
+                if (!(modeSelect instanceof HTMLSelectElement)
+                    || !(serverKeyInput instanceof HTMLInputElement)
+                    || !(clientKeyInput instanceof HTMLInputElement)) {
+                    return;
+                }
+
+                const storedMode = modeSelect.dataset.storedMode ?? '';
+                const originalClientKey = clientKeyInput.value;
+                const syncModeFields = () => {
+                    if (modeSelect.value !== storedMode) {
+                        serverKeyInput.value = '';
+                        clientKeyInput.value = '';
+                    } else if (clientKeyInput.value === '') {
+                        clientKeyInput.value = originalClientKey;
+                    }
+                };
+
+                modeSelect.addEventListener('change', syncModeFields);
+                syncModeFields();
+            })();
+        </script>
+    </section>
+
+    <section class="card card-pad admin-form-card">
         <h2 class="section-title">Kontak Wedding Organizer</h2>
         <p class="page-subtitle">Kontak ini dipakai pada form WO dan balasan otomatis. Email dan nama penanda tangan wajib diisi; WhatsApp opsional dan tombolnya hanya tampil jika nomor valid diisi. Email notifikasi internal akan dikirim ke alamat notifikasi, atau ke email kontak jika dikosongkan.</p>
         <form method="POST" action="{{ route('admin.settings.wedding-organizer.update') }}" class="admin-grid-form ad-tracking-form">
@@ -184,7 +299,7 @@
 
     <section class="card card-pad admin-form-card">
         <h2 class="section-title">Google AdSense</h2>
-        <p class="page-subtitle">Iklan responsif ditampilkan di antara bagian cara kerja dan demo aplikasi pada landing page, serta satu di bagian bawah dashboard customer. Area kerja lain, halaman autentikasi, dan admin tetap bebas iklan.</p>
+        <p class="page-subtitle">Iklan responsif ditampilkan di antara bagian cara kerja dan demo aplikasi pada landing page, serta satu unit di bagian bawah setiap halaman workspace customer (dashboard, timeline, anggaran, dan halaman planner lainnya). Halaman autentikasi dan admin tetap bebas iklan.</p>
         <form method="POST" action="{{ route('admin.settings.adsense.update') }}" class="admin-grid-form ad-tracking-form">
             @csrf
             @method('PUT')
@@ -199,10 +314,10 @@
             <label>ID slot landing page
                 <input name="adsense_landing_slot_id" type="text" inputmode="numeric" maxlength="20" value="{{ old('adsense_landing_slot_id', $adSense['landing_slot_id']) }}" placeholder="1234567890">
             </label>
-            <label>ID slot dashboard customer
+            <label>ID slot halaman customer
                 <input name="adsense_dashboard_slot_id" type="text" inputmode="numeric" maxlength="20" value="{{ old('adsense_dashboard_slot_id', $adSense['dashboard_slot_id']) }}" placeholder="0987654321">
             </label>
-            <p class="ad-tracking-note">Buat dua unit Display responsif terpisah di AdSense, lalu masukkan ID-nya di sini. Iklan tampil otomatis saat konfigurasi aktif dan unit sudah terisi. Untuk pengunjung di EEA, Inggris, dan Swiss, siapkan Google-certified CMP sesuai persyaratan AdSense.</p>
+            <p class="ad-tracking-note">Buat dua unit Display responsif terpisah di AdSense (satu untuk landing page, satu untuk halaman customer), lalu masukkan ID-nya di sini. Iklan tampil otomatis saat konfigurasi aktif dan unit sudah terisi. Untuk pengunjung di EEA, Inggris, dan Swiss, siapkan Google-certified CMP sesuai persyaratan AdSense.</p>
             <button class="button button-primary" type="submit">Simpan pengaturan AdSense</button>
         </form>
     </section>

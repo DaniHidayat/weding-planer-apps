@@ -11,10 +11,14 @@ use App\Http\Controllers\Api\WeddingResourceController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\BannerTrackingController;
 use App\Http\Controllers\LandingEventController;
+use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PartnerInvitationController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
+use App\Http\Controllers\ProOrderController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WeddingAgentController;
 use App\Http\Controllers\WeddingOrganizerInquiryController;
 use App\Http\Middleware\TrackDailyVisitors;
@@ -140,6 +144,9 @@ Route::get('/robots.txt', function () {
         ->header('Content-Type', 'text/plain; charset=UTF-8');
 })->name('robots');
 
+Route::post('/payments/midtrans/notification', [MidtransNotificationController::class, 'handle'])
+    ->name('payments.midtrans.notification');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', fn () => Inertia::render('Auth/Login', [
         'email' => old('email', ''),
@@ -183,6 +190,13 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->name('google.callback');
 });
 
+Route::get('/invite/{token}', [PartnerInvitationController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('invite.show');
+Route::post('/invite/{token}/accept', [PartnerInvitationController::class, 'accept'])
+    ->middleware(['auth', 'absolute.session', 'verified.contact', 'throttle:20,1'])
+    ->name('invite.accept');
+
 Route::get('/email/verify', fn () => Inertia::render('Auth/VerifyEmail', [
     'urls' => [
         'home' => route('home'),
@@ -196,7 +210,7 @@ Route::get('/email/verify', fn () => Inertia::render('Auth/VerifyEmail', [
 Route::get('/email/verify/{id}/{hash}', function (EmailVerificationRequest $request) {
     $request->fulfill();
 
-    return redirect()->route('onboarding');
+    return redirect()->intended(route('onboarding'));
 })->middleware(['auth', 'signed', 'throttle:6,1'])->name('verification.verify');
 
 Route::post('/email/verification-notification', function (Request $request) {
@@ -244,6 +258,32 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
     Route::put('/account/password', [PasswordController::class, 'update'])->name('account.password.update');
 
     Route::middleware(['password.change', 'wedding'])->group(function (): void {
+        Route::get('/account/partner', [PartnerInvitationController::class, 'index'])->name('partner.index');
+        Route::post('/account/partner/invitations', [PartnerInvitationController::class, 'store'])->name('partner.invitations.store');
+        Route::delete('/account/partner/invitations/{invitation}', [PartnerInvitationController::class, 'destroy'])
+            ->whereUuid('invitation')
+            ->name('partner.invitations.destroy');
+        Route::delete('/account/partner/member', [PartnerInvitationController::class, 'removePartner'])
+            ->name('partner.member.destroy');
+    });
+
+    Route::middleware('password.change')->group(function (): void {
+        Route::get('/report', [ReportController::class, 'index'])->name('planner.report');
+    });
+
+    Route::middleware(['password.change', 'wedding'])->group(function (): void {
+        Route::post('/planner/pro/orders', [ProOrderController::class, 'store'])
+            ->middleware('throttle:10,1')
+            ->name('planner.pro.orders.store');
+        Route::post('/planner/pro/orders/check', [ProOrderController::class, 'checkStatus'])
+            ->middleware('throttle:10,1')
+            ->name('planner.pro.orders.check');
+        Route::post('/planner/pro/orders/cancel', [ProOrderController::class, 'cancel'])
+            ->middleware('throttle:10,1')
+            ->name('planner.pro.orders.cancel');
+        Route::get('/planner/report/pdf', [ReportController::class, 'pdf'])
+            ->middleware('throttle:10,1')
+            ->name('planner.report.pdf');
         Route::post('/planner/agent/preview', [WeddingAgentController::class, 'preview'])->name('planner.agent.preview');
         Route::post('/planner/agent/execute', [WeddingAgentController::class, 'execute'])->name('planner.agent.execute');
         Route::get('/planner/agent/execute', fn (Request $request) => redirect()->back()->with('status', 'Konfirmasi AI harus dikirim melalui tombol konfirmasi.'));
@@ -280,10 +320,17 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::post('/users', [AdminController::class, 'storeUser'])->name('users.store');
         Route::put('/users/{user}', [AdminController::class, 'updateUser'])->name('users.update');
         Route::delete('/users/{user}', [AdminController::class, 'destroyUser'])->name('users.destroy');
+        Route::get('/weddings', [AdminController::class, 'weddings'])->name('weddings.index');
+        Route::put('/weddings/{wedding}/pro', [AdminController::class, 'activateWeddingPro'])->whereUuid('wedding')->name('weddings.pro.activate');
+        Route::delete('/weddings/{wedding}/pro', [AdminController::class, 'revokeWeddingPro'])->whereUuid('wedding')->name('weddings.pro.revoke');
+        Route::get('/pro-orders', [AdminController::class, 'proOrders'])->name('pro-orders.index');
+        Route::post('/pro-orders/{order}/recheck', [AdminController::class, 'recheckProOrder'])->whereUuid('order')->name('pro-orders.recheck');
         Route::get('/settings', [AdminController::class, 'settings'])->name('settings');
         Route::put('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
         Route::put('/settings/donation-prompt', [AdminController::class, 'updateDonationPromptSettings'])->name('settings.donation-prompt.update');
         Route::put('/settings/promotion', [AdminController::class, 'updatePromotionSettings'])->name('settings.promotion.update');
+        Route::put('/settings/pro-report', [AdminController::class, 'updateProReportSettings'])->name('settings.pro-report.update');
+        Route::put('/settings/midtrans', [AdminController::class, 'updateMidtransSettings'])->name('settings.midtrans.update');
         Route::put('/settings/wedding-organizer', [AdminController::class, 'updateWeddingOrganizerSettings'])->name('settings.wedding-organizer.update');
         Route::put('/settings/ad-tracking', [AdminController::class, 'updateAdTrackingSettings'])->name('settings.ad-tracking.update');
         Route::put('/settings/adsense', [AdminController::class, 'updateAdSenseSettings'])->name('settings.adsense.update');

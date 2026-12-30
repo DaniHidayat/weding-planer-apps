@@ -2,6 +2,8 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import NotificationBell from '../Components/NotificationBell.vue';
+import AdSenseUnit from '../Components/AdSenseUnit.vue';
+import { clearInertiaPageCache } from '../inertiaPageCache';
 
 type SharedProps = {
     auth: {
@@ -15,10 +17,15 @@ type SharedProps = {
         email: string;
         whatsappUrl: string;
     };
+    adsense?: {
+        enabled: boolean;
+        publisher_id: string;
+        slot_id: string;
+    };
 };
 
 const props = withDefaults(defineProps<{
-    activePage?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist';
+    activePage?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'partner' | 'report';
     wedding: {
         bride_name: string;
         groom_name: string;
@@ -49,7 +56,8 @@ const navigationGroups: Array<{
         name: string;
         href: string;
         icon: string;
-        page?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist';
+        badge?: string;
+        page?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'partner' | 'report';
     }>;
 }> = [
     {
@@ -83,13 +91,30 @@ const navigationGroups: Array<{
             { name: 'Playlist', href: '/playlist', icon: '♫', page: 'playlist' },
         ],
     },
+    {
+        name: 'KOLABORASI',
+        items: [
+            { name: 'Ajak Pasangan', href: '/account/partner', icon: '♡', badge: 'NEW', page: 'partner' },
+        ],
+    },
+    {
+        name: 'LAPORAN',
+        items: [
+            { name: 'Laporan', href: '/report', icon: '▦', page: 'report' },
+        ],
+    },
 ];
 
 function resetDonationPrompt(): void {
     window.localStorage.removeItem(donationPromptStorageKey);
 }
 
-const morePages: Array<{ name: string; href: string; page?: 'scenarios' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' }> = [
+function handleLogoutSubmit(): void {
+    clearInertiaPageCache();
+    resetDonationPrompt();
+}
+
+const morePages: Array<{ name: string; href: string; page?: 'scenarios' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'report' }> = [
     { name: 'Skenario budget', href: '/scenarios', page: 'scenarios' },
     { name: 'Target tabungan', href: '/savings', page: 'savings' },
     { name: 'Seserahan', href: '/gifts', page: 'gifts' },
@@ -98,6 +123,7 @@ const morePages: Array<{ name: string; href: string; page?: 'scenarios' | 'savin
     { name: 'Daftar tamu', href: '/guests', page: 'guests' },
     { name: 'Rundown acara', href: '/rundown', page: 'rundown' },
     { name: 'Playlist', href: '/playlist', page: 'playlist' },
+    { name: 'Laporan', href: '/report', page: 'report' },
 ];
 
 const sidebarStorageKey = 'bismillah-sidebar-collapsed';
@@ -209,6 +235,7 @@ onBeforeUnmount(() => {
                             :aria-current="props.activePage === item.page ? 'page' : undefined"
                         >
                             <span class="nav-icon">{{ item.icon }}</span>{{ item.name }}
+                            <span v-if="item.badge" class="nav-badge">{{ item.badge }}</span>
                             <span v-if="item.page === 'timeline'" class="nav-count">{{ navigation.remaining_tasks }}</span>
                         </Link>
                         <a v-else class="nav-link" :href="item.href">
@@ -227,8 +254,9 @@ onBeforeUnmount(() => {
                     <span><strong>{{ navigation.user_name }}</strong><small>Pemilik rencana</small></span>
                 </div>
                 <div class="account-links">
+                    <a href="/account/partner">Ajak Pasangan</a>
                     <a href="/account/devices">Perangkat yang login</a>
-                    <form method="POST" action="/logout" @submit="resetDonationPrompt">
+                    <form method="POST" action="/logout" @submit="handleLogoutSubmit">
                         <input type="hidden" name="_token" :value="csrfToken">
                         <button type="submit" aria-label="Logout dari akun">Logout</button>
                     </form>
@@ -251,7 +279,7 @@ onBeforeUnmount(() => {
                         <path d="M4 7h16M4 12h16M4 17h16"></path>
                     </svg>
                 </button>
-                <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : 'Timeline' }}</strong></div>
+                <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : props.activePage === 'partner' ? 'Ajak Pasangan' : props.activePage === 'report' ? 'Laporan' : 'Timeline' }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ navigation.today }}</span>
                     <NotificationBell />
@@ -269,6 +297,7 @@ onBeforeUnmount(() => {
             <section class="page-content">
                 <slot />
             </section>
+            <AdSenseUnit :adsense="page.props.adsense" />
             <footer class="app-footer">
                 <span>Direncanakan dengan hati <span class="heart">♥</span></span>
                 <span>Data tersimpan di akunmu</span>
@@ -311,8 +340,15 @@ onBeforeUnmount(() => {
                     >{{ item.name }}</Link>
                     <a v-else :href="item.href">{{ item.name }}</a>
                 </template>
+                <a
+                    href="/account/partner"
+                    :class="{ active: props.activePage === 'partner' }"
+                    :aria-current="props.activePage === 'partner' ? 'page' : undefined"
+                >
+                    Ajak Pasangan <span class="nav-badge">NEW</span>
+                </a>
                 <a :href="businessHelpHref">Bantuan Bisnis</a>
-                <form method="POST" action="/logout" @submit="resetDonationPrompt">
+                <form method="POST" action="/logout" @submit="handleLogoutSubmit">
                     <input type="hidden" name="_token" :value="csrfToken">
                     <button type="submit" aria-label="Logout dari akun">Logout</button>
                 </form>

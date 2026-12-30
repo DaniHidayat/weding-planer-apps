@@ -15,6 +15,8 @@ const props = withDefaults(defineProps<{
         userMonitoring?: string;
         notifications?: string;
         users: string;
+        weddings?: string;
+        proOrders?: string;
         weddingOrganizerInquiries?: string;
         banners?: string;
         settings: string;
@@ -111,6 +113,18 @@ function usesInertia(key: string): boolean {
                     :aria-current="props.activePage === 'organizer-inquiries' ? 'page' : undefined"
                 >Prospek Wedding Organizer</Link>
                 <p>AKUN</p>
+                <a
+                    v-if="props.urls.weddings"
+                    :class="{ active: props.activePage === 'weddings' }"
+                    :href="props.urls.weddings"
+                    :aria-current="props.activePage === 'weddings' ? 'page' : undefined"
+                >Status Pro</a>
+                <a
+                    v-if="props.urls.proOrders"
+                    :class="{ active: props.activePage === 'pro-orders' }"
+                    :href="props.urls.proOrders"
+                    :aria-current="props.activePage === 'pro-orders' ? 'page' : undefined"
+                >Order Pro</a>
                 <a
                     :class="{ active: props.activePage === 'users' }"
                     :href="props.urls.users"

@@ -75,11 +75,6 @@ const props = defineProps<{
     };
     donationUrl: string | null;
     donationPromptEnabled: boolean;
-    adsense: {
-        enabled: boolean;
-        publisher_id: string;
-        slot_id: string;
-    };
     banners: BannerSlide[];
 }>();
 
@@ -593,18 +588,6 @@ onUnmounted(() => {
             <div><strong>Tarik napas, kamu sudah melangkah jauh.</strong><p>{{ metrics.gifts_done }} dari {{ metrics.gifts_total }} seserahan siap · {{ metrics.guests_total }} tamu sudah masuk daftar.</p></div>
             <span>✳</span>
         </div>
-
-        <aside v-if="adsense.enabled && adsense.publisher_id && adsense.slot_id" class="adsense-placement" data-adsense-container aria-label="Iklan" hidden>
-            <ins
-                class="adsbygoogle"
-                style="display:block;min-height:250px"
-                :data-ad-client="adsense.publisher_id"
-                :data-ad-slot="adsense.slot_id"
-                data-ad-format="auto"
-                data-full-width-responsive="true"
-                data-adsense-slot
-            ></ins>
-        </aside>
 
         <dialog
             v-if="donationPromptEnabled"

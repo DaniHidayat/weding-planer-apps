@@ -6,8 +6,51 @@ type CachedPage = {
     scrollY: number;
 };
 
+type SharedPageProps = {
+    auth?: {
+        user?: {
+            id?: string | number | null;
+        } | null;
+    };
+    weddingHasMultipleMembers?: unknown;
+};
+
 const pageCache = new Map<string, CachedPage>();
 const maxCachedPages = 12;
+let cacheOwnerKey: string | null = null;
+let cacheDisabled = false;
+
+function sharedProps(page: Page): SharedPageProps {
+    return page.props as SharedPageProps;
+}
+
+function ownerKey(page: Page): string {
+    const id = sharedProps(page).auth?.user?.id;
+    return id === null || id === undefined ? 'guest' : String(id);
+}
+
+function isMultiMemberWedding(page: Page): boolean {
+    return sharedProps(page).weddingHasMultipleMembers === true;
+}
+
+function syncCacheScope(page: Page): void {
+    const nextOwnerKey = ownerKey(page);
+
+    if (cacheOwnerKey !== null && cacheOwnerKey !== nextOwnerKey) {
+        pageCache.clear();
+    }
+
+    cacheOwnerKey = nextOwnerKey;
+    cacheDisabled = isMultiMemberWedding(page);
+
+    if (cacheDisabled) {
+        pageCache.clear();
+    }
+}
+
+export function clearInertiaPageCache(): void {
+    pageCache.clear();
+}
 
 function isPlannerPage(page: Page): boolean {
     return page.component.startsWith('Planner/');
@@ -60,7 +103,9 @@ function clearFlashStatus(page: Page): Page {
 }
 
 function cachePage(page: Page, scrollY: number): void {
-    if (!isPlannerPage(page)) {
+    syncCacheScope(page);
+
+    if (cacheDisabled || !isPlannerPage(page)) {
         return;
     }
 
@@ -90,6 +135,7 @@ export function installInertiaPageCache(initialPage: Page): void {
 
     router.on('navigate', (event) => {
         activePage = event.detail.page;
+        syncCacheScope(activePage);
         if (event.detail.type !== 'history') {
             cachePage(activePage, window.scrollY);
         }
@@ -97,6 +143,7 @@ export function installInertiaPageCache(initialPage: Page): void {
 
     router.on('clientVisit', (event) => {
         activePage = event.detail.page;
+        syncCacheScope(activePage);
     });
 
     router.on('success', (event) => {
@@ -106,8 +153,14 @@ export function installInertiaPageCache(initialPage: Page): void {
 
     router.on('before', (event) => {
         const { visit } = event.detail;
+        syncCacheScope(activePage);
 
         if (visit.method !== 'get') {
+            pageCache.clear();
+            return;
+        }
+
+        if (cacheDisabled) {
             pageCache.clear();
             return;
         }

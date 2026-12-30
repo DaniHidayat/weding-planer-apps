@@ -295,7 +295,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function verifyOtp(Request $request): JsonResponse
+    public function verifyOtp(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
             'phone' => ['required', 'string', 'max:30'],
@@ -341,7 +341,16 @@ class AuthController extends Controller
         $request->session()->put('login_ip', $request->ip());
         $request->session()->put('login_user_agent', Str::limit((string) $request->userAgent(), 500, ''));
 
-        return response()->json(['data' => ['id' => $user->id, 'name' => $user->name]]);
+        if ($request->expectsJson()) {
+            $intended = $request->session()->pull('url.intended');
+
+            return response()->json([
+                'data' => ['id' => $user->id, 'name' => $user->name],
+                'redirect_to' => $intended ?? route('dashboard'),
+            ]);
+        }
+
+        return redirect()->intended(route('dashboard'));
     }
 
     public function googleRedirect(): RedirectResponse

@@ -46,6 +46,8 @@
                 <p>PROSPEK</p>
                 <a class="{{ request()->routeIs('admin.wedding-organizer-inquiries.*') ? 'active' : '' }}" href="{{ route('admin.wedding-organizer-inquiries.index') }}">Prospek Wedding Organizer</a>
                 <p>AKUN</p>
+                <a class="{{ request()->routeIs('admin.weddings.*') ? 'active' : '' }}" href="{{ route('admin.weddings.index') }}">Status Pro</a>
+                <a class="{{ request()->routeIs('admin.pro-orders.*') ? 'active' : '' }}" href="{{ route('admin.pro-orders.index') }}">Order Pro</a>
                 <a class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">Manajemen user</a>
                 <a class="{{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings') }}">Pengaturan situs</a>
             </nav>
@@ -64,12 +66,12 @@
     <dialog id="delete-confirm-dialog" class="app-dialog delete-confirm-dialog" aria-labelledby="delete-confirm-title" aria-describedby="delete-confirm-message">
         <div class="delete-confirm-body">
             <span class="delete-confirm-icon" aria-hidden="true">!</span>
-            <p class="dialog-eyebrow">KONFIRMASI HAPUS</p>
+            <p id="delete-confirm-eyebrow" class="dialog-eyebrow">KONFIRMASI HAPUS</p>
             <h2 id="delete-confirm-title" class="dialog-title">Hapus data ini?</h2>
             <p id="delete-confirm-message" class="delete-confirm-message">Data yang dihapus tidak dapat dipulihkan. Pastikan Anda ingin melanjutkan.</p>
             <div class="dialog-actions delete-confirm-actions">
                 <button class="button button-quiet" type="button" data-cancel-delete>Batal</button>
-                <button class="button button-delete-confirm" type="button" data-confirm-delete>Ya, hapus</button>
+                <button id="delete-confirm-button" class="button button-delete-confirm" type="button" data-confirm-delete>Ya, hapus</button>
             </div>
         </div>
     </dialog>
@@ -80,6 +82,22 @@
     <script>
         const deleteDialog = document.getElementById('delete-confirm-dialog');
         let pendingDeleteForm = null;
+        const deleteDialogCopy = {
+            eyebrow: document.getElementById('delete-confirm-eyebrow'),
+            title: document.getElementById('delete-confirm-title'),
+            message: document.getElementById('delete-confirm-message'),
+            confirm: document.getElementById('delete-confirm-button'),
+        };
+        const defaultDeleteDialogCopy = Object.fromEntries(
+            Object.entries(deleteDialogCopy).map(([key, element]) => [key, element.textContent])
+        );
+
+        function applyDeleteDialogCopy(form) {
+            Object.entries(deleteDialogCopy).forEach(([key, element]) => {
+                const datasetKey = `confirm${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+                element.textContent = form.dataset[datasetKey] || defaultDeleteDialogCopy[key];
+            });
+        }
 
         document.addEventListener('change', (event) => {
             const input = event.target.closest('[data-image-preview-input]');
@@ -163,6 +181,7 @@
             if (form.dataset.deleteConfirmed !== 'true') {
                 event.preventDefault();
                 pendingDeleteForm = form;
+                applyDeleteDialogCopy(form);
                 deleteDialog.showModal();
                 return;
             }

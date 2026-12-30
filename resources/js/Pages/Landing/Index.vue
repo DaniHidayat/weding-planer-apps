@@ -870,7 +870,7 @@ onUnmounted(() => {
             </section>
 
             <section v-if="showLandingAd" class="mx-auto max-w-5xl px-5 lg:px-8" aria-label="Iklan">
-                <aside class="adsense-placement" data-adsense-container hidden>
+                <aside class="adsense-placement" data-adsense-container>
                     <p class="mb-1 text-center text-[9px] font-semibold uppercase tracking-[.24em] text-charcoal/30">Iklan</p>
                     <ins
                         class="adsbygoogle"

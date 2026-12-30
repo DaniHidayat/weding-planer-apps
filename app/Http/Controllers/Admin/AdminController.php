@@ -2,18 +2,25 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\MidtransException;
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
 use App\Models\City;
 use App\Models\GiftItemTemplate;
+use App\Models\ProOrder;
 use App\Models\User;
 use App\Models\VendorCatalog;
 use App\Models\VendorCategory;
 use App\Models\Wedding;
+use App\Services\MidtransService;
+use App\Services\ProOrderPaymentService;
 use App\Services\PushNotificationService;
 use App\Support\AppTheme;
 use App\Support\Device;
 use App\Support\FirebaseConfig;
+use App\Support\MidtransSettings;
+use App\Support\ProReportSettings;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -855,6 +862,8 @@ class AdminController extends Controller
             'notifications' => route('admin.notifications.index'),
             'weddingOrganizerInquiries' => route('admin.wedding-organizer-inquiries.index'),
             'banners' => route('admin.banners.index'),
+            'weddings' => route('admin.weddings.index'),
+            'proOrders' => route('admin.pro-orders.index'),
             'users' => route('admin.users.index'),
             'settings' => route('admin.settings'),
             'password' => route('account.password.edit'),
@@ -1540,6 +1549,8 @@ class AdminController extends Controller
             'aiAssistantEnabled' => $settings->has('ai_assistant_enabled')
                 ? $settings->get('ai_assistant_enabled') === '1'
                 : true,
+            'proReportSettings' => ProReportSettings::current(),
+            'midtransSettings' => MidtransSettings::current(),
             'firebaseSettings' => [
                 'api_key' => (string) $settings->get('firebase_api_key', ''),
                 'auth_domain' => (string) $settings->get('firebase_auth_domain', ''),
@@ -1713,6 +1724,97 @@ class AdminController extends Controller
         ]], ['key'], ['value', 'updated_at']);
 
         return redirect()->route('admin.settings')->with('status', 'Batas promo gratis berhasil diperbarui.');
+    }
+
+    public function updateProReportSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pro_report_price' => ['nullable', 'regex:/^\d{1,10}$/'],
+            'pro_report_payment_instructions' => ['nullable', 'string', 'max:2000'],
+            'pro_report_whatsapp_number' => ['nullable', 'string', 'regex:/^\+?[0-9][0-9\s().-]{7,19}$/'],
+        ]);
+
+        $whatsapp = trim((string) ($validated['pro_report_whatsapp_number'] ?? ''));
+        $digits = preg_replace('/\D+/', '', $whatsapp) ?? '';
+        if ($whatsapp !== '' && strlen($digits) < 9) {
+            throw ValidationException::withMessages([
+                'pro_report_whatsapp_number' => 'Nomor WhatsApp minimal 9 digit.',
+            ]);
+        }
+
+        $price = ltrim((string) ($validated['pro_report_price'] ?? ''), '0');
+        $priceValue = (int) $price;
+
+        if ($priceValue > 0 && $priceValue < 1000) {
+            throw ValidationException::withMessages([
+                'pro_report_price' => 'Harga Pro minimal Rp 1.000.',
+            ]);
+        }
+
+        if (MidtransSettings::isPaymentEnabled() && $priceValue < 1000) {
+            throw ValidationException::withMessages([
+                'pro_report_price' => 'Harga Pro minimal Rp 1.000 saat pembayaran otomatis aktif.',
+            ]);
+        }
+
+        $values = [
+            'pro_report_price' => $price,
+            'pro_report_payment_instructions' => trim((string) ($validated['pro_report_payment_instructions'] ?? '')),
+            'pro_report_whatsapp_number' => $whatsapp,
+        ];
+        $now = now();
+        $rows = collect($values)->map(fn (string $value, string $key): array => [
+            'id' => (string) Str::uuid(),
+            'key' => $key,
+            'value' => $value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->all();
+
+        DB::table('app_settings')->upsert($rows, ['key'], ['value', 'updated_at']);
+
+        return redirect()->route('admin.settings')->with('status', 'Pengaturan Laporan PDF Pro berhasil disimpan.');
+    }
+
+    public function updateMidtransSettings(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'midtrans_mode' => ['required', 'string', Rule::in(MidtransSettings::MODES)],
+            'midtrans_server_key' => ['nullable', 'string', 'max:255'],
+            'midtrans_client_key' => ['nullable', 'string', 'max:255'],
+            'midtrans_payment_enabled' => ['nullable', 'boolean'],
+        ]);
+
+        $mode = (string) $validated['midtrans_mode'];
+        $serverKey = trim((string) ($validated['midtrans_server_key'] ?? ''));
+        $clientKey = trim((string) ($validated['midtrans_client_key'] ?? ''));
+        $enabled = $request->boolean('midtrans_payment_enabled');
+        $current = MidtransSettings::current();
+        $modeChanged = MidtransSettings::keysMode() !== $mode;
+        $errors = [];
+
+        if ($modeChanged) {
+            if ($serverKey === '') {
+                $errors['midtrans_server_key'] = 'Server Key wajib diisi ulang saat mengganti mode.';
+            }
+            if ($clientKey === '') {
+                $errors['midtrans_client_key'] = 'Client Key wajib diisi ulang saat mengganti mode.';
+            } elseif ($current['client_key'] !== '' && $clientKey === $current['client_key']) {
+                $errors['midtrans_client_key'] = 'Client Key untuk mode baru wajib diisi ulang.';
+            }
+        }
+
+        if ($enabled && ProReportSettings::current()['price'] < 1000) {
+            $errors['midtrans_payment_enabled'] = 'Isi Harga Pro minimal Rp 1.000 sebelum mengaktifkan pembayaran.';
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        MidtransSettings::persist($mode, $serverKey !== '' ? $serverKey : null, $clientKey, $enabled);
+
+        return redirect()->route('admin.settings')->with('status', 'Pengaturan pembayaran Midtrans berhasil disimpan.');
     }
 
     public function updateWeddingOrganizerSettings(Request $request): RedirectResponse
@@ -2243,6 +2345,215 @@ class AdminController extends Controller
         $user->delete();
 
         return redirect()->route('admin.users.index')->with('status', 'Akun berhasil dihapus.');
+    }
+
+    public function weddings(Request $request): View
+    {
+        $validated = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ]);
+        $search = trim((string) ($validated['q'] ?? ''));
+        $phoneTerms = $this->phoneSearchTerms($search);
+
+        $weddings = Wedding::query()
+            ->with(['owner', 'members', 'proActivatedBy'])
+            ->when($search !== '', function (Builder $query) use ($search, $phoneTerms): void {
+                $query->where(function (Builder $weddings) use ($search, $phoneTerms): void {
+                    $weddings->whereHas('owner', function (Builder $owner) use ($search, $phoneTerms): void {
+                        $this->applyMemberSearch($owner, $search, $phoneTerms);
+                    })->orWhereHas('members', function (Builder $members) use ($search, $phoneTerms): void {
+                        $this->applyMemberSearch($members, $search, $phoneTerms);
+                    });
+                });
+            })
+            ->orderByDesc('created_at')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.weddings.index', [
+            'weddings' => $weddings,
+            'search' => $search,
+        ]);
+    }
+
+    public function activateWeddingPro(Request $request, Wedding $wedding): RedirectResponse
+    {
+        $validated = $request->validate([
+            'pro_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $note = trim((string) ($validated['pro_note'] ?? ''));
+        $adminId = $request->user()->id;
+
+        $activated = DB::transaction(function () use ($wedding, $adminId, $note): bool {
+            $lockedWedding = Wedding::query()->lockForUpdate()->findOrFail($wedding->id);
+            if ($lockedWedding->isPro()) {
+                if ($lockedWedding->pro_order_id === null) {
+                    return false;
+                }
+
+                // Jadikan Pro manual agar refund order otomatis tidak mencabutnya.
+                $lockedWedding->forceFill([
+                    'pro_activated_by' => $adminId,
+                    'pro_order_id' => null,
+                    'pro_note' => $note !== '' ? $note : null,
+                ])->save();
+
+                return true;
+            }
+
+            $lockedWedding->forceFill([
+                'pro_activated_at' => now(),
+                'pro_activated_by' => $adminId,
+                'pro_order_id' => null,
+                'pro_note' => $note !== '' ? $note : null,
+            ])->save();
+
+            return true;
+        });
+
+        $status = $activated
+            ? 'Status Pro berhasil diaktifkan untuk rencana pernikahan ini.'
+            : 'Rencana pernikahan ini sudah berstatus Pro.';
+
+        return redirect()->route('admin.weddings.index')->with('status', $status);
+    }
+
+    public function revokeWeddingPro(Wedding $wedding): RedirectResponse
+    {
+        $revoked = DB::transaction(function () use ($wedding): bool {
+            $lockedWedding = Wedding::query()->lockForUpdate()->findOrFail($wedding->id);
+            if (! $lockedWedding->isPro()) {
+                return false;
+            }
+
+            $lockedWedding->forceFill([
+                'pro_activated_at' => null,
+                'pro_activated_by' => null,
+                'pro_order_id' => null,
+                'pro_note' => null,
+            ])->save();
+
+            return true;
+        });
+
+        $status = $revoked
+            ? 'Status Pro berhasil dicabut dari rencana pernikahan ini.'
+            : 'Rencana pernikahan ini belum berstatus Pro.';
+
+        return redirect()->route('admin.weddings.index')->with('status', $status);
+    }
+
+    public function proOrders(Request $request): View
+    {
+        $validated = $request->validate([
+            'q' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ]);
+        $search = trim((string) ($validated['q'] ?? ''));
+        $statuses = [
+            ProOrder::STATUS_PENDING,
+            ProOrder::STATUS_PAID,
+            ProOrder::STATUS_FAILED,
+            ProOrder::STATUS_EXPIRED,
+            ProOrder::STATUS_REFUNDED,
+        ];
+        $status = trim((string) $request->query('status', ''));
+        if (! in_array($status, $statuses, true)) {
+            $status = '';
+        }
+
+        $orders = ProOrder::query()
+            ->with(['wedding.owner', 'wedding.members', 'user'])
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $orders) use ($search): void {
+                    $orders->where('order_id', 'like', "%{$search}%")
+                        ->orWhere('transaction_id', 'like', "%{$search}%")
+                        ->orWhereHas('user', function (Builder $user) use ($search): void {
+                            $user->where('name', 'like', "%{$search}%")
+                                ->orWhere('email', 'like', "%{$search}%");
+                        })
+                        ->orWhereHas('wedding', function (Builder $wedding) use ($search): void {
+                            $wedding->where('groom_name', 'like', "%{$search}%")
+                                ->orWhere('bride_name', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($status !== '', fn (Builder $query) => $query->where('status', $status))
+            ->orderByDesc('created_at')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.pro-orders.index', [
+            'orders' => $orders,
+            'search' => $search,
+            'status' => $status,
+            'statuses' => $statuses,
+        ]);
+    }
+
+    public function recheckProOrder(
+        ProOrder $order,
+        MidtransService $midtrans,
+        ProOrderPaymentService $payments,
+    ): RedirectResponse {
+        try {
+            $statusPayload = $midtrans->fetchTransactionStatus($order);
+            $updated = $payments->confirmAndApply($order, $statusPayload);
+        } catch (MidtransException $exception) {
+            return redirect()->route('admin.pro-orders.index')->withErrors([
+                'recheck' => $exception->getMessage(),
+            ]);
+        }
+
+        $midtransStatus = strtolower((string) ($updated->raw_notification['transaction_status'] ?? ''));
+        if ($midtransStatus === 'partial_refund') {
+            $message = 'Status order diperbarui: partial refund tercatat untuk ditinjau.';
+        } else {
+            $message = match ($updated->status) {
+                ProOrder::STATUS_PAID => 'Status order diperbarui: pembayaran berhasil dikonfirmasi.',
+                ProOrder::STATUS_FAILED => 'Status order diperbarui: pembayaran gagal.',
+                ProOrder::STATUS_EXPIRED => 'Status order diperbarui: pembayaran kedaluwarsa.',
+                ProOrder::STATUS_REFUNDED => 'Status order diperbarui: pembayaran dikembalikan.',
+                default => 'Status order diperbarui: pembayaran masih pending.',
+            };
+        }
+
+        return redirect()->route('admin.pro-orders.index')->with('status', $message);
+    }
+
+    private function applyMemberSearch(Builder $users, string $search, array $phoneTerms): void
+    {
+        $users->where(function (Builder $query) use ($search, $phoneTerms): void {
+            $query->where('email', 'like', "%{$search}%");
+            foreach ($phoneTerms as $phoneTerm) {
+                $query->orWhere('phone', 'like', "%{$phoneTerm}%");
+            }
+        });
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function phoneSearchTerms(string $search): array
+    {
+        if (! preg_match('/^\+?[0-9\s().-]{6,}$/', $search)) {
+            return [];
+        }
+
+        $digits = preg_replace('/\D+/', '', $search) ?? '';
+        if (strlen($digits) < 6) {
+            return [];
+        }
+
+        $terms = [$digits];
+        if (str_starts_with($digits, '0')) {
+            $terms[] = '62'.substr($digits, 1);
+        } elseif (str_starts_with($digits, '8')) {
+            $terms[] = '62'.$digits;
+        } elseif (str_starts_with($digits, '62')) {
+            $terms[] = '0'.substr($digits, 2);
+        }
+
+        return array_values(array_unique($terms));
     }
 
     private function validateMasterData(Request $request, string $section, ?string $id = null): array

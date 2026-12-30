@@ -412,9 +412,6 @@ class PlannerController extends Controller
                 ->whereIn('key', [
                     'donation_url',
                     'donation_prompt_enabled',
-                    'adsense_enabled',
-                    'adsense_publisher_id',
-                    'adsense_dashboard_slot_id',
                 ])
                 ->pluck('value', 'key');
             $timelineTasks = TimelineTask::query()
@@ -438,10 +435,6 @@ class PlannerController extends Controller
                         'overdue' => $daysUntilDue !== null && $daysUntilDue < 0,
                     ];
                 });
-            $adsenseEnabled = $dashboardSettings->get('adsense_enabled') === '1'
-                && (bool) $dashboardSettings->get('adsense_publisher_id')
-                && (bool) $dashboardSettings->get('adsense_dashboard_slot_id');
-
             return Inertia::render('Planner/Dashboard/Index', [
                 'wedding' => [
                     'bride_name' => $wedding->bride_name,
@@ -481,11 +474,6 @@ class PlannerController extends Controller
                 'donationPromptEnabled' => $dashboardSettings->has('donation_prompt_enabled')
                     ? $dashboardSettings->get('donation_prompt_enabled') === '1'
                     : true,
-                'adsense' => [
-                    'enabled' => $adsenseEnabled,
-                    'publisher_id' => $dashboardSettings->get('adsense_publisher_id', ''),
-                    'slot_id' => $dashboardSettings->get('adsense_dashboard_slot_id', ''),
-                ],
                 'banners' => Banner::query()
                     ->live()
                     ->forCity($wedding->venue_city_id)

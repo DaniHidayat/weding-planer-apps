@@ -35,7 +35,7 @@
 <body class="antialiased">
     @inertia
     @include('components.notification-permission-modal')
-    @unless (request()->routeIs('password.request', 'password.reset'))
+    @unless (request()->routeIs('password.request', 'password.reset', 'invite.*'))
         @include('components.ad-tracking', [
             'trackPageView' => request()->routeIs('login', 'register', 'verification.notice'),
             'hasAdSensePlacement' => $adSense['enabled']

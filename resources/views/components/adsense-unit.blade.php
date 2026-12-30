@@ -1,6 +1,6 @@
 @php($slotId = $adSense[$placement.'_slot_id'] ?? '')
 @if ($adSense['enabled'] && $adSense['publisher_id'] && $slotId)
-    <aside class="adsense-placement" data-adsense-container aria-label="Iklan" hidden>
+    <aside class="adsense-placement" data-adsense-container aria-label="Iklan">
         <ins
             class="adsbygoogle"
             style="display:block;min-height:250px"
