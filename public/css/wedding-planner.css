@@ -980,6 +980,26 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .dash-traffic .admin-traffic-legend { flex: 1 1 auto; min-width: 0; }
 .dash-visitors-chart { padding-top: 2px; }
 .dash-hourly-chart .admin-daily-visitors-column { min-width: 22px; flex: 1 0 22px; }
+.dash-user-growth-head { align-items: flex-end; }
+.dash-growth-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.dash-growth-field { display: grid; gap: 4px; }
+.dash-growth-field span { color: var(--muted); font-size: 9px; font-weight: 700; }
+.dash-growth-field input { height: 34px; min-width: 132px; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
+.dash-growth-field input:focus { border-color: var(--sage); outline: 2px solid rgba(138,154,91,.24); outline-offset: 1px; }
+.dash-growth-error { margin: -4px 0 12px; padding: 7px 10px; border-radius: 8px; background: #f8eceb; color: #a95f58; font-size: 10px; font-weight: 600; }
+.dash-growth-overview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.dash-growth-overview .dash-mini-stats { flex-wrap: wrap; gap: 14px 20px; }
+.dash-growth-overview .dash-mini-stats em { color: var(--muted); font-size: 9px; font-style: normal; font-weight: 500; }
+.dash-growth-empty { margin: 0 0 12px; }
+.dash-growth-chart { display: flex; align-items: flex-end; gap: 5px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: thin; }
+.dash-growth-column { display: flex; min-width: 26px; flex: 1 0 26px; flex-direction: column; align-items: center; gap: 5px; }
+.dash-growth-column strong { color: var(--ink); font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dash-growth-column.is-zero strong { color: var(--muted); font-weight: 500; }
+.dash-growth-track { display: flex; width: 100%; height: 142px; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--line); background: linear-gradient(to top, rgba(233,236,229,.75) 1px, transparent 1px) 0 0 / 100% 25%; }
+.dash-growth-track span { display: block; width: min(18px, 72%); border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #9bb07f, var(--sage)); transition: height .2s ease; }
+.dash-growth-column.is-zero .dash-growth-track span { background: var(--line); }
+.dash-growth-column:hover strong { color: var(--sage-dark); }
+.dash-growth-column small { color: var(--muted); font-size: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dash-daily-sources { display: grid; gap: 0; max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 11px; }
 .dash-daily-source-row { display: grid; grid-template-columns: 56px 44px minmax(0,1fr); align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 10px; }
 .dash-daily-source-row:last-child { border-bottom: 0; }
@@ -1049,6 +1069,11 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .dash-device-block + .dash-device-block { padding-left: 0; padding-top: 16px; border-left: 0; border-top: 1px solid var(--line); }
   .dash-mini-stats { gap: 12px; }
   .dash-panel { padding: 14px; }
+  .dash-user-growth-head { align-items: stretch; }
+  .dash-growth-filter { width: 100%; }
+  .dash-growth-field { flex: 1 1 130px; }
+  .dash-growth-field input { width: 100%; min-width: 0; }
+  .dash-growth-track { height: 118px; }
 }
 .admin-notice { margin-top: 15px; }
 .admin-notice p { margin: 6px 0 13px; color: var(--muted); font-size: 12px; }
@@ -1345,6 +1370,7 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   body.admin-dashboard-print-mode .admin-topbar,
   body.admin-dashboard-print-mode .dash-hero-actions,
   body.admin-dashboard-print-mode .dash-period-filter,
+  body.admin-dashboard-print-mode .dash-growth-filter,
   body.admin-dashboard-print-mode .toast-region { display: none !important; }
   body.admin-dashboard-print-mode .admin-main { margin: 0; background: #fff; }
   body.admin-dashboard-print-mode .admin-content { width: 100%; max-width: none; margin: 0; padding: 0; }

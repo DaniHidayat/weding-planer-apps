@@ -40,7 +40,7 @@ class AdminController extends Controller
         'budget-scenarios' => 'Skenario anggaran',
     ];
 
-    public function dashboard(): InertiaResponse
+    public function dashboard(Request $request): InertiaResponse
     {
         return Inertia::render('Admin/Dashboard/Index', [
             'counts' => [
@@ -52,7 +52,7 @@ class AdminController extends Controller
                 'gift_templates' => GiftItemTemplate::query()->count(),
                 'budget_scenarios' => DB::table('budget_scenarios')->count(),
             ],
-            'analytics' => $this->dashboardAnalytics(),
+            'analytics' => $this->dashboardAnalytics($request),
             'sections' => $this->adminSections(),
             'urls' => $this->adminUrls(),
             'userName' => auth()->user()?->name ?? '',
@@ -907,7 +907,7 @@ class AdminController extends Controller
         ]);
     }
 
-    private function dashboardAnalytics(): array
+    private function dashboardAnalytics(Request $request): array
     {
         $now = now();
         $currentMonth = $now->copy()->startOfMonth();
@@ -952,6 +952,75 @@ class AdminController extends Controller
         });
 
         $today = $now->toDateString();
+        $todayDate = $now->copy()->startOfDay();
+        $defaultGrowthEnd = $todayDate->copy();
+        $defaultGrowthStart = $todayDate->copy()->subDays(29);
+        $growthStart = $this->parseDashboardDate($request->query('growth_start'));
+        $growthEnd = $this->parseDashboardDate($request->query('growth_end'));
+
+        if ($growthStart === null && $growthEnd === null) {
+            $growthStart = $defaultGrowthStart->copy();
+            $growthEnd = $defaultGrowthEnd->copy();
+        } else {
+            $growthEnd ??= $defaultGrowthEnd->copy();
+            $growthStart ??= $growthEnd->copy()->subDays(29);
+        }
+
+        if ($growthStart->gt($todayDate)) {
+            $growthStart = $defaultGrowthStart->copy();
+        }
+        if ($growthEnd->gt($todayDate)) {
+            $growthEnd = $todayDate->copy();
+        }
+        if ($growthStart->gt($growthEnd)) {
+            [$growthStart, $growthEnd] = [$growthEnd, $growthStart];
+        }
+        if ($growthStart->diffInDays($growthEnd) > 365) {
+            $growthStart = $growthEnd->copy()->subDays(365);
+        }
+
+        $formatGrowthDate = static fn (Carbon $date): string => $date->format('d').' '.$monthNames[(int) $date->format('n')].' '.$date->format('Y');
+        $growthRangeStart = $growthStart->copy()->startOfDay();
+        $growthRangeEnd = $growthEnd->copy()->endOfDay();
+        $accountsBeforeGrowthRange = User::query()
+            ->where('created_at', '<', $growthRangeStart)
+            ->count();
+        $growthAccountCounts = User::query()
+            ->whereBetween('created_at', [$growthRangeStart, $growthRangeEnd])
+            ->get(['created_at'])
+            ->countBy(fn (User $user): string => $user->created_at->format('Y-m-d'));
+        $growthDayCount = (int) $growthRangeStart->diffInDays($growthRangeEnd->copy()->startOfDay()) + 1;
+        $maxDailyAccounts = max(1, (int) $growthAccountCounts->max());
+        $runningAccounts = $accountsBeforeGrowthRange;
+        $userGrowthDaily = collect(range(0, $growthDayCount - 1))
+            ->map(function (int $offset) use ($growthRangeStart, $growthAccountCounts, $maxDailyAccounts, &$runningAccounts, $formatGrowthDate): array {
+                $date = $growthRangeStart->copy()->addDays($offset);
+                $dateKey = $date->toDateString();
+                $count = (int) $growthAccountCounts->get($dateKey, 0);
+                $runningAccounts += $count;
+
+                return [
+                    'date' => $dateKey,
+                    'label' => $date->format('d/m'),
+                    'range_label' => $formatGrowthDate($date),
+                    'count' => $count,
+                    'total_accounts' => $runningAccounts,
+                    'height' => $count > 0 ? (int) max(5, round($count / $maxDailyAccounts * 100)) : 0,
+                ];
+            });
+        $growthNewAccounts = (int) $growthAccountCounts->sum();
+        $growthPeakCount = (int) $growthAccountCounts->max();
+        $growthPeakDateKey = $growthPeakCount > 0
+            ? $growthAccountCounts
+                ->filter(fn (int $count): bool => $count === $growthPeakCount)
+                ->keys()
+                ->sort()
+                ->first()
+            : null;
+        $growthPeakLabel = $growthPeakDateKey !== null
+            ? $formatGrowthDate(Carbon::parse($growthPeakDateKey))
+            : null;
+
         $upcomingEnd = $currentMonth->copy()->addMonths(6)->subDay();
         $upcomingWeddingCounts = Wedding::query()
             ->whereBetween('wedding_date', [$today, $upcomingEnd->toDateString()])
@@ -993,7 +1062,7 @@ class AdminController extends Controller
             ->groupBy('visitor_date')
             ->pluck('visitor_count', 'visitor_date');
 
-        $period = (string) request()->query('period', 'daily');
+        $period = (string) $request->query('period', 'daily');
         if (! in_array($period, ['daily', 'weekly', 'monthly'], true)) {
             $period = 'daily';
         }
@@ -1166,7 +1235,7 @@ class AdminController extends Controller
                 ];
             });
 
-        $countryRange = (string) request()->query('country_range', '30d');
+        $countryRange = (string) $request->query('country_range', '30d');
         if (! in_array($countryRange, ['today', '7d', '30d'], true)) {
             $countryRange = '30d';
         }
@@ -1226,7 +1295,7 @@ class AdminController extends Controller
             ];
         });
 
-        $deviceRange = (string) request()->query('device_range', '30d');
+        $deviceRange = (string) $request->query('device_range', '30d');
         if (! in_array($deviceRange, ['today', '7d', '30d'], true)) {
             $deviceRange = '30d';
         }
@@ -1326,6 +1395,27 @@ class AdminController extends Controller
                 'cities_in_use' => Wedding::query()->whereNotNull('venue_city_id')->distinct()->count('venue_city_id'),
             ],
             'growth' => $growth,
+            'user_growth' => [
+                'period' => [
+                    'start' => $growthStart->toDateString(),
+                    'end' => $growthEnd->toDateString(),
+                    'label' => $formatGrowthDate($growthStart).' - '.$formatGrowthDate($growthEnd),
+                    'days' => $growthDayCount,
+                    'default_start' => $defaultGrowthStart->toDateString(),
+                    'default_end' => $defaultGrowthEnd->toDateString(),
+                    'max_end' => $todayDate->toDateString(),
+                    'is_default' => $growthStart->toDateString() === $defaultGrowthStart->toDateString()
+                        && $growthEnd->toDateString() === $defaultGrowthEnd->toDateString(),
+                ],
+                'daily' => $userGrowthDaily,
+                'summary' => [
+                    'new_accounts' => $growthNewAccounts,
+                    'total_accounts' => $accountsBeforeGrowthRange + $growthNewAccounts,
+                    'average_per_day' => $growthDayCount > 0 ? round($growthNewAccounts / $growthDayCount, 1) : 0.0,
+                    'peak_count' => $growthPeakCount,
+                    'peak_label' => $growthPeakLabel,
+                ],
+            ],
             'upcoming_months' => $upcomingMonths,
             'top_cities' => $topCities,
             'daily_visitors' => $dailyVisitors,
@@ -1382,6 +1472,21 @@ class AdminController extends Controller
                 'generated_at' => now()->toIso8601String(),
             ],
         ];
+    }
+
+    private function parseDashboardDate(mixed $value): ?Carbon
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::createFromFormat('!Y-m-d', $value);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $date instanceof Carbon && $date->format('Y-m-d') === $value ? $date : null;
     }
 
     /**
