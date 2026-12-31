@@ -137,6 +137,88 @@ const showLandingAd = computed(() => props.adSense.enabled
     && props.adSense.publisherId !== ''
     && props.adSense.landingSlotId !== '');
 
+const budgetCalculatorDefaults = { budget: 70_000_000, guests: 460 };
+const budgetCalculatorMin = 0;
+const budgetCalculatorMax = 2_000_000_000;
+const budgetCalculatorStep = 500_000;
+const guestCalculatorMin = 0;
+const guestCalculatorMax = 2000;
+const guestCalculatorStep = 10;
+const calculatorBudget = ref(budgetCalculatorDefaults.budget);
+const calculatorGuests = ref(budgetCalculatorDefaults.guests);
+const calculatorAllocations = [
+    { key: 'catering', label: 'Katering', percent: 42, color: '#4e7c34' },
+    { key: 'venue', label: 'Gedung', percent: 15, color: '#7da657' },
+    { key: 'decor', label: 'Dekorasi', percent: 10, color: '#b8cfa1' },
+    { key: 'documentation', label: 'Dokumentasi', percent: 5, color: '#cfa31c' },
+    { key: 'planner', label: 'Jasa WO', percent: 4, color: '#e8c76c' },
+    { key: 'misc', label: 'Rias, hiburan, cadangan', percent: 24, color: '#e9bda7' },
+];
+const formatRupiah = (value: number): string => `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.max(0, Math.round(value)))}`;
+const calculatorBudgetLabel = computed(() => formatRupiah(calculatorBudget.value));
+const calculatorGuestsLabel = computed(() => `${new Intl.NumberFormat('id-ID').format(calculatorGuests.value)} orang`);
+const calculatorBudgetProgress = computed(() => ((calculatorBudget.value - budgetCalculatorMin) / (budgetCalculatorMax - budgetCalculatorMin)) * 100);
+const calculatorGuestProgress = computed(() => ((calculatorGuests.value - guestCalculatorMin) / (guestCalculatorMax - guestCalculatorMin)) * 100);
+const calculatorPerGuest = computed(() => {
+    if (calculatorGuests.value <= 0) {
+        return 0;
+    }
+
+    return Math.round((calculatorBudget.value / calculatorGuests.value) / 1000) * 1000;
+});
+const calculatorTier = computed(() => {
+    if (calculatorPerGuest.value <= 200_000) {
+        return 'Ekonomis';
+    }
+
+    if (calculatorPerGuest.value <= 500_000) {
+        return 'Menengah';
+    }
+
+    return 'Premium';
+});
+const calculatorSummary = computed(() => `${calculatorTier.value}, sekitar ${formatRupiah(calculatorPerGuest.value)} per tamu`);
+const calculatorRows = computed(() => calculatorAllocations.map((item) => {
+    const amount = Math.round((calculatorBudget.value * item.percent) / 100);
+
+    return { ...item, amount, amountLabel: formatRupiah(amount) };
+}));
+
+function clampCalculatorValue(value: number, min: number, max: number, step: number): number {
+    const stepped = Math.round(value / step) * step;
+
+    return Math.min(max, Math.max(min, stepped));
+}
+
+function setCalculatorBudget(value: number): void {
+    calculatorBudget.value = clampCalculatorValue(value, budgetCalculatorMin, budgetCalculatorMax, budgetCalculatorStep);
+}
+
+function adjustCalculatorBudget(delta: number): void {
+    setCalculatorBudget(calculatorBudget.value + delta);
+}
+
+function setCalculatorGuests(value: number): void {
+    calculatorGuests.value = clampCalculatorValue(value, guestCalculatorMin, guestCalculatorMax, guestCalculatorStep);
+}
+
+function adjustCalculatorGuests(delta: number): void {
+    setCalculatorGuests(calculatorGuests.value + delta);
+}
+
+function resetBudgetCalculator(): void {
+    calculatorBudget.value = budgetCalculatorDefaults.budget;
+    calculatorGuests.value = budgetCalculatorDefaults.guests;
+}
+
+function rangeTrackStyle(progress: number): Record<string, string> {
+    const clamped = Math.min(100, Math.max(0, progress));
+
+    return {
+        background: `linear-gradient(to right, #4e7c34 0%, #4e7c34 ${clamped}%, #e5eadb ${clamped}%, #e5eadb 100%)`,
+    };
+}
+
 interface DemoFeatureRow {
     title: string;
     meta: string;
@@ -515,6 +597,7 @@ const registerEventPositionLabels: Record<string, string> = {
     faq: 'FAQ',
     'demo-app': 'Demo aplikasi',
     'cara-kerja': 'Cara kerja',
+    kalkulator: 'Kalkulator budget',
     fitur: 'Fitur',
 };
 
@@ -636,6 +719,7 @@ onUnmounted(() => {
                         <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#fitur">Fitur</a>
                         <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#demo-app">Demo</a>
                         <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#cara-kerja">Cara kerja</a>
+                        <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#kalkulator">Kalkulator</a>
                         <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#paket">Paket</a>
                         <a class="rounded-full px-3.5 py-2.5 transition hover:bg-sage/10 hover:text-sage" href="#faq">FAQ</a>
                     </div>
@@ -663,6 +747,7 @@ onUnmounted(() => {
                         <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#fitur" @click="mobileMenuOpen = false">Fitur</a>
                         <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#demo-app" @click="mobileMenuOpen = false">Demo aplikasi</a>
                         <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#cara-kerja" @click="mobileMenuOpen = false">Cara kerja</a>
+                        <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#kalkulator" @click="mobileMenuOpen = false">Kalkulator</a>
                         <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#paket" @click="mobileMenuOpen = false">Paket</a>
                         <a class="rounded-2xl px-4 py-3 text-sm hover:bg-sage/10" href="#faq" @click="mobileMenuOpen = false">FAQ</a>
                         <div class="mt-1 border-t border-charcoal/5 pt-2">
@@ -866,6 +951,104 @@ onUnmounted(() => {
                         <p class="mt-3 text-sm leading-6 text-charcoal/60">Satu ingin menambah ini, yang lain sedang menjaga batas anggaran.</p>
                         <div class="mt-5 border-t border-charcoal/5 pt-4"><p class="text-[10px] font-bold tracking-wider text-sage">JADI LEBIH TERBUKA</p><p class="mt-2 text-sm leading-6 text-charcoal/65">Bandingkan skenario dan lihat konsekuensi pilihan dengan lebih jelas.</p></div>
                     </article>
+                </div>
+            </section>
+
+            <section id="kalkulator" class="relative overflow-hidden bg-[#f8f5ef] py-14 sm:py-20 lg:py-24" aria-labelledby="kalkulator-title">
+                <div class="pointer-events-none absolute -left-28 top-10 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgba(154,169,124,0.16),transparent_68%)]" aria-hidden="true"></div>
+                <div class="mx-auto grid max-w-7xl gap-10 px-5 lg:grid-cols-[.92fr_1.08fr] lg:items-center lg:gap-14 lg:px-8">
+                    <div class="relative">
+                        <h2 id="kalkulator-title" class="max-w-lg font-display text-3xl leading-tight tracking-tight text-charcoal sm:text-4xl lg:text-[2.65rem]">Hitung budget nikah dari awal</h2>
+                        <p class="mt-3 max-w-md text-sm leading-6 text-charcoal/60 sm:text-base">Geser budget dan jumlah tamunya, langsung kelihatan pembagiannya.</p>
+
+                        <div class="mt-8 space-y-7">
+                            <div>
+                                <div class="flex items-end justify-between gap-4">
+                                    <label for="landing-budget" class="text-sm font-medium text-charcoal/65">Budget</label>
+                                    <output for="landing-budget" class="font-display text-xl font-semibold leading-none text-charcoal sm:text-2xl">{{ calculatorBudgetLabel }}</output>
+                                </div>
+                                <div class="mt-4 flex items-center gap-3">
+                                    <button type="button" class="budget-stepper" :disabled="calculatorBudget <= budgetCalculatorMin" aria-label="Kurangi budget" @click="adjustCalculatorBudget(-budgetCalculatorStep)">−</button>
+                                    <input
+                                        id="landing-budget"
+                                        v-model.number="calculatorBudget"
+                                        class="budget-range"
+                                        type="range"
+                                        :min="budgetCalculatorMin"
+                                        :max="budgetCalculatorMax"
+                                        :step="budgetCalculatorStep"
+                                        :style="rangeTrackStyle(calculatorBudgetProgress)"
+                                    >
+                                    <button type="button" class="budget-stepper" :disabled="calculatorBudget >= budgetCalculatorMax" aria-label="Tambah budget" @click="adjustCalculatorBudget(budgetCalculatorStep)">+</button>
+                                </div>
+                                <div class="mt-2 flex items-center justify-between px-[3.25rem] text-[11px] text-charcoal/45">
+                                    <span>Rp0</span>
+                                    <span>Rp2 miliar</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex items-end justify-between gap-4">
+                                    <label for="landing-guests" class="text-sm font-medium text-charcoal/65">Jumlah tamu</label>
+                                    <output for="landing-guests" class="font-display text-xl font-semibold leading-none text-charcoal sm:text-2xl">{{ calculatorGuestsLabel }}</output>
+                                </div>
+                                <div class="mt-4 flex items-center gap-3">
+                                    <button type="button" class="budget-stepper" :disabled="calculatorGuests <= guestCalculatorMin" aria-label="Kurangi jumlah tamu" @click="adjustCalculatorGuests(-guestCalculatorStep)">−</button>
+                                    <input
+                                        id="landing-guests"
+                                        v-model.number="calculatorGuests"
+                                        class="budget-range"
+                                        type="range"
+                                        :min="guestCalculatorMin"
+                                        :max="guestCalculatorMax"
+                                        :step="guestCalculatorStep"
+                                        :style="rangeTrackStyle(calculatorGuestProgress)"
+                                    >
+                                    <button type="button" class="budget-stepper" :disabled="calculatorGuests >= guestCalculatorMax" aria-label="Tambah jumlah tamu" @click="adjustCalculatorGuests(guestCalculatorStep)">+</button>
+                                </div>
+                                <div class="mt-2 flex items-center justify-between px-[3.25rem] text-[11px] text-charcoal/45">
+                                    <span>0</span>
+                                    <span>2.000</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 border-t border-charcoal/10 pt-7">
+                            <h3 class="text-lg font-semibold text-charcoal">Mau yang lebih pas?</h3>
+                            <p class="mt-2 max-w-md text-sm leading-6 text-charcoal/60">Estimasi di aplikasi ikut menghitung rincian acara dan acuan harga. Cek dulu hasilnya, baru pakai kalau cocok.</p>
+                            <p class="mt-3 text-sm font-semibold text-charcoal">Ada di paket Pro dan Ultra.</p>
+                            <a :href="urls.register" class="mt-5 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#446f33] px-7 text-sm font-bold text-white transition hover:bg-[#375b29]">Buat akun</a>
+                        </div>
+                    </div>
+
+                    <div class="relative rounded-[2rem] border border-white/80 bg-white p-6 shadow-[0_32px_80px_-38px_rgba(45,45,45,.35)] sm:p-8 lg:p-10">
+                        <p class="text-sm text-charcoal/60">Kira-kira dibagi begini</p>
+                        <p class="mt-2 font-display text-4xl font-bold leading-none tracking-tight text-charcoal sm:text-5xl">{{ calculatorBudgetLabel }}</p>
+                        <p class="mt-3 text-sm font-medium text-charcoal/75">{{ calculatorSummary }}</p>
+
+                        <div class="mt-6 flex h-10 gap-1.5 overflow-hidden rounded-xl" aria-hidden="true">
+                            <span
+                                v-for="item in calculatorRows"
+                                :key="item.key"
+                                class="min-w-[6px] rounded-[9px]"
+                                :style="{ flexGrow: item.percent, flexBasis: 0, backgroundColor: item.color }"
+                            ></span>
+                        </div>
+
+                        <ul class="mt-7 divide-y divide-charcoal/10">
+                            <li v-for="item in calculatorRows" :key="item.key" class="grid grid-cols-[auto_1fr_auto_2.5rem] items-center gap-3 py-3.5 text-sm">
+                                <span class="h-2.5 w-4 rounded-[50%/60%_60%_40%_40%]" :style="{ backgroundColor: item.color }" aria-hidden="true"></span>
+                                <span class="min-w-0 text-charcoal/70">{{ item.label }}</span>
+                                <strong class="whitespace-nowrap text-right font-semibold tabular-nums text-charcoal">{{ item.amountLabel }}</strong>
+                                <span class="text-right tabular-nums text-charcoal/55">{{ item.percent }}%</span>
+                            </li>
+                        </ul>
+
+                        <p class="mt-6 text-xs leading-5 text-charcoal/55">
+                            Ini perkiraan, bukan harga dari vendor.
+                            <button type="button" class="ml-2 font-medium text-charcoal underline underline-offset-4 transition hover:text-sage" @click="resetBudgetCalculator">Balik ke contoh</button>
+                        </p>
+                    </div>
                 </div>
             </section>
 

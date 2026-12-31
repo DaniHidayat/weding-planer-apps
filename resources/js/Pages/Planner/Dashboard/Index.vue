@@ -526,6 +526,50 @@ onUnmounted(() => {
 
         <BannerSlider v-if="props.banners.length" :banners="props.banners" />
 
+        <section class="quick-access" aria-labelledby="quick-access-title" data-tour="dashboard-quick-access">
+            <div class="section-head">
+                <h2 id="quick-access-title" class="section-title">Akses cepat</h2>
+            </div>
+            <div class="quick-grid">
+                <Link class="quick-card" href="/savings">
+                    <span class="quick-icon tone-gold" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"></ellipse><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"></path><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"></path></svg>
+                    </span>
+                    <span>Tabungan</span>
+                </Link>
+                <Link class="quick-card" href="/budget">
+                    <span class="quick-icon tone-amber" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M6 3h12v17l-3-2-3 2-3-2-3 2V3z"></path><path d="M9 8h6M9 12h6"></path></svg>
+                    </span>
+                    <span>Pembayaran</span>
+                </Link>
+                <Link class="quick-card" href="/gifts">
+                    <span class="quick-icon tone-green" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="1.5"></rect><path d="M3 9h18M12 9v11"></path><path d="M12 9c-1.8-3.6-6-3.6-6-1 0 1.4 2 1 6 1zm0 0c1.8-3.6 6-3.6 6-1 0 1.4-2 1-6 1z"></path></svg>
+                    </span>
+                    <span>Seserahan</span>
+                </Link>
+                <Link class="quick-card" href="/playlist">
+                    <span class="quick-icon tone-purple" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"></path><circle cx="6.5" cy="18" r="2.5"></circle><circle cx="16.5" cy="16" r="2.5"></circle></svg>
+                    </span>
+                    <span>Musik</span>
+                </Link>
+                <Link class="quick-card" href="/guests">
+                    <span class="quick-icon tone-rose" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19c.4-3 2.5-5 5.5-5s5.1 2 5.5 5"></path><circle cx="17" cy="9" r="2.2"></circle><path d="M16 14c2.5.1 4.1 1.8 4.5 4.5"></path></svg>
+                    </span>
+                    <span>Tamu</span>
+                </Link>
+                <Link class="quick-card" href="/vendors">
+                    <span class="quick-icon tone-peach" aria-hidden="true">
+                        <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg>
+                    </span>
+                    <span>Paket vendor</span>
+                </Link>
+            </div>
+        </section>
+
         <div class="stats-grid" data-tour="dashboard-stats">
             <article class="card stat-card">
                 <div class="stat-top"><span class="stat-label">Anggaran terpakai</span><span class="stat-icon">▤</span></div>

@@ -60,6 +60,7 @@ const navigationGroups: Array<{
         name: string;
         href: string;
         icon: string;
+        tone: 'green' | 'gold' | 'blue' | 'purple' | 'peach' | 'rose';
         badge?: string;
         page?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'partner' | 'report';
     }>;
@@ -67,44 +68,44 @@ const navigationGroups: Array<{
     {
         name: 'WORKSPACE',
         items: [
-            { name: 'Dashboard', href: '/dashboard', icon: '⌂', page: 'dashboard' },
-            { name: 'Timeline', href: '/timeline', icon: '◷', page: 'timeline' },
+            { name: 'Dashboard', href: '/dashboard', icon: '⌂', tone: 'green', page: 'dashboard' },
+            { name: 'Timeline', href: '/timeline', icon: '◷', tone: 'blue', page: 'timeline' },
         ],
     },
     {
         name: 'KEUANGAN',
         items: [
-            { name: 'Skenario budget', href: '/scenarios', icon: '◈', page: 'scenarios' },
-            { name: 'Anggaran', href: '/budget', icon: '▤', page: 'budget' },
-            { name: 'Target tabungan', href: '/savings', icon: '◉', page: 'savings' },
+            { name: 'Skenario budget', href: '/scenarios', icon: '◈', tone: 'purple', page: 'scenarios' },
+            { name: 'Anggaran', href: '/budget', icon: '▤', tone: 'gold', page: 'budget' },
+            { name: 'Target tabungan', href: '/savings', icon: '◉', tone: 'gold', page: 'savings' },
         ],
     },
     {
         name: 'PERSIAPAN',
         items: [
-            { name: 'Seserahan', href: '/gifts', icon: '♧', page: 'gifts' },
-            { name: 'Administrasi', href: '/documents', icon: '▧', page: 'documents' },
-            { name: 'Vendor', href: '/vendors', icon: '✳', page: 'vendors' },
+            { name: 'Seserahan', href: '/gifts', icon: '♧', tone: 'green', page: 'gifts' },
+            { name: 'Administrasi', href: '/documents', icon: '▧', tone: 'blue', page: 'documents' },
+            { name: 'Vendor', href: '/vendors', icon: '✳', tone: 'peach', page: 'vendors' },
         ],
     },
     {
         name: 'HARI-H',
         items: [
-            { name: 'Daftar tamu', href: '/guests', icon: '♙', page: 'guests' },
-            { name: 'Rundown acara', href: '/rundown', icon: '☷', page: 'rundown' },
-            { name: 'Playlist', href: '/playlist', icon: '♫', page: 'playlist' },
+            { name: 'Daftar tamu', href: '/guests', icon: '♙', tone: 'rose', page: 'guests' },
+            { name: 'Rundown acara', href: '/rundown', icon: '☷', tone: 'blue', page: 'rundown' },
+            { name: 'Playlist', href: '/playlist', icon: '♫', tone: 'purple', page: 'playlist' },
         ],
     },
     {
         name: 'KOLABORASI',
         items: [
-            { name: 'Ajak Pasangan', href: '/account/partner', icon: '♡', badge: 'NEW', page: 'partner' },
+            { name: 'Ajak Pasangan', href: '/account/partner', icon: '♡', tone: 'rose', badge: 'NEW', page: 'partner' },
         ],
     },
     {
         name: 'LAPORAN',
         items: [
-            { name: 'Laporan', href: '/report', icon: '▦', badge: 'PREMIUM', page: 'report' },
+            { name: 'Laporan', href: '/report', icon: '▦', tone: 'purple', badge: 'PREMIUM', page: 'report' },
         ],
     },
 ];
@@ -242,18 +243,18 @@ onBeforeUnmount(() => {
                             :href="item.href"
                             :aria-current="props.activePage === item.page ? 'page' : undefined"
                         >
-                            <span class="nav-icon">{{ item.icon }}</span>{{ item.name }}
+                            <span class="nav-icon" :class="`tone-${item.tone}`" aria-hidden="true">{{ item.icon }}</span>{{ item.name }}
                             <span v-if="item.badge" class="nav-badge">{{ item.badge }}</span>
                             <span v-if="item.page === 'timeline'" class="nav-count">{{ navigation.remaining_tasks }}</span>
                         </Link>
                         <a v-else class="nav-link" :href="item.href">
-                            <span class="nav-icon">{{ item.icon }}</span>{{ item.name }}
+                            <span class="nav-icon" :class="`tone-${item.tone}`" aria-hidden="true">{{ item.icon }}</span>{{ item.name }}
                         </a>
                     </template>
                 </template>
                 <p class="nav-caption nav-caption-spaced">BANTUAN</p>
                 <a class="nav-link" :href="businessHelpHref">
-                    <span class="nav-icon" aria-hidden="true">?</span>Bantuan Bisnis
+                    <span class="nav-icon tone-blue" aria-hidden="true">?</span>Bantuan Bisnis
                 </a>
             </nav>
             <div class="sidebar-bottom">
