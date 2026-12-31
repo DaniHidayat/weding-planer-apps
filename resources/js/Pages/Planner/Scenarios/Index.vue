@@ -47,7 +47,7 @@ const walkthroughSteps: WalkthroughStep[] = [
     {
         target: '[data-tour="scenario-picker"]',
         title: 'Pilih total anggaran',
-        body: 'Klik salah satu kartu nominal untuk melihat rincian alokasi tiap pos pada skenario tersebut.',
+        body: 'Klik salah satu kartu nominal untuk melihat rincian alokasi tiap pos, atau pilih Atur sendiri untuk menentukan jumlahnya sendiri.',
     },
     {
         target: '[data-tour="scenario-detail"]',
@@ -65,12 +65,70 @@ const selectedScenario = computed(() => props.scenarios.find(
     (scenario) => scenario.id === props.selectedScenarioId,
 ) ?? props.scenarios[0] ?? null);
 
+const customActive = ref(false);
+const customAmount = ref(50_000_000);
+const customAmountMin = 1_000_000;
+const customAmountMax = 2_000_000_000;
+const customAmountPresets = [25_000_000, 50_000_000, 100_000_000, 150_000_000, 250_000_000];
+const customBaseScenario = computed<BudgetScenario | null>(() => {
+    if (!props.scenarios.length) {
+        return null;
+    }
+
+    return props.scenarios.reduce(
+        (largest, scenario) => (scenario.amount > largest.amount ? scenario : largest),
+        props.scenarios[0],
+    );
+});
+const customScenario = computed<BudgetScenario | null>(() => {
+    const base = customBaseScenario.value;
+    const rawAmount = Number(customAmount.value);
+
+    if (!base || !Number.isFinite(rawAmount)) {
+        return null;
+    }
+
+    const amount = Math.round(rawAmount);
+    if (amount < customAmountMin || amount > customAmountMax || base.amount <= 0 || base.items.length === 0) {
+        return null;
+    }
+
+    let allocated = 0;
+    const lastIndex = base.items.length - 1;
+    const items = base.items.map((item, index) => {
+        let itemAmount: number;
+        if (index === lastIndex) {
+            itemAmount = Math.max(0, amount - allocated);
+        } else {
+            itemAmount = Math.floor((amount * item.amount / base.amount) / 1000) * 1000;
+            allocated += itemAmount;
+        }
+
+        return {
+            id: `custom-${index}`,
+            label: item.label,
+            amount: itemAmount,
+            sort_order: index,
+        };
+    });
+
+    return {
+        id: 'custom',
+        name: `Skenario ${formatMoney(amount)}`,
+        amount,
+        items,
+    };
+});
+const detailScenario = computed<BudgetScenario | null>(() => (
+    customActive.value ? customScenario.value : selectedScenario.value
+));
+
 // Draft pilihan pada dropdown (belum diterapkan sampai tombol "Bandingkan" ditekan).
 const compareSelection = ref<[string, string]>(getCompareSelection(props.compareIds));
 // Pilihan yang benar-benar sedang ditampilkan sebagai hasil perbandingan.
 const appliedCompareIds = ref<[string, string]>(getCompareSelection(props.compareIds));
 const confirmed = ref(false);
-const applyForm = useForm({});
+const applyForm = useForm<{ amount: number | null }>({ amount: null });
 
 const comparedScenarios = computed<BudgetScenario[]>(() => {
     const seen = new Set<string>();
@@ -204,12 +262,29 @@ function updateComparison(): void {
     });
 }
 
+function selectCustomScenario(): void {
+    customActive.value = true;
+    confirmed.value = false;
+}
+
+function selectPresetScenario(): void {
+    customActive.value = false;
+    confirmed.value = false;
+}
+
 function applySelectedScenario(): void {
-    if (!selectedScenario.value || !confirmed.value || applyForm.processing) {
+    const scenario = detailScenario.value;
+    if (!scenario || !confirmed.value || applyForm.processing) {
         return;
     }
 
-    applyForm.post(`/planner/budget-scenarios/${selectedScenario.value.id}`);
+    if (customActive.value) {
+        applyForm.amount = scenario.amount;
+        applyForm.post('/planner/budget-scenarios/custom');
+        return;
+    }
+
+    applyForm.post(`/planner/budget-scenarios/${scenario.id}`);
 }
 </script>
 
@@ -242,7 +317,7 @@ function applySelectedScenario(): void {
                         <h2 id="scenario-picker-title" class="section-title">Pilih total anggaran</h2>
                         <p class="page-subtitle">Pilih satu nominal untuk melihat rincian alokasinya.</p>
                     </div>
-                    <span class="status-badge">{{ scenarios.length }} pilihan</span>
+                    <span class="status-badge">{{ scenarios.length + 1 }} pilihan</span>
                 </div>
 
                 <nav class="scenario-tabs" aria-label="Pilihan skenario budget">
@@ -250,29 +325,76 @@ function applySelectedScenario(): void {
                         v-for="scenario in scenarios"
                         :key="scenario.id"
                         class="scenario-tab"
-                        :class="{ active: selectedScenario.id === scenario.id }"
+                        :class="{ active: !customActive && selectedScenario.id === scenario.id }"
                         :href="scenarioHref(scenario.id)"
-                        :aria-current="selectedScenario.id === scenario.id ? 'page' : undefined"
+                        :aria-current="!customActive && selectedScenario.id === scenario.id ? 'page' : undefined"
+                        @click="selectPresetScenario"
                     >
                         <span class="scenario-tab-name">{{ displayScenarioName(scenario) }}</span>
                         <strong class="scenario-tab-amount">{{ formatMoney(scenario.amount) }}</strong>
-                        <span class="scenario-tab-status">{{ selectedScenario.id === scenario.id ? 'Sedang dipilih' : 'Lihat rincian' }}</span>
+                        <span class="scenario-tab-status">{{ !customActive && selectedScenario.id === scenario.id ? 'Sedang dipilih' : 'Lihat rincian' }}</span>
                     </Link>
+                    <button
+                        type="button"
+                        class="scenario-tab scenario-tab-custom"
+                        :class="{ active: customActive }"
+                        :aria-pressed="customActive"
+                        @click="selectCustomScenario"
+                    >
+                        <span class="scenario-tab-name">Atur sendiri</span>
+                        <strong class="scenario-tab-amount">{{ customScenario ? formatMoney(customScenario.amount) : 'Pilih nominal' }}</strong>
+                        <span class="scenario-tab-status">{{ customActive ? 'Sedang dipilih' : 'Tentukan nominal' }}</span>
+                    </button>
                 </nav>
+
+                <div v-if="customActive" class="custom-scenario-panel">
+                    <div class="custom-scenario-field">
+                        <label for="custom-scenario-amount">Jumlah anggaran sendiri</label>
+                        <span class="custom-scenario-input">
+                            <span aria-hidden="true">Rp</span>
+                            <input
+                                id="custom-scenario-amount"
+                                v-model.number="customAmount"
+                                type="number"
+                                inputmode="numeric"
+                                :min="customAmountMin"
+                                :max="customAmountMax"
+                                step="500000"
+                                required
+                            >
+                        </span>
+                    </div>
+                    <div class="custom-scenario-presets" aria-label="Pilihan cepat nominal">
+                        <button
+                            v-for="preset in customAmountPresets"
+                            :key="preset"
+                            type="button"
+                            class="custom-preset"
+                            :class="{ active: Number(customAmount) === preset }"
+                            @click="customAmount = preset"
+                        >{{ formatMoney(preset) }}</button>
+                    </div>
+                    <p v-if="!customScenario" class="custom-amount-error">
+                        Masukkan nominal antara {{ formatMoney(customAmountMin) }} dan {{ formatMoney(customAmountMax) }}.
+                    </p>
+                    <p v-else class="custom-scenario-hint">
+                        Pembagian mengikuti proporsi skenario {{ formatMoney(customBaseScenario?.amount ?? 0) }}.
+                    </p>
+                </div>
             </section>
 
-            <section class="card scenario-card" data-tour="scenario-detail">
+            <section v-if="detailScenario" class="card scenario-card" data-tour="scenario-detail">
                 <div>
                     <div class="section-head">
                         <div>
                             <div class="tiny-label">RINCIAN ALOKASI</div>
-                            <h2 class="section-title">{{ selectedScenario.name }}</h2>
+                            <h2 class="section-title">{{ detailScenario.name }}</h2>
                         </div>
-                        <span class="status-badge done">{{ selectedScenario.items.length }} pos</span>
+                        <span class="status-badge done">{{ detailScenario.items.length }} pos</span>
                     </div>
 
                     <div
-                        v-for="(item, index) in selectedScenario.items"
+                        v-for="(item, index) in detailScenario.items"
                         :key="item.id"
                         class="scenario-item"
                     >
@@ -280,29 +402,29 @@ function applySelectedScenario(): void {
                         <strong>{{ item.label }}</strong>
                         <small>{{ formatMoney(item.amount) }}</small>
                         <div class="scenario-bar">
-                            <span :style="{ width: `${selectedScenario.amount ? item.amount / selectedScenario.amount * 100 : 0}%` }"></span>
+                            <span :style="{ width: `${detailScenario.amount ? item.amount / detailScenario.amount * 100 : 0}%` }"></span>
                         </div>
                     </div>
 
                     <div class="divider"></div>
                     <div class="budget-total-row">
                         <strong>Total alokasi</strong>
-                        <strong>{{ formatMoney(selectedScenario.amount) }}</strong>
+                        <strong>{{ formatMoney(detailScenario.amount) }}</strong>
                     </div>
                 </div>
 
                 <aside class="scenario-summary">
                     <div class="tiny-label">TOTAL ANGGARAN TERPILIH</div>
-                    <div class="scenario-amount">{{ formatMoney(selectedScenario.amount) }}</div>
+                    <div class="scenario-amount">{{ formatMoney(detailScenario.amount) }}</div>
                     <p class="page-subtitle scenario-disclaimer">
-                        Menerapkan <strong>{{ selectedScenario.name }}</strong> akan mengganti item anggaran saat ini dan menghapus catatan pembayarannya. Daftar seserahan template hanya ditambahkan saat pertama kali diterapkan.
+                        Menerapkan <strong>{{ detailScenario.name }}</strong> akan mengganti item anggaran saat ini dan menghapus catatan pembayarannya. Daftar seserahan template hanya ditambahkan saat pertama kali diterapkan.
                     </p>
                     <form @submit.prevent="applySelectedScenario">
                         <label class="scenario-confirm">
                             <input v-model="confirmed" type="checkbox" required>
                             Saya paham item anggaran dan catatan pembayaran saat ini akan diganti.
                         </label>
-                        <button class="button button-primary" type="submit" :disabled="applyForm.processing">
+                        <button class="button button-primary" type="submit" :disabled="applyForm.processing || !confirmed">
                             {{ applyForm.processing ? 'Menerapkan…' : '✦ Terapkan ke anggaran' }}
                         </button>
                     </form>

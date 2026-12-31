@@ -32,10 +32,101 @@
     animation-delay: 0.58s;
 }
 
+@keyframes desktop-device-layer-cycle {
+    0%,
+    34% {
+        z-index: 10;
+    }
+    50%,
+    84% {
+        z-index: 30;
+    }
+    100% {
+        z-index: 10;
+    }
+}
+
+@keyframes mobile-device-layer-cycle {
+    0%,
+    34% {
+        z-index: 30;
+    }
+    50%,
+    84% {
+        z-index: 10;
+    }
+    100% {
+        z-index: 30;
+    }
+}
+
+@keyframes desktop-device-screen-cycle {
+    0%,
+    34%,
+    100% {
+        scale: 0.985;
+        translate: -3px 4px;
+        opacity: 0.92;
+    }
+    50%,
+    84% {
+        scale: 1.01;
+        translate: 0 0;
+        opacity: 1;
+    }
+}
+
+@keyframes mobile-device-screen-cycle {
+    0%,
+    34%,
+    100% {
+        scale: 1.02;
+        translate: 0 -2px;
+        opacity: 1;
+    }
+    50%,
+    84% {
+        scale: 0.97;
+        translate: 5px 7px;
+        opacity: 0.86;
+    }
+}
+
+.device-desktop-layer {
+    z-index: 10;
+    animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards,
+        desktop-device-layer-cycle 8s cubic-bezier(0.4, 0, 0.2, 1) 1s infinite;
+}
+
+.device-mobile-layer {
+    z-index: 30;
+    animation: hero-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.34s forwards,
+        mobile-device-layer-cycle 8s cubic-bezier(0.4, 0, 0.2, 1) 1s infinite;
+}
+
+.demo-device-screen {
+    animation: desktop-device-screen-cycle 8s cubic-bezier(0.4, 0, 0.2, 1) 1s infinite;
+}
+
+.device-mobile-layer .demo-device-screen {
+    animation-name: mobile-device-screen-cycle;
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .hero-reveal {
+    .hero-reveal,
+    .device-desktop-layer,
+    .device-mobile-layer,
+    .demo-device-screen {
         opacity: 1;
         animation: none;
+    }
+
+    .device-desktop-layer {
+        z-index: 10;
+    }
+
+    .device-mobile-layer {
+        z-index: 20;
     }
 }
 

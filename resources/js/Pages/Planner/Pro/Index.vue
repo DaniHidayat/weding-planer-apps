@@ -56,14 +56,13 @@ const showPricing = computed(() => !props.isPro && !props.pricing.coming_soon);
 const showInstructions = computed(() => showPricing.value && props.pricing.payment_instructions.trim() !== '');
 const showWhatsapp = computed(() => showPricing.value && props.pricing.whatsapp_url !== '');
 
-// Daftar keunggulan Paket Premium — silakan ubah teks di sini.
-const premiumBenefits: string[] = [
-    'Laporan pernikahan PDF lengkap dan rapi',
-    'Unduh laporan kapan saja tanpa batas',
-    'Akses untuk pemilik dan pasangan',
-    'Bisa dibagikan ke keluarga atau Wedding Organizer',
-    'Aktivasi otomatis setelah pembayaran terkonfirmasi',
-    'Pembayaran aman via Midtrans',
+const premiumBenefits: Array<{ label: string; icon: 'file' | 'download' | 'users' | 'share' | 'check' | 'clock' }> = [
+    { label: 'Laporan pernikahan PDF lengkap dan rapi', icon: 'file' },
+    { label: 'Unduh laporan kapan saja tanpa batas', icon: 'download' },
+    { label: 'Akses untuk pemilik dan pasangan', icon: 'users' },
+    { label: 'Bisa dibagikan ke keluarga atau Wedding Organizer', icon: 'share' },
+    { label: 'Status Premium aktif setelah pembayaran terkonfirmasi', icon: 'check' },
+    { label: 'Pembayaran fleksibel dengan metode yang tersedia', icon: 'clock' },
 ];
 
 const isProcessing = ref(false);
@@ -380,14 +379,14 @@ async function handleCheckStatus(): Promise<void> {
         :wedding="wedding"
         :navigation="navigation"
     >
-        <div class="report-page">
-            <header class="report-header">
-                <div>
-                    <p class="eyebrow">PAKET BERBAYAR</p>
+        <div class="report-page pro-page">
+            <header class="report-header pro-page-hero">
+                <div class="pro-hero-copy">
+                    <p class="eyebrow">PERSIAPAN LEBIH TENANG</p>
                     <h1 class="section-title">Paket Berbayar</h1>
                     <p class="report-intro">
-                        Aktifkan Paket Berbayar untuk membuka fitur Premium, termasuk Laporan Pernikahan PDF yang bisa
-                        diunduh dan dibagikan ke keluarga atau Wedding Organizer.
+                        Simpan semua detail penting dalam satu Laporan Pernikahan PDF yang rapi, mudah diunduh, dan siap
+                        dibagikan kepada keluarga maupun Wedding Organizer.
                     </p>
                 </div>
                 <span class="status-badge" :class="isPro ? 'pro' : 'todo'">
@@ -410,87 +409,136 @@ async function handleCheckStatus(): Promise<void> {
             </template>
 
             <template v-else>
-                <section class="card card-pad pro-benefits">
-                    <h2 class="pro-benefits-title">Benefit Premium</h2>
-                    <ul class="pro-benefit-list">
-                        <li v-for="benefit in premiumBenefits" :key="benefit" class="pro-benefit-item">
-                            <svg class="pro-benefit-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
-                                <path d="M5 12.5l4.5 4.5L19 7.5"></path>
+                <div class="pro-offer-grid">
+                    <section class="card card-pad pro-benefits">
+                        <div class="pro-section-heading">
+                            <span class="pro-section-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <path d="M7 3.75h7l4 4V20a.75.75 0 0 1-.75.75h-10.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"></path>
+                                    <path d="M14 4v4h4M9 13h6M9 16.5h6"></path>
+                                </svg>
+                            </span>
+                            <div>
+                                <p class="eyebrow">YANG KAMU DAPATKAN</p>
+                                <h2 class="pro-benefits-title">Semua detail, tersusun dalam satu laporan</h2>
+                            </div>
+                        </div>
+                        <p class="pro-benefits-intro">Buat persiapan bersama pasangan dan bagikan rangkuman yang sama kepada keluarga atau Wedding Organizer.</p>
+                        <ul class="pro-benefit-list">
+                            <li v-for="benefit in premiumBenefits" :key="benefit.label" class="pro-benefit-item">
+                                <span class="pro-benefit-icon" :class="`icon-${benefit.icon}`" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                        <template v-if="benefit.icon === 'file'">
+                                            <path d="M7.5 3.75h6l4 4v12.5a.75.75 0 0 1-.75.75h-9.5a.75.75 0 0 1-.75-.75V4.5a.75.75 0 0 1 .75-.75Z"></path>
+                                            <path d="M13.5 4v4h4M9 13h6M9 16h6"></path>
+                                        </template>
+                                        <template v-else-if="benefit.icon === 'download'">
+                                            <path d="M12 3.75v10.5m-4-4 4 4 4-4M5 16.75v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5"></path>
+                                        </template>
+                                        <template v-else-if="benefit.icon === 'users'">
+                                            <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"></path>
+                                            <circle cx="10" cy="8" r="3.5"></circle>
+                                            <path d="M16 4.75a3.5 3.5 0 0 1 0 6.75M17.5 15h1a3.5 3.5 0 0 1 1.5 2.5V20"></path>
+                                        </template>
+                                        <template v-else-if="benefit.icon === 'share'">
+                                            <circle cx="18" cy="5" r="2.5"></circle>
+                                            <circle cx="6" cy="12" r="2.5"></circle>
+                                            <circle cx="18" cy="19" r="2.5"></circle>
+                                            <path d="m8.2 10.8 7.6-4.5m-7.6 7.9 7.6 4.5"></path>
+                                        </template>
+                                        <template v-else-if="benefit.icon === 'check'">
+                                            <circle cx="12" cy="12" r="8.5"></circle>
+                                            <path d="m8.5 12 2.25 2.25L15.75 9"></path>
+                                        </template>
+                                        <template v-else>
+                                            <circle cx="12" cy="12" r="8.5"></circle>
+                                            <path d="M12 7v5l3.25 2"></path>
+                                        </template>
+                                    </svg>
+                                </span>
+                                <span>{{ benefit.label }}</span>
+                            </li>
+                        </ul>
+                    </section>
+
+                    <section v-if="showPaymentPanel" id="paket-pro" class="card card-pad report-pricing">
+                        <div class="report-pricing-head">
+                            <div class="report-pricing-copy">
+                                <p class="eyebrow">AKSES PREMIUM</p>
+                                <h2 class="section-title">Aktifkan untuk rencana ini</h2>
+                                <p class="report-hint">{{ paymentHint }}</p>
+                            </div>
+                            <div v-if="pricing.price_label" class="report-price">
+                                <small>Harga</small>
+                                <strong>{{ pricing.price_label }}</strong>
+                                <span>Untuk rencana pernikahan ini</span>
+                            </div>
+                        </div>
+
+                        <div v-if="showBuyButton || showCheckStatus" class="report-actions report-payment-actions">
+                            <button
+                                v-if="showBuyButton"
+                                type="button"
+                                class="button button-primary"
+                                :disabled="isBusy"
+                                @click="handleBuyPro"
+                            >{{ isProcessing && !isChangingMethod ? 'Memproses...' : (hasPendingPayment ? 'Lanjutkan pembayaran' : 'Beli Premium') }}</button>
+                            <button
+                                v-if="showBuyButton && showCheckStatus"
+                                type="button"
+                                class="button button-quiet"
+                                :disabled="isBusy"
+                                @click="handleChangeMethod"
+                            >{{ isChangingMethod ? 'Mengganti metode...' : 'Ganti metode pembayaran' }}</button>
+                            <button
+                                v-if="showCheckStatus"
+                                type="button"
+                                class="button button-quiet"
+                                :disabled="isBusy"
+                                @click="handleCheckStatus"
+                            >{{ isChecking ? 'Memeriksa...' : 'Cek status pembayaran' }}</button>
+                            <button
+                                v-if="showBuyButton && showCheckStatus"
+                                type="button"
+                                class="button button-quiet"
+                                :disabled="isBusy"
+                                @click="handleCancelPayment"
+                            >{{ isCancelling ? 'Membatalkan...' : 'Batalkan pembayaran' }}</button>
+                        </div>
+                        <p v-if="showBuyButton" class="pro-payment-trust">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true">
+                                <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+                                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path>
                             </svg>
-                            <span>{{ benefit }}</span>
-                        </li>
-                    </ul>
-                </section>
+                            Pembayaran diproses dengan aman melalui Midtrans
+                        </p>
+                        <p v-if="paymentMessage" class="report-note" role="status" aria-live="polite">{{ paymentMessage }}</p>
+                        <p v-if="paymentError" class="report-warning" role="alert">{{ paymentError }}</p>
 
-                <section v-if="showPaymentPanel" id="paket-pro" class="card card-pad report-pricing">
-                    <div class="report-pricing-head">
-                        <div class="report-pricing-copy">
-                            <p class="eyebrow">LAPORAN PDF PREMIUM</p>
-                            <h2 class="section-title">Aktifkan untuk rencana pernikahan ini</h2>
-                            <p class="report-hint">{{ paymentHint }}</p>
+                        <div v-if="showInstructions" class="report-instructions">
+                            <h3>Instruksi pembayaran</h3>
+                            <p>{{ pricing.payment_instructions }}</p>
                         </div>
-                        <div v-if="pricing.price_label" class="report-price">
-                            <small>Harga</small>
-                            <strong>{{ pricing.price_label }}</strong>
+
+                        <div v-if="showWhatsapp" class="report-actions">
+                            <a
+                                class="button button-primary report-wa-button"
+                                :href="pricing.whatsapp_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >Konfirmasi via WhatsApp</a>
                         </div>
-                    </div>
+                    </section>
 
-                    <div v-if="showBuyButton || showCheckStatus" class="report-actions report-payment-actions">
-                        <button
-                            v-if="showBuyButton"
-                            type="button"
-                            class="button button-primary"
-                            :disabled="isBusy"
-                            @click="handleBuyPro"
-                        >{{ isProcessing && !isChangingMethod ? 'Memproses...' : (hasPendingPayment ? 'Lanjutkan pembayaran' : 'Beli Premium') }}</button>
-                        <button
-                            v-if="showBuyButton && showCheckStatus"
-                            type="button"
-                            class="button button-quiet"
-                            :disabled="isBusy"
-                            @click="handleChangeMethod"
-                        >{{ isChangingMethod ? 'Mengganti metode...' : 'Ganti metode pembayaran' }}</button>
-                        <button
-                            v-if="showCheckStatus"
-                            type="button"
-                            class="button button-quiet"
-                            :disabled="isBusy"
-                            @click="handleCheckStatus"
-                        >{{ isChecking ? 'Memeriksa...' : 'Cek status pembayaran' }}</button>
-                        <button
-                            v-if="showBuyButton && showCheckStatus"
-                            type="button"
-                            class="button button-quiet"
-                            :disabled="isBusy"
-                            @click="handleCancelPayment"
-                        >{{ isCancelling ? 'Membatalkan...' : 'Batalkan pembayaran' }}</button>
-                    </div>
-                    <p v-if="paymentMessage" class="report-note" role="status" aria-live="polite">{{ paymentMessage }}</p>
-                    <p v-if="paymentError" class="report-warning" role="alert">{{ paymentError }}</p>
-
-                    <div v-if="showInstructions" class="report-instructions">
-                        <h3>Instruksi pembayaran</h3>
-                        <p>{{ pricing.payment_instructions }}</p>
-                    </div>
-
-                    <div v-if="showWhatsapp" class="report-actions">
-                        <a
-                            class="button button-primary report-wa-button"
-                            :href="pricing.whatsapp_url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >Konfirmasi via WhatsApp</a>
-                    </div>
-                </section>
-
-                <section v-else class="card card-pad report-coming-soon">
-                    <span class="status-badge todo">Segera hadir</span>
-                    <h2 class="section-title">Paket Berbayar segera hadir</h2>
-                    <p class="report-hint">
-                        Fitur Premium sedang disiapkan. Harga dan cara aktivasi akan tampil di halaman ini setelah
-                        tersedia.
-                    </p>
-                </section>
+                    <section v-else class="card card-pad report-coming-soon">
+                        <span class="status-badge todo">Segera hadir</span>
+                        <h2 class="section-title">Paket Berbayar segera hadir</h2>
+                        <p class="report-hint">
+                            Fitur Premium sedang disiapkan. Harga dan cara aktivasi akan tampil di halaman ini setelah
+                            tersedia.
+                        </p>
+                    </section>
+                </div>
             </template>
         </div>
     </AppLayout>

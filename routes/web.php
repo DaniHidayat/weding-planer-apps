@@ -298,6 +298,9 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
         Route::patch('/planner/{resource}/{id}', [PlannerResourceController::class, 'update'])->whereUuid('id')->name('planner.resources.update');
         Route::delete('/planner/{resource}/{id}', [PlannerResourceController::class, 'destroy'])->whereUuid('id')->name('planner.resources.destroy');
         Route::post('/planner/budget-items/{id}/payments', [PlannerResourceController::class, 'addPayment'])->whereUuid('id')->name('planner.payments.store');
+        Route::post('/planner/budget-scenarios/custom', [BudgetScenarioController::class, 'applyCustom'])
+            ->middleware('throttle:10,1')
+            ->name('planner.scenarios.apply-custom');
         Route::post('/planner/budget-scenarios/{scenario}', [BudgetScenarioController::class, 'apply'])->whereUuid('scenario')->name('planner.scenarios.apply');
         Route::post('/planner/guests/import', [WeddingResourceController::class, 'importGuests'])->name('planner.guests.import');
         Route::patch('/planner/wedding', [PlannerResourceController::class, 'updateWedding'])->name('planner.wedding.update');

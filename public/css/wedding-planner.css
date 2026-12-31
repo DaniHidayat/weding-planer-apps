@@ -307,6 +307,21 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .scenario-tab-amount { font: 600 18px "Playfair Display", serif; }
 .scenario-tab-status { color: var(--sage); font-size: 9px; font-weight: 700; }
 .scenario-tab.active .scenario-tab-name, .scenario-tab.active .scenario-tab-status { color: var(--sage-dark); }
+.scenario-tab-custom { cursor: pointer; font: inherit; }
+.scenario-tab-custom .scenario-tab-amount { color: var(--sage-dark); }
+.custom-scenario-panel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-top: 12px; padding: 14px 16px; border: 1px solid #dbe7d8; border-radius: 12px; background: #fbfdf9; }
+.custom-scenario-field { display: grid; flex: 1 1 240px; gap: 6px; }
+.custom-scenario-field label { color: var(--ink); font-size: 11px; font-weight: 700; }
+.custom-scenario-input { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.custom-scenario-input > span { color: var(--muted); font-size: 11px; font-weight: 700; }
+.custom-scenario-input input { width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 600 16px "Playfair Display", serif; outline: none; }
+.custom-scenario-input:focus-within { border-color: var(--sage); box-shadow: 0 0 0 3px rgba(113, 139, 120, .16); }
+.custom-scenario-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.custom-preset { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--sage-dark); cursor: pointer; font-size: 10px; font-weight: 700; }
+.custom-preset:hover, .custom-preset.active { border-color: #a9bea9; background: var(--sage-light); }
+.custom-scenario-hint, .custom-amount-error { flex: 1 0 100%; margin: 0; font-size: 10px; line-height: 1.5; }
+.custom-scenario-hint { color: var(--muted); }
+.custom-amount-error { color: #9b4f48; }
 .scenario-card { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(220px,.7fr); gap: 24px; padding: 24px; }
 .scenario-summary { display: flex; flex-direction: column; justify-content: center; padding: 21px; border-radius: 12px; background: var(--sage-light); }
 .scenario-amount { margin: 9px 0 12px; font: 600 29px "Playfair Display", serif; }
@@ -1804,6 +1819,19 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 
 /* Wedding report PDF page */
 .report-page { display: flex; max-width: 960px; flex-direction: column; gap: 16px; }
+.pro-page { max-width: 1040px; gap: 20px; }
+.pro-page-hero { position: relative; overflow: hidden; align-items: center; min-height: 178px; padding: 28px 30px; border: 1px solid #e5e9df; border-radius: 18px; background: linear-gradient(118deg, #f3f7f1 0%, #fbfaf5 58%, #f8f1e5 100%); }
+.pro-page-hero:after { position: absolute; top: -88px; right: 14%; width: 210px; height: 210px; border: 1px solid rgba(113, 139, 120, .12); border-radius: 50%; box-shadow: 0 0 0 24px rgba(113, 139, 120, .035), 0 0 0 50px rgba(113, 139, 120, .025); content: ""; pointer-events: none; }
+.pro-hero-copy { position: relative; z-index: 1; max-width: 670px; }
+.pro-page-hero .eyebrow { margin-bottom: 9px; color: var(--sage-dark); }
+.pro-page-hero .section-title { margin: 0 0 9px; color: #293b31; font-size: clamp(25px, 3vw, 33px); letter-spacing: -.55px; line-height: 1.15; }
+.pro-page-hero .report-intro { max-width: 610px; color: #65756a; font-size: 13px; line-height: 1.7; }
+.pro-page-hero > .status-badge { position: relative; z-index: 1; align-self: flex-start; padding: 7px 11px; font-size: 10px; }
+.pro-offer-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(310px, .92fr); align-items: start; gap: 18px; }
+.pro-benefits { margin-bottom: 0; padding: 24px; }
+.pro-section-heading { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 12px; }
+.pro-section-icon { display: grid; width: 43px; height: 43px; flex: 0 0 43px; place-items: center; border: 1px solid #e5eadf; border-radius: 13px; background: #f3f7f0; color: var(--sage-dark); }
+.pro-section-heading .eyebrow { margin: 2px 0 5px; font-size: 8px; }
 .report-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .report-header .section-title { margin-bottom: 6px; }
 .report-intro { max-width: 640px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
@@ -1825,16 +1853,31 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .report-download.is-disabled { cursor: not-allowed; opacity: .5; }
 .report-note { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
 .report-pricing { border-color: #e5d6bd; background: #fffdf8; }
-.pro-benefits { margin-bottom: 18px; }
-.pro-benefits-title { margin: 0 0 16px; color: var(--ink); font-family: 'Playfair Display', Georgia, serif; font-size: 20px; font-weight: 700; }
-.pro-benefit-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.pro-benefit-item { display: flex; align-items: flex-start; gap: 12px; color: #3f4a43; font-size: 14px; line-height: 1.5; }
-.pro-benefit-check { flex: 0 0 auto; margin-top: 2px; color: #22b14c; }
+.pro-benefits-title { margin: 0; color: var(--ink); font-family: 'Playfair Display', Georgia, serif; font-size: 19px; font-weight: 700; line-height: 1.35; }
+.pro-benefits-intro { margin: 0 0 17px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.pro-benefit-list { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; }
+.pro-benefit-item { display: flex; align-items: center; gap: 10px; color: #3f4a43; font-size: 12px; line-height: 1.55; }
+.pro-benefit-icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 1px solid #e8ede4; border-radius: 10px; background: #f7f9f5; color: var(--sage-dark); }
+.pro-benefit-icon svg { display: block; }
+.pro-benefit-icon.icon-file { border-color: #dce8f3; background: #eff6fc; color: #52799c; }
+.pro-benefit-icon.icon-download { border-color: #dcebdd; background: #eff7ef; color: #56815c; }
+.pro-benefit-icon.icon-users { border-color: #e8def0; background: #f6f0fa; color: #80629b; }
+.pro-benefit-icon.icon-share { border-color: #f0dfd6; background: #fbf2ed; color: #ad7354; }
+.pro-benefit-icon.icon-check { border-color: #eee4c9; background: #faf6e9; color: #9a7b37; }
+.pro-benefit-icon.icon-clock { border-color: #dce9e8; background: #eff7f6; color: #527f7a; }
 .report-pricing-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.report-pricing { padding: 24px; border-color: #e9dfcb; background: linear-gradient(155deg, #fffdf9, #fff 60%); }
 .report-pricing-copy { max-width: 620px; }
-.report-price { display: grid; gap: 4px; min-width: 150px; padding: 12px 14px; border: 1px solid #e5d6bd; border-radius: 12px; background: var(--gold-light); }
+.report-pricing-copy .section-title { margin: 0 0 8px; font-size: 20px; line-height: 1.3; }
+.report-pricing-copy .report-hint { margin-bottom: 0; }
+.report-price { display: grid; gap: 4px; min-width: 150px; padding: 13px 14px; border: 1px solid #eadfc9; border-radius: 12px; background: #faf5e9; }
 .report-price small { color: #8d744b; font-size: 9px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
-.report-price strong { color: var(--ink); font-size: 20px; font-weight: 700; line-height: 1.2; }
+.report-price strong { color: var(--ink); font-size: 22px; font-weight: 700; line-height: 1.2; }
+.report-price span { color: #8d8068; font-size: 9px; line-height: 1.4; }
+.report-payment-actions { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.report-payment-actions .button { justify-content: center; min-height: 43px; }
+.pro-payment-trust { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; color: #738078; font-size: 10px; line-height: 1.5; }
+.pro-payment-trust svg { flex: 0 0 auto; color: var(--sage-dark); }
 .report-instructions { margin-top: 14px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
 .report-instructions h3 { margin: 0 0 6px; color: var(--ink); font-size: 11px; font-weight: 700; }
 .report-instructions p { margin: 0; color: var(--ink); font-size: 11px; line-height: 1.65; overflow-wrap: anywhere; white-space: pre-line; }
@@ -1859,10 +1902,20 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .report-sample-card li span { color: var(--muted); }
 .report-preview-note { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
 
+@media (max-width: 900px) {
+  .pro-offer-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 760px) {
   .report-option-list, .report-sample-grid { grid-template-columns: 1fr; }
   .report-option-nested { margin-left: 0; }
   .report-price { width: 100%; }
   .report-actions .button { flex: 1 1 auto; }
   .report-sample-cover strong { font-size: 19px; }
+  .pro-page { gap: 14px; }
+  .pro-page-hero { min-height: 0; padding: 22px 20px; }
+  .pro-page-hero:after { top: -105px; right: -70px; }
+  .pro-page-hero > .status-badge { padding: 6px 9px; }
+  .pro-offer-grid { gap: 14px; }
+  .pro-benefits, .report-pricing { padding: 19px; }
 }

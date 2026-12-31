@@ -812,8 +812,8 @@ onUnmounted(() => {
 
                     <div id="demo" class="relative">
                         <div class="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#e7d8c8]/40 blur-3xl"></div>
-                        <div class="dashboard-frame hero-reveal hero-reveal-1 relative rounded-[1.6rem] p-3 sm:p-5">
-                            <div class="overflow-hidden rounded-[1.1rem] border border-charcoal/5 bg-white">
+                        <div class="dashboard-frame hero-reveal hero-reveal-1 device-desktop-layer relative rounded-[1.6rem] p-3 sm:p-5">
+                            <div class="demo-device-screen overflow-hidden rounded-[1.1rem] border border-charcoal/5 bg-white">
                                 <div class="flex items-center justify-between border-b border-charcoal/5 px-4 py-3 sm:px-6">
                                     <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-[#dba69b]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#e7c77f]"></span><span class="h-2.5 w-2.5 rounded-full bg-[#a7ba9b]"></span></div>
                                     <span class="text-[9px] font-semibold tracking-[.16em] text-charcoal/35">BISMILLAH WEDDING PLANNER</span>
@@ -841,8 +841,8 @@ onUnmounted(() => {
                                 </div>
                             </div>
                         </div>
-                        <div class="hero-reveal hero-reveal-2 absolute -bottom-6 right-0 z-20 hidden w-[204px] rotate-[2deg] drop-shadow-2xl lg:block xl:-right-3 xl:w-[218px]" aria-hidden="true">
-                            <div class="overflow-hidden rounded-[2.3rem] border-[6px] border-[#2d2d2d] bg-[#2d2d2d]">
+                        <div class="hero-reveal hero-reveal-2 device-mobile-layer absolute -bottom-6 right-0 z-20 hidden w-[204px] rotate-[2deg] drop-shadow-2xl lg:block xl:-right-3 xl:w-[218px]" aria-hidden="true">
+                            <div class="demo-device-screen overflow-hidden rounded-[2.3rem] border-[6px] border-[#2d2d2d] bg-[#2d2d2d]">
                                 <div class="bg-[#fbfaf7] px-3 pb-0 pt-2">
                                     <div class="mx-auto mb-1.5 h-1 w-9 rounded-full bg-charcoal/15"></div>
                                     <div class="flex items-center justify-between">
@@ -1016,7 +1016,7 @@ onUnmounted(() => {
                         <div class="mt-8 border-t border-charcoal/10 pt-7">
                             <h3 class="text-lg font-semibold text-charcoal">Mau yang lebih pas?</h3>
                             <p class="mt-2 max-w-md text-sm leading-6 text-charcoal/60">Estimasi di aplikasi ikut menghitung rincian acara dan acuan harga. Cek dulu hasilnya, baru pakai kalau cocok.</p>
-                            <p class="mt-3 text-sm font-semibold text-charcoal">Ada di paket Pro dan Ultra.</p>
+                            <!-- <p class="mt-3 text-sm font-semibold text-charcoal">Ada di paket Pro dan Ultra.</p> -->
                             <a :href="urls.register" class="mt-5 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#446f33] px-7 text-sm font-bold text-white transition hover:bg-[#375b29]">Buat akun</a>
                         </div>
                     </div>
