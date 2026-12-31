@@ -620,6 +620,28 @@ class AdminController extends Controller
             ];
         });
 
+        $hourlyRows = DB::table('user_activity_hourly')
+            ->join('users', 'users.id', '=', 'user_activity_hourly.user_id')
+            ->where('users.role', 'customer')
+            ->where('user_activity_hourly.activity_date', $reportDate)
+            ->when($search !== '', fn ($query) => $searchUsers($query))
+            ->groupBy('user_activity_hourly.activity_hour')
+            ->selectRaw('user_activity_hourly.activity_hour as hour')
+            ->selectRaw('COUNT(DISTINCT users.id) as active_users')
+            ->selectRaw('SUM(user_activity_hourly.hits) as hits')
+            ->get()
+            ->keyBy('hour');
+        $hourlyActivity = collect(range(0, 23))->map(function (int $hour) use ($hourlyRows): array {
+            $row = $hourlyRows->get($hour);
+
+            return [
+                'hour' => $hour,
+                'label' => str_pad((string) $hour, 2, '0', STR_PAD_LEFT).':00',
+                'active_users' => (int) ($row->active_users ?? 0),
+                'hits' => (int) ($row->hits ?? 0),
+            ];
+        })->values();
+
         $activeToday = DB::table('user_activity_daily')
             ->join('users', 'users.id', '=', 'user_activity_daily.user_id')
             ->where('users.role', 'customer')
@@ -658,6 +680,7 @@ class AdminController extends Controller
         return Inertia::render('Admin/UserMonitoring/Index', [
             'summary' => $summary,
             'activeUsers' => $activeUsers,
+            'hourlyActivity' => $hourlyActivity,
             'frequentUsers' => $frequentUsers,
             'period' => $period,
             'periodLabel' => $periodLabel,

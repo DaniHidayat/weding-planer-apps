@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import AdminLayout from '../../../Layouts/AdminLayout.vue';
 
 type AdminSection = {
@@ -20,6 +20,13 @@ type ActiveUser = {
     last_ip: string;
     device_label: string;
     today_hits: number;
+};
+
+type HourlyActivity = {
+    hour: number;
+    label: string;
+    active_users: number;
+    hits: number;
 };
 
 type FrequentUser = {
@@ -44,6 +51,7 @@ const props = defineProps<{
         total_customers: number;
     };
     activeUsers: ActiveUser[];
+    hourlyActivity: HourlyActivity[];
     frequentUsers: FrequentUser[];
     period: '7d' | '30d' | '90d' | 'all';
     periodLabel: string;
@@ -92,6 +100,28 @@ watch(
         reportDate.value = date;
     },
 );
+
+const hourlyMax = computed(() => Math.max(1, ...props.hourlyActivity.map((point) => point.active_users)));
+const hourlyPeak = computed<HourlyActivity | null>(() => {
+    let peak: HourlyActivity | null = null;
+
+    for (const point of props.hourlyActivity) {
+        if (point.active_users > 0 && (!peak || point.active_users > peak.active_users)) {
+            peak = point;
+        }
+    }
+
+    return peak;
+});
+const hourlyHasData = computed(() => props.hourlyActivity.some((point) => point.active_users > 0 || point.hits > 0));
+
+function hourlyPercent(value: number): number {
+    if (value <= 0) {
+        return 0;
+    }
+
+    return Math.max(4, Math.round((value / hourlyMax.value) * 100));
+}
 
 const periodOptions: Array<{ value: '7d' | '30d' | '90d' | 'all'; label: string }> = [
     { value: '7d', label: '7 hari terakhir' },
@@ -236,6 +266,54 @@ function changeReportDate(): void {
                 >Reset</Link>
             </form>
         </div>
+
+        <section class="dash-section" aria-labelledby="hourly-activity-title">
+            <div class="dash-section-head">
+                <div>
+                    <h2 class="dash-section-title" id="hourly-activity-title">Grafik user aktif per jam</h2>
+                    <p>
+                        {{ props.reportDate.is_today ? 'Jumlah customer unik yang aktif setiap jam hari ini' : `Jumlah customer unik yang aktif setiap jam pada ${props.reportDate.label}` }}
+                        ({{ props.reportDate.label }}).
+                    </p>
+                </div>
+                <span v-if="hourlyPeak" class="dash-pill">
+                    Puncak {{ hourlyPeak.label }} · {{ hourlyPeak.active_users }} user
+                </span>
+            </div>
+
+            <div class="card hourly-chart-card">
+                <template v-if="hourlyHasData">
+                    <div class="hourly-chart-scroll">
+                        <div
+                            class="hourly-chart"
+                            role="img"
+                            :aria-label="`Grafik user aktif per jam tanggal ${props.reportDate.label}`"
+                        >
+                            <div
+                                v-for="point in props.hourlyActivity"
+                                :key="point.hour"
+                                class="hourly-column"
+                                :class="{ 'is-peak': hourlyPeak?.hour === point.hour }"
+                                :title="`${point.label} · ${point.active_users} user aktif · ${point.hits} aktivitas`"
+                            >
+                                <span class="hourly-value">{{ point.active_users || '' }}</span>
+                                <div class="hourly-track">
+                                    <span class="hourly-bar" :style="{ height: `${hourlyPercent(point.active_users)}%` }"></span>
+                                </div>
+                                <span class="hourly-label">{{ String(point.hour).padStart(2, '0') }}:00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="hourly-chart-note">
+                        Tinggi batang menunjukkan jumlah customer unik yang aktif pada jam tersebut. Arahkan kursor ke batang untuk melihat jumlah aktivitas.
+                    </p>
+                </template>
+                <div v-else class="hourly-empty" role="status">
+                    <strong>Belum ada aktivitas per jam</strong>
+                    <p>Pencatatan aktivitas per jam mulai berjalan setelah fitur grafik ini aktif. Data aktivitas harian tetap tersedia di bawah.</p>
+                </div>
+            </div>
+        </section>
 
         <section class="dash-section" aria-labelledby="active-users-title">
             <div class="dash-section-head">

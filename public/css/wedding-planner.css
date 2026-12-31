@@ -1531,6 +1531,20 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
 .monitor-step-summary-head strong { color: var(--ink); font-size: 11px; font-weight: 700; }
 .monitor-step-summary-head span { color: var(--sage-dark); font-size: 11px; font-weight: 700; }
 .monitor-step-summary small { color: var(--muted); font-size: 9px; }
+.hourly-chart-card { padding: 18px; }
+.hourly-chart-scroll { overflow-x: auto; }
+.hourly-chart { display: grid; min-width: 620px; height: 240px; grid-template-columns: repeat(24, minmax(0, 1fr)); align-items: end; gap: 5px; padding-top: 4px; }
+.hourly-column { display: grid; height: 100%; grid-template-rows: 14px minmax(0, 1fr) 16px; align-items: end; gap: 4px; text-align: center; }
+.hourly-value { color: var(--muted); font-size: 9px; font-weight: 700; line-height: 1; }
+.hourly-track { display: flex; height: 100%; align-items: flex-end; justify-content: center; padding: 0 1px; border-bottom: 1px solid var(--line); }
+.hourly-bar { display: block; width: 100%; max-width: 18px; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #8bb684, #4b6654); transition: height .25s ease; }
+.hourly-column.is-peak .hourly-bar { background: linear-gradient(180deg, #e7c77f, #c59c5b); }
+.hourly-column.is-peak .hourly-value { color: #a67a33; }
+.hourly-label { color: var(--muted); font-size: 8px; line-height: 1; white-space: nowrap; }
+.hourly-chart-note { margin: 12px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.hourly-empty { display: grid; min-height: 160px; place-content: center; gap: 6px; text-align: center; }
+.hourly-empty strong { color: var(--ink); font-size: 12px; }
+.hourly-empty p { margin: 0; max-width: 420px; color: var(--muted); font-size: 10px; line-height: 1.6; }
 .monitor-filter-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .monitor-status-select { min-height: 36px; padding: 0 32px 0 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: inherit; font-size: 11px; }
 .monitor-date-field { display: inline-flex; align-items: center; gap: 7px; }
