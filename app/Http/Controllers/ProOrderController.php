@@ -86,7 +86,7 @@ class ProOrderController extends Controller
 
         if (isset($result['already_pro'])) {
             return response()->json([
-                'message' => 'Rencana pernikahan ini sudah berstatus Pro.',
+                'message' => 'Rencana pernikahan ini sudah berstatus Premium.',
             ], 409);
         }
 
@@ -126,7 +126,7 @@ class ProOrderController extends Controller
 
         if ($wedding->isPro()) {
             return response()->json([
-                'message' => 'Rencana pernikahan ini sudah berstatus Pro.',
+                'message' => 'Rencana pernikahan ini sudah berstatus Premium.',
                 'is_pro' => true,
                 'order' => null,
             ]);
@@ -141,7 +141,7 @@ class ProOrderController extends Controller
 
         if (! $order instanceof ProOrder) {
             return response()->json([
-                'message' => 'Tidak ada pembayaran pending untuk diperiksa. Silakan klik "Beli Pro" untuk membuat pembayaran.',
+                'message' => 'Tidak ada pembayaran pending untuk diperiksa. Silakan klik "Beli Premium" untuk membuat pembayaran.',
             ], 404);
         }
 
@@ -179,7 +179,7 @@ class ProOrderController extends Controller
 
         if ($wedding->isPro()) {
             return response()->json([
-                'message' => 'Rencana pernikahan ini sudah berstatus Pro.',
+                'message' => 'Rencana pernikahan ini sudah berstatus Premium.',
                 'is_pro' => true,
                 'order' => null,
             ]);
@@ -288,11 +288,11 @@ class ProOrderController extends Controller
     private function checkStatusMessage(string $status, bool $isPro): string
     {
         if ($isPro) {
-            return 'Pembayaran berhasil dikonfirmasi. Status Pro sudah aktif.';
+            return 'Pembayaran berhasil dikonfirmasi. Status Premium sudah aktif.';
         }
 
         return match ($status) {
-            ProOrder::STATUS_PAID => 'Pembayaran sudah tercatat, tetapi status Pro belum aktif. Silakan hubungi admin.',
+            ProOrder::STATUS_PAID => 'Pembayaran sudah tercatat, tetapi status Premium belum aktif. Silakan hubungi admin.',
             ProOrder::STATUS_FAILED => 'Pembayaran gagal. Silakan coba lagi.',
             ProOrder::STATUS_EXPIRED => 'Pembayaran kedaluwarsa. Silakan buat pembayaran baru.',
             ProOrder::STATUS_REFUNDED => 'Pembayaran telah dikembalikan.',
@@ -303,7 +303,7 @@ class ProOrderController extends Controller
     private function cancelMessage(string $status, bool $isPro): string
     {
         if ($isPro) {
-            return 'Pembayaran sudah berhasil dikonfirmasi. Status Pro sudah aktif.';
+            return 'Pembayaran sudah berhasil dikonfirmasi. Status Premium sudah aktif.';
         }
 
         return match ($status) {

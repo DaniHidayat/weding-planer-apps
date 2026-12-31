@@ -63,7 +63,7 @@ class AdminProOrderTest extends TestCase
             ->withSession($this->authSession())
             ->get('/admin/pro-orders')
             ->assertOk()
-            ->assertSee('Order Pro')
+            ->assertSee('Order Premium')
             ->assertSee($pending->order_id)
             ->assertSee($paid->order_id)
             ->assertSee('Naufal')

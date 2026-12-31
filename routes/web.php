@@ -17,6 +17,7 @@ use App\Http\Controllers\PartnerInvitationController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
+use App\Http\Controllers\ProController;
 use App\Http\Controllers\ProOrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\WeddingAgentController;
@@ -269,6 +270,7 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
 
     Route::middleware('password.change')->group(function (): void {
         Route::get('/report', [ReportController::class, 'index'])->name('planner.report');
+        Route::get('/paket-berbayar', [ProController::class, 'index'])->name('planner.pro');
     });
 
     Route::middleware(['password.change', 'wedding'])->group(function (): void {

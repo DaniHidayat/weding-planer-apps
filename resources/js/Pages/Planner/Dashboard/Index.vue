@@ -160,6 +160,7 @@ const documentProgress = computed(() => props.metrics.documents_total
     ? Math.round(props.metrics.documents_done / props.metrics.documents_total * 100)
     : 0);
 const remainingBudget = computed(() => Math.max(0, props.metrics.budget_due - props.metrics.budget_paid));
+const isWeddingDay = computed(() => props.metrics.countdown === 0);
 const countdown = computed(() => props.metrics.countdown === null ? '—' : Math.max(0, props.metrics.countdown));
 const countdownLabel = computed(() => props.metrics.countdown !== null && props.metrics.countdown < 0
     ? 'Bersama'
@@ -509,10 +510,17 @@ onUnmounted(() => {
                 <p class="hero-subtitle">Satu perjalanan, banyak momen indah yang sedang disiapkan.</p>
                 <div class="hero-date">▦ &nbsp;{{ wedding.wedding_date_label }}</div>
             </div>
-            <div class="countdown-box">
-                <span class="countdown-number">{{ countdown }}</span>
-                <span class="countdown-label">{{ countdownLabel }}</span>
-                <span class="countdown-small">{{ countdownSmall }}</span>
+            <div class="countdown-box" :class="{ 'is-today': isWeddingDay }">
+                <template v-if="isWeddingDay">
+                    <span class="countdown-number">Hari ini!</span>
+                    <span class="countdown-label">Selamat menikah!</span>
+                    <span class="countdown-small">Semoga menjadi keluarga yang sakinah, mawaddah, warahmah.</span>
+                </template>
+                <template v-else>
+                    <span class="countdown-number">{{ countdown }}</span>
+                    <span class="countdown-label">{{ countdownLabel }}</span>
+                    <span class="countdown-small">{{ countdownSmall }}</span>
+                </template>
             </div>
         </section>
 

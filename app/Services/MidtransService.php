@@ -28,7 +28,7 @@ class MidtransService
                     'id' => 'pro-report',
                     'price' => $order->amount,
                     'quantity' => 1,
-                    'name' => 'Laporan Pernikahan PDF (Pro)',
+                    'name' => 'Laporan Pernikahan PDF (Premium)',
                 ],
             ],
         ];

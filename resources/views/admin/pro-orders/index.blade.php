@@ -1,11 +1,11 @@
-@extends('layouts.admin', ['pageTitle' => 'Order Pro'])
+@extends('layouts.admin', ['pageTitle' => 'Order Premium'])
 
 @section('content')
-    <x-page-heading title="Order Pro" subtitle="Pantau pembayaran Pro otomatis lewat Midtrans dan periksa ulang status transaksi bila notifikasi belum masuk." />
+    <x-page-heading title="Order Premium" subtitle="Pantau pembayaran Premium otomatis lewat Midtrans dan periksa ulang status transaksi bila notifikasi belum masuk." />
 
     <section class="card card-pad admin-form-card">
-        <h2 class="section-title">Pembayaran Pro otomatis</h2>
-        <p class="page-subtitle">Tombol cek ulang mengambil status terbaru langsung dari Midtrans Status API lalu memprosesnya dengan logika yang sama seperti webhook. Aktivasi manual tetap dapat dilakukan dari menu Status Pro.</p>
+        <h2 class="section-title">Pembayaran Premium otomatis</h2>
+        <p class="page-subtitle">Tombol cek ulang mengambil status terbaru langsung dari Midtrans Status API lalu memprosesnya dengan logika yang sama seperti webhook. Aktivasi manual tetap dapat dilakukan dari menu Status Premium.</p>
     </section>
 
     <form method="GET" action="{{ route('admin.pro-orders.index') }}" class="admin-user-filter admin-pro-filter">
@@ -96,7 +96,7 @@
             <x-table-empty-state
                 :colspan="6"
                 title="Order tidak ditemukan"
-                :description="$search !== '' || $status !== '' ? 'Tidak ada order yang cocok dengan filter tersebut.' : 'Belum ada order pembayaran Pro otomatis.'"
+                :description="$search !== '' || $status !== '' ? 'Tidak ada order yang cocok dengan filter tersebut.' : 'Belum ada order pembayaran Premium otomatis.'"
             />
         @endforelse</tbody>
     </table></div></div>

@@ -47,14 +47,14 @@ class WeddingProStatusTest extends TestCase
             ->withSession($session)
             ->get('/admin/weddings')
             ->assertOk()
-            ->assertSee('Status Pro')
+            ->assertSee('Status Premium')
             ->assertSee('Naufal &amp; Naura', false)
             ->assertSee('Pemilik')
             ->assertSee('Pasangan')
             ->assertSee($owner->email)
             ->assertSee($partner->email)
             ->assertSee($partner->phone)
-            ->assertSee('Aktifkan Pro');
+            ->assertSee('Aktifkan Premium');
 
         $this->get('/admin/weddings?q='.urlencode($partner->email))
             ->assertOk()
@@ -80,7 +80,7 @@ class WeddingProStatusTest extends TestCase
             'pro_note' => 'Transfer BCA 12 Jan 2026, ref 123456',
         ])
             ->assertRedirect(route('admin.weddings.index'))
-            ->assertSessionHas('status', 'Status Pro berhasil diaktifkan untuk rencana pernikahan ini.');
+            ->assertSessionHas('status', 'Status Premium berhasil diaktifkan untuk rencana pernikahan ini.');
 
         $wedding->refresh();
         $this->assertTrue($wedding->isPro());
@@ -95,19 +95,19 @@ class WeddingProStatusTest extends TestCase
             ->assertSee('status-badge pro', false)
             ->assertSee('Transfer BCA 12 Jan 2026, ref 123456')
             ->assertSee('Diaktifkan oleh Admin Pro')
-            ->assertSee('Cabut Pro')
-            ->assertSee('data-confirm-title="Cabut status Pro?"', false)
-            ->assertSee('data-confirm-button="Ya, cabut Pro"', false)
-            ->assertDontSee('Aktifkan Pro');
+            ->assertSee('Cabut Premium')
+            ->assertSee('data-confirm-title="Cabut status Premium?"', false)
+            ->assertSee('data-confirm-button="Ya, cabut Premium"', false)
+            ->assertDontSee('Aktifkan Premium');
 
         $this->put(route('admin.weddings.pro.activate', $wedding), ['pro_note' => 'Catatan baru'])
             ->assertRedirect(route('admin.weddings.index'))
-            ->assertSessionHas('status', 'Rencana pernikahan ini sudah berstatus Pro.');
+            ->assertSessionHas('status', 'Rencana pernikahan ini sudah berstatus Premium.');
         $this->assertSame('Transfer BCA 12 Jan 2026, ref 123456', $wedding->fresh()->pro_note);
 
         $this->delete(route('admin.weddings.pro.revoke', $wedding))
             ->assertRedirect(route('admin.weddings.index'))
-            ->assertSessionHas('status', 'Status Pro berhasil dicabut dari rencana pernikahan ini.');
+            ->assertSessionHas('status', 'Status Premium berhasil dicabut dari rencana pernikahan ini.');
 
         $wedding->refresh();
         $this->assertFalse($wedding->isPro());
@@ -117,13 +117,13 @@ class WeddingProStatusTest extends TestCase
 
         $this->get('/admin/weddings?q='.urlencode($partner->email))
             ->assertOk()
-            ->assertSee('Non-Pro')
-            ->assertSee('Aktifkan Pro')
-            ->assertDontSee('Cabut Pro');
+            ->assertSee('Non-Premium')
+            ->assertSee('Aktifkan Premium')
+            ->assertDontSee('Cabut Premium');
 
         $this->delete(route('admin.weddings.pro.revoke', $wedding))
             ->assertRedirect(route('admin.weddings.index'))
-            ->assertSessionHas('status', 'Rencana pernikahan ini belum berstatus Pro.');
+            ->assertSessionHas('status', 'Rencana pernikahan ini belum berstatus Premium.');
     }
 
     public function test_customer_cannot_access_pro_management_or_change_status(): void

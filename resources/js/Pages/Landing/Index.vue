@@ -430,8 +430,8 @@ const faqItems = computed(() => [
     {
         question: 'Apakah ada biaya selama special launching?',
         answer: promotionActive.value
-            ? 'Selama special launching semua paket gratis. Harga normalnya Rp49.000/bln untuk Bismillah Pro dan Rp299.000/bln untuk Wedding Organizer — setelah promo berakhir, harga itulah yang berlaku. Paket dasar tetap gratis.'
-            : 'Paket dasar tetap gratis. Harga normal Bismillah Pro Rp49.000/bln dan Wedding Organizer Rp299.000/bln.',
+            ? 'Selama special launching semua paket gratis. Harga normalnya Rp49.000/bln untuk Bismillah Premium dan Rp299.000/bln untuk Wedding Organizer — setelah promo berakhir, harga itulah yang berlaku. Paket dasar tetap gratis.'
+            : 'Paket dasar tetap gratis. Harga normal Bismillah Premium Rp49.000/bln dan Wedding Organizer Rp299.000/bln.',
     },
     {
         question: 'Bisa berbagi akses langsung dengan pasangan?',
@@ -1293,7 +1293,7 @@ onUnmounted(() => {
                     </article>
                     <article class="relative flex flex-col rounded-3xl border-2 border-sage bg-white p-7 shadow-2xl shadow-sage/10">
                         <span class="absolute -top-3 left-7 rounded-full bg-sage px-4 py-1.5 text-[9px] font-bold tracking-wider text-white">PALING POPULER</span>
-                        <p class="mt-3 text-xs font-bold tracking-widest text-sage">UNTUK RENCANA LEBIH BESAR</p><h3 class="mt-3 font-display text-2xl">Bismillah Pro</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Untuk kebutuhan kompleks dan anggaran di atas Rp50 juta.</p>
+                        <p class="mt-3 text-xs font-bold tracking-widest text-sage">UNTUK RENCANA LEBIH BESAR</p><h3 class="mt-3 font-display text-2xl">Bismillah Premium</h3><p class="mt-2 text-sm leading-6 text-charcoal/55">Untuk kebutuhan kompleks dan anggaran di atas Rp50 juta.</p>
                         <div class="my-6 border-y border-charcoal/5 py-5">
                             <template v-if="promotionActive">
                                 <span class="text-sm font-medium text-charcoal/40 line-through">Rp49.000/bln</span>

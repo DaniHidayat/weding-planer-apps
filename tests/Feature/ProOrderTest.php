@@ -155,7 +155,7 @@ class ProOrderTest extends TestCase
                 ->withSession($this->authSession())
                 ->postJson('/planner/pro/orders')
                 ->assertStatus(409)
-                ->assertJsonPath('message', 'Rencana pernikahan ini sudah berstatus Pro.');
+                ->assertJsonPath('message', 'Rencana pernikahan ini sudah berstatus Premium.');
         }
 
         Http::assertNothingSent();

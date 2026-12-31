@@ -20,15 +20,14 @@ class WeddingReportPageTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession($this->authSession())
-            ->get('/report')
+            ->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Planner/Report/Index')
-                ->where('activePage', 'report')
+                ->component('Planner/Pro/Index')
+                ->where('activePage', 'pro')
                 ->where('isPro', false)
                 ->where('wedding.bride_name', 'Naura')
                 ->where('wedding.groom_name', 'Naufal')
-                ->where('pdfUrl', route('planner.report.pdf'))
                 ->where('pricing.price', 0)
                 ->where('pricing.price_label', null)
                 ->where('pricing.payment_instructions', '')
@@ -79,7 +78,7 @@ class WeddingReportPageTest extends TestCase
             ->withSession($this->authSession())
             ->get('/admin/settings')
             ->assertOk()
-            ->assertSee('Laporan Pernikahan PDF Pro')
+            ->assertSee('Laporan Pernikahan PDF Premium')
             ->assertSee('name="pro_report_price"', false)
             ->assertSee('name="pro_report_payment_instructions"', false)
             ->assertSee('name="pro_report_whatsapp_number"', false);
@@ -92,7 +91,7 @@ class WeddingReportPageTest extends TestCase
                 'pro_report_whatsapp_number' => '0812-3456-7890',
             ])
             ->assertRedirect(route('admin.settings'))
-            ->assertSessionHas('status', 'Pengaturan Laporan PDF Pro berhasil disimpan.');
+            ->assertSessionHas('status', 'Pengaturan Laporan PDF Premium berhasil disimpan.');
 
         $this->assertDatabaseHas('app_settings', [
             'key' => 'pro_report_price',
@@ -109,10 +108,10 @@ class WeddingReportPageTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession($this->authSession())
-            ->get('/report')
+            ->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Planner/Report/Index')
+                ->component('Planner/Pro/Index')
                 ->where('isPro', false)
                 ->where('pricing.price', 99000)
                 ->where('pricing.price_label', 'Rp 99.000')
@@ -123,7 +122,7 @@ class WeddingReportPageTest extends TestCase
                     'https://wa.me/6281234567890?text=',
                 ) && str_contains(
                     rawurldecode($url),
-                    'Laporan Pernikahan PDF (Pro) untuk rencana pernikahan Naufal & Naura.',
+                    'Paket Berbayar (Laporan Pernikahan PDF Premium) untuk rencana pernikahan Naufal & Naura.',
                 )));
 
         $this->actingAs($admin)
@@ -142,10 +141,10 @@ class WeddingReportPageTest extends TestCase
 
         $this->actingAs($owner)
             ->withSession($this->authSession())
-            ->get('/report')
+            ->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Planner/Report/Index')
+                ->component('Planner/Pro/Index')
                 ->where('pricing.price', 0)
                 ->where('pricing.price_label', null)
                 ->where('pricing.coming_soon', true)

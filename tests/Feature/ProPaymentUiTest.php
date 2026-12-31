@@ -31,10 +31,10 @@ class ProPaymentUiTest extends TestCase
 
         $response = $this->actingAs($owner)
             ->withSession($this->authSession())
-            ->get('/report')
+            ->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Planner/Report/Index')
+                ->component('Planner/Pro/Index')
                 ->where('isPro', false)
                 ->where('pricing.price', 99_000)
                 ->where('pricing.coming_soon', false)
@@ -59,10 +59,10 @@ class ProPaymentUiTest extends TestCase
 
         $response = $this->actingAs($owner)
             ->withSession($this->authSession())
-            ->get('/report')
+            ->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Planner/Report/Index')
+                ->component('Planner/Pro/Index')
                 ->where('isPro', false)
                 ->where('payment.available', true)
                 ->where('payment.mode', 'production')
@@ -82,28 +82,28 @@ class ProPaymentUiTest extends TestCase
         [$owner] = $this->createOwnerWithWedding('report-unavailable@example.test');
         $this->setSetting('pro_report_price', '99000');
 
-        $this->actingAs($owner)->withSession($this->authSession())->get('/report')
+        $this->actingAs($owner)->withSession($this->authSession())->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('payment.available', false)
                 ->where('payment.client_key', ''));
 
         MidtransSettings::persist('sandbox', self::SANDBOX_SERVER_KEY, self::SANDBOX_CLIENT_KEY, false);
-        $this->actingAs($owner)->withSession($this->authSession())->get('/report')
+        $this->actingAs($owner)->withSession($this->authSession())->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('payment.available', false)
                 ->where('payment.client_key', ''));
 
         MidtransSettings::persist('sandbox', self::SANDBOX_SERVER_KEY, self::SANDBOX_CLIENT_KEY, true);
-        $this->actingAs($owner)->withSession($this->authSession())->get('/report')
+        $this->actingAs($owner)->withSession($this->authSession())->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('payment.available', true)
                 ->where('payment.client_key', self::SANDBOX_CLIENT_KEY));
 
         $this->setSetting('pro_report_price', '500');
-        $this->actingAs($owner)->withSession($this->authSession())->get('/report')
+        $this->actingAs($owner)->withSession($this->authSession())->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('payment.available', false)
@@ -113,7 +113,7 @@ class ProPaymentUiTest extends TestCase
         DB::table('app_settings')
             ->where('key', 'midtrans_server_key')
             ->update(['value' => 'ciphertext-rusak']);
-        $response = $this->actingAs($owner)->withSession($this->authSession())->get('/report')
+        $response = $this->actingAs($owner)->withSession($this->authSession())->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('payment.available', false)
@@ -137,7 +137,7 @@ class ProPaymentUiTest extends TestCase
         $otherModeOrder = $this->makeOrder($wedding, $owner, ['mode' => 'production']);
 
         foreach ([$owner, $partner] as $member) {
-            $this->actingAs($member)->withSession($this->authSession())->get('/report')
+            $this->actingAs($member)->withSession($this->authSession())->get('/paket-berbayar')
                 ->assertOk()
                 ->assertInertia(fn (Assert $page) => $page
                     ->where('payment.pending_order.order_id', $order->order_id)
@@ -146,7 +146,7 @@ class ProPaymentUiTest extends TestCase
         }
 
         $this->assertNotSame($order->order_id, $otherModeOrder->order_id);
-        $this->actingAs($owner)->withSession($this->authSession())->get('/report')
+        $this->actingAs($owner)->withSession($this->authSession())->get('/paket-berbayar')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('payment.pending_order.order_id', fn (string $orderId): bool => $orderId !== $otherModeOrder->order_id));
@@ -178,7 +178,7 @@ class ProPaymentUiTest extends TestCase
             ->assertJsonPath('is_pro', true)
             ->assertJsonPath('order.status', 'paid')
             ->assertJsonPath('order.order_id', $order->order_id)
-            ->assertJsonPath('message', 'Pembayaran berhasil dikonfirmasi. Status Pro sudah aktif.');
+            ->assertJsonPath('message', 'Pembayaran berhasil dikonfirmasi. Status Premium sudah aktif.');
 
         $order->refresh();
         $wedding->refresh();
@@ -255,7 +255,7 @@ class ProPaymentUiTest extends TestCase
             ->withSession($this->authSession())
             ->postJson('/planner/pro/orders/check')
             ->assertNotFound()
-            ->assertJsonPath('message', 'Tidak ada pembayaran pending untuk diperiksa. Silakan klik "Beli Pro" untuk membuat pembayaran.');
+            ->assertJsonPath('message', 'Tidak ada pembayaran pending untuk diperiksa. Silakan klik "Beli Premium" untuk membuat pembayaran.');
 
         $this->actingAs($owner)
             ->withSession($this->authSession())
@@ -400,7 +400,7 @@ class ProPaymentUiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('is_pro', true)
             ->assertJsonPath('order.status', 'paid')
-            ->assertJsonPath('message', 'Pembayaran sudah berhasil dikonfirmasi. Status Pro sudah aktif.');
+            ->assertJsonPath('message', 'Pembayaran sudah berhasil dikonfirmasi. Status Premium sudah aktif.');
 
         $order->refresh();
         $wedding->refresh();

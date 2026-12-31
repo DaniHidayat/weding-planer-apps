@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ProOrder;
 use App\Models\TimelineTask;
 use App\Services\WeddingReportBuilder;
-use App\Support\MidtransSettings;
-use App\Support\ProReportSettings;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,30 +25,6 @@ class ReportController extends Controller
             return redirect()->route('onboarding');
         }
 
-        $settings = ProReportSettings::current();
-        $price = (int) $settings['price'];
-        $whatsappUrl = '';
-
-        if ($price > 0) {
-            $message = sprintf(
-                'Halo Admin, saya ingin mengaktifkan Laporan Pernikahan PDF (Pro) untuk rencana pernikahan %s & %s.',
-                trim((string) $wedding->groom_name),
-                trim((string) $wedding->bride_name),
-            );
-            $whatsappUrl = ProReportSettings::whatsappUrl($settings['whatsapp_number'], $message);
-        }
-
-        $paymentConfig = MidtransSettings::publicConfig();
-        $pendingOrder = null;
-        if (! $wedding->isPro()) {
-            $pendingOrder = ProOrder::query()
-                ->where('wedding_id', $wedding->id)
-                ->where('status', ProOrder::STATUS_PENDING)
-                ->where('mode', $paymentConfig['mode'])
-                ->latest('created_at')
-                ->first();
-        }
-
         return Inertia::render('Planner/Report/Index', [
             'activePage' => 'report',
             'wedding' => [
@@ -68,24 +41,7 @@ class ReportController extends Controller
             ],
             'isPro' => $wedding->isPro(),
             'pdfUrl' => route('planner.report.pdf'),
-            'pricing' => [
-                'price' => $price,
-                'price_label' => ProReportSettings::priceLabel($price),
-                'payment_instructions' => $settings['payment_instructions'],
-                'whatsapp_url' => $whatsappUrl,
-                'coming_soon' => $price <= 0,
-            ],
-            'payment' => [
-                ...$paymentConfig,
-                'order_url' => route('planner.pro.orders.store'),
-                'check_url' => route('planner.pro.orders.check'),
-                'cancel_url' => route('planner.pro.orders.cancel'),
-                'pending_order' => $pendingOrder instanceof ProOrder ? [
-                    'order_id' => $pendingOrder->order_id,
-                    'amount' => $pendingOrder->amount,
-                    'status' => $pendingOrder->status,
-                ] : null,
-            ],
+            'proUrl' => route('planner.pro'),
         ]);
     }
 
@@ -96,7 +52,7 @@ class ReportController extends Controller
         abort_unless(
             $wedding?->isPro(),
             403,
-            'Laporan PDF hanya tersedia untuk rencana pernikahan Pro.',
+            'Laporan PDF hanya tersedia untuk rencana pernikahan Premium.',
         );
 
         $validated = $request->validate([

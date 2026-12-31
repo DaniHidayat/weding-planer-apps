@@ -33,6 +33,13 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
+            'subscription' => function () use ($request): array {
+                $wedding = $request->user()?->currentWedding();
+
+                return [
+                    'isPremium' => $wedding?->isPro() ?? false,
+                ];
+            },
             'weddingHasMultipleMembers' => function () use ($request): bool {
                 $wedding = $request->user()?->currentWedding();
 

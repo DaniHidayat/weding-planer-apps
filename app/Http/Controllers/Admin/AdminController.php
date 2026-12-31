@@ -1905,13 +1905,13 @@ class AdminController extends Controller
 
         if ($priceValue > 0 && $priceValue < 1000) {
             throw ValidationException::withMessages([
-                'pro_report_price' => 'Harga Pro minimal Rp 1.000.',
+                'pro_report_price' => 'Harga Premium minimal Rp 1.000.',
             ]);
         }
 
         if (MidtransSettings::isPaymentEnabled() && $priceValue < 1000) {
             throw ValidationException::withMessages([
-                'pro_report_price' => 'Harga Pro minimal Rp 1.000 saat pembayaran otomatis aktif.',
+                'pro_report_price' => 'Harga Premium minimal Rp 1.000 saat pembayaran otomatis aktif.',
             ]);
         }
 
@@ -1931,7 +1931,7 @@ class AdminController extends Controller
 
         DB::table('app_settings')->upsert($rows, ['key'], ['value', 'updated_at']);
 
-        return redirect()->route('admin.settings')->with('status', 'Pengaturan Laporan PDF Pro berhasil disimpan.');
+        return redirect()->route('admin.settings')->with('status', 'Pengaturan Laporan PDF Premium berhasil disimpan.');
     }
 
     public function updateMidtransSettings(Request $request): RedirectResponse
@@ -1963,7 +1963,7 @@ class AdminController extends Controller
         }
 
         if ($enabled && ProReportSettings::current()['price'] < 1000) {
-            $errors['midtrans_payment_enabled'] = 'Isi Harga Pro minimal Rp 1.000 sebelum mengaktifkan pembayaran.';
+            $errors['midtrans_payment_enabled'] = 'Isi Harga Premium minimal Rp 1.000 sebelum mengaktifkan pembayaran.';
         }
 
         if ($errors !== []) {
@@ -2570,8 +2570,8 @@ class AdminController extends Controller
         });
 
         $status = $activated
-            ? 'Status Pro berhasil diaktifkan untuk rencana pernikahan ini.'
-            : 'Rencana pernikahan ini sudah berstatus Pro.';
+            ? 'Status Premium berhasil diaktifkan untuk rencana pernikahan ini.'
+            : 'Rencana pernikahan ini sudah berstatus Premium.';
 
         return redirect()->route('admin.weddings.index')->with('status', $status);
     }
@@ -2595,8 +2595,8 @@ class AdminController extends Controller
         });
 
         $status = $revoked
-            ? 'Status Pro berhasil dicabut dari rencana pernikahan ini.'
-            : 'Rencana pernikahan ini belum berstatus Pro.';
+            ? 'Status Premium berhasil dicabut dari rencana pernikahan ini.'
+            : 'Rencana pernikahan ini belum berstatus Premium.';
 
         return redirect()->route('admin.weddings.index')->with('status', $status);
     }

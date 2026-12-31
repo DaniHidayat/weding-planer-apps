@@ -22,10 +22,13 @@ type SharedProps = {
         publisher_id: string;
         slot_id: string;
     };
+    subscription?: {
+        isPremium: boolean;
+    };
 };
 
 const props = withDefaults(defineProps<{
-    activePage?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'partner' | 'report';
+    activePage?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'partner' | 'report' | 'pro';
     wedding: {
         bride_name: string;
         groom_name: string;
@@ -40,6 +43,7 @@ const props = withDefaults(defineProps<{
 });
 
 const page = usePage<SharedProps>();
+const isPremium = computed(() => Boolean(page.props.subscription?.isPremium));
 const businessHelpHref = computed(() => {
     const email = page.props.organizerContact.email.trim();
     return email
@@ -100,7 +104,7 @@ const navigationGroups: Array<{
     {
         name: 'LAPORAN',
         items: [
-            { name: 'Laporan', href: '/report', icon: '▦', page: 'report' },
+            { name: 'Laporan', href: '/report', icon: '▦', badge: 'PREMIUM', page: 'report' },
         ],
     },
 ];
@@ -220,7 +224,11 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="switcher-copy">
                     <strong>{{ wedding.bride_name }} &amp; {{ wedding.groom_name }}</strong>
-                    <small>Rencana pernikahan</small>
+                    <span class="switcher-meta">
+                        <small>Rencana pernikahan</small>
+                        <span v-if="isPremium" class="plan-badge is-premium">Premium</span>
+                        <Link v-else class="plan-badge is-upgrade" href="/paket-berbayar">Upgrade Premium</Link>
+                    </span>
                 </div>
             </div>
             <nav class="side-nav" aria-label="Navigasi utama">
@@ -279,9 +287,16 @@ onBeforeUnmount(() => {
                         <path d="M4 7h16M4 12h16M4 17h16"></path>
                     </svg>
                 </button>
-                <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : props.activePage === 'partner' ? 'Ajak Pasangan' : props.activePage === 'report' ? 'Laporan' : 'Timeline' }}</strong></div>
+                <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : props.activePage === 'partner' ? 'Ajak Pasangan' : props.activePage === 'report' ? 'Laporan' : props.activePage === 'pro' ? 'Paket Berbayar' : 'Timeline' }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ navigation.today }}</span>
+                    <Link class="topbar-pro-link" href="/paket-berbayar" aria-label="Paket Berbayar - buka halaman Paket Berbayar">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" focusable="false" aria-hidden="true">
+                            <path d="M6 3h12l4 6-10 12L2 9l4-6z"></path>
+                            <path d="M2 9h20M9 3 7 9l5 12M15 3l2 6-5 12"></path>
+                        </svg>
+                        <span>Paket Berbayar</span>
+                    </Link>
                     <NotificationBell />
                     <a class="top-avatar" href="/account/devices" aria-label="Perangkat login">
                         {{ navigation.user_name.slice(0, 1) }}

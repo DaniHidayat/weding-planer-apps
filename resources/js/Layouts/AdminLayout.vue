@@ -118,13 +118,13 @@ function usesInertia(key: string): boolean {
                     :class="{ active: props.activePage === 'weddings' }"
                     :href="props.urls.weddings"
                     :aria-current="props.activePage === 'weddings' ? 'page' : undefined"
-                >Status Pro</a>
+                >Status Premium</a>
                 <a
                     v-if="props.urls.proOrders"
                     :class="{ active: props.activePage === 'pro-orders' }"
                     :href="props.urls.proOrders"
                     :aria-current="props.activePage === 'pro-orders' ? 'page' : undefined"
-                >Order Pro</a>
+                >Order Premium</a>
                 <a
                     :class="{ active: props.activePage === 'users' }"
                     :href="props.urls.users"

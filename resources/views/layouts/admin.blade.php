@@ -46,8 +46,8 @@
                 <p>PROSPEK</p>
                 <a class="{{ request()->routeIs('admin.wedding-organizer-inquiries.*') ? 'active' : '' }}" href="{{ route('admin.wedding-organizer-inquiries.index') }}">Prospek Wedding Organizer</a>
                 <p>AKUN</p>
-                <a class="{{ request()->routeIs('admin.weddings.*') ? 'active' : '' }}" href="{{ route('admin.weddings.index') }}">Status Pro</a>
-                <a class="{{ request()->routeIs('admin.pro-orders.*') ? 'active' : '' }}" href="{{ route('admin.pro-orders.index') }}">Order Pro</a>
+                <a class="{{ request()->routeIs('admin.weddings.*') ? 'active' : '' }}" href="{{ route('admin.weddings.index') }}">Status Premium</a>
+                <a class="{{ request()->routeIs('admin.pro-orders.*') ? 'active' : '' }}" href="{{ route('admin.pro-orders.index') }}">Order Premium</a>
                 <a class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}">Manajemen user</a>
                 <a class="{{ request()->routeIs('admin.settings*') ? 'active' : '' }}" href="{{ route('admin.settings') }}">Pengaturan situs</a>
             </nav>

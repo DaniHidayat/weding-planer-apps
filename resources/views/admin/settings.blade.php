@@ -104,12 +104,12 @@
     </section>
 
     <section class="card card-pad admin-form-card">
-        <h2 class="section-title">Laporan Pernikahan PDF Pro</h2>
-        <p class="page-subtitle">Pengaturan ini tampil di halaman Laporan untuk customer non-Pro. Harga dan nomor WhatsApp diambil dari sini tanpa perlu deploy. Jika harga belum diisi (atau 0), halaman menampilkan "Segera hadir" dan menyembunyikan instruksi serta tombol WhatsApp.</p>
+        <h2 class="section-title">Laporan Pernikahan PDF Premium</h2>
+        <p class="page-subtitle">Pengaturan ini tampil di halaman Laporan untuk customer non-Premium. Harga dan nomor WhatsApp diambil dari sini tanpa perlu deploy. Jika harga belum diisi (atau 0), halaman menampilkan "Segera hadir" dan menyembunyikan instruksi serta tombol WhatsApp.</p>
         <form method="POST" action="{{ route('admin.settings.pro-report.update') }}" class="admin-grid-form ad-tracking-form">
             @csrf
             @method('PUT')
-            <label>Harga Pro (Rupiah)
+            <label>Harga Premium (Rupiah)
                 <input name="pro_report_price" type="text" inputmode="numeric" maxlength="10" value="{{ old('pro_report_price', $proReportSettings['price'] > 0 ? (string) $proReportSettings['price'] : '') }}" placeholder="99000">
                 <small>Isi angka tanpa titik atau Rp, contoh 99000. Kosongkan atau isi 0 untuk status "Segera hadir".</small>
                 @error('pro_report_price')
@@ -131,14 +131,14 @@
                 @enderror
             </label>
             <div class="admin-full-width">
-                <button class="button button-primary" type="submit">Simpan pengaturan Laporan Pro</button>
+                <button class="button button-primary" type="submit">Simpan pengaturan Laporan Premium</button>
             </div>
         </form>
     </section>
 
     <section class="card card-pad admin-form-card">
         <h2 class="section-title">Pembayaran Otomatis (Midtrans)</h2>
-        <p class="page-subtitle">Aktifkan pembayaran Pro otomatis lewat Midtrans Snap. Harga diambil dari Harga Pro di atas (minimal Rp 1.000). Server Key disimpan terenkripsi dan tidak pernah ditampilkan utuh; biarkan kosong jika tidak ingin mengubahnya. Jika mode diganti, kedua key wajib diisi ulang untuk mode baru.</p>
+        <p class="page-subtitle">Aktifkan pembayaran Premium otomatis lewat Midtrans Snap. Harga diambil dari Harga Premium di atas (minimal Rp 1.000). Server Key disimpan terenkripsi dan tidak pernah ditampilkan utuh; biarkan kosong jika tidak ingin mengubahnya. Jika mode diganti, kedua key wajib diisi ulang untuk mode baru.</p>
         <form method="POST" action="{{ route('admin.settings.midtrans.update') }}" class="admin-grid-form ad-tracking-form">
             @csrf
             @method('PUT')
@@ -177,14 +177,14 @@
             <label class="admin-checkbox ad-tracking-toggle">
                 <input type="hidden" name="midtrans_payment_enabled" value="0">
                 <input type="checkbox" name="midtrans_payment_enabled" value="1" @checked(old('midtrans_payment_enabled', $midtransSettings['payment_enabled']))>
-                <span>Aktifkan pembayaran Pro otomatis</span>
+                <span>Aktifkan pembayaran Premium otomatis</span>
             </label>
             @error('midtrans_payment_enabled')
                 <p class="error admin-full-width" role="alert">{{ $message }}</p>
             @enderror
             <p class="ad-tracking-note">
                 Status konfigurasi: {{ $midtransSettings['configured'] ? 'key lengkap dan dapat didekripsi' : 'key belum lengkap atau tidak dapat didekripsi' }}.
-                Tombol beli hanya tampil jika pembayaran aktif, key lengkap, dan Harga Pro minimal Rp 1.000.
+                Tombol beli hanya tampil jika pembayaran aktif, key lengkap, dan Harga Premium minimal Rp 1.000.
             </p>
             <div class="admin-full-width">
                 <button class="button button-primary" type="submit">Simpan pengaturan Midtrans</button>
