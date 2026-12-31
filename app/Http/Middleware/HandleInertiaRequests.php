@@ -32,6 +32,11 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
             ],
+            'weddingHasMultipleMembers' => function () use ($request): bool {
+                $wedding = $request->user()?->currentWedding();
+
+                return $wedding !== null && $wedding->members()->count() >= 2;
+            },
             'organizerContact' => [
                 'ready' => $organizerContact['ready'],
                 'email' => $organizerEmail,

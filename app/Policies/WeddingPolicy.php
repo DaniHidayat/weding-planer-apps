@@ -24,4 +24,22 @@ class WeddingPolicy
     {
         return $wedding->owner_id === $user->id;
     }
+
+    public function invitePartner(User $user, Wedding $wedding): bool
+    {
+        return $wedding->owner_id === $user->id
+            && $wedding->members()
+                ->whereKey($user->getKey())
+                ->wherePivot('role', 'owner')
+                ->exists();
+    }
+
+    public function removePartner(User $user, Wedding $wedding): bool
+    {
+        return $wedding->owner_id === $user->id
+            && $wedding->members()
+                ->whereKey($user->getKey())
+                ->wherePivot('role', 'owner')
+                ->exists();
+    }
 }

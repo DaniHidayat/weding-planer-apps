@@ -1706,3 +1706,47 @@ td strong { color: #34443a; font-size: 10px; font-weight: 600; }
   .banner-slider-track { transition: none; }
   .banner-slider-dot, .banner-slider-arrow { transition: none; }
 }
+
+.nav-badge { display: inline-flex; align-items: center; justify-content: center; margin-left: auto; padding: 2px 6px; border-radius: 999px; background: var(--rose-light); color: var(--rose); font-size: 8px; font-weight: 800; letter-spacing: .6px; line-height: 1.2; text-transform: uppercase; }
+
+/* Partner collaboration ("Ajak Pasangan") */
+.partner-page { display: flex; max-width: 880px; flex-direction: column; gap: 16px; }
+.partner-header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.partner-header .section-title { margin-bottom: 6px; }
+.partner-intro { max-width: 620px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.partner-hint { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.partner-share-card { border-color: #cdd8c9; background: #fbfdf9; }
+.partner-link-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.partner-link-input { min-width: 220px; flex: 1 1 320px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font-size: 11px; }
+.partner-wa-button { text-decoration: none; }
+.partner-alert { padding: 11px 13px; border: 1px solid #e4c1bd; border-radius: 10px; background: var(--rose-light); color: #9b4f48; font-size: 11px; line-height: 1.5; }
+.partner-status-card { background: #fbfdf9; }
+.partner-empty { padding: 24px 12px; }
+.partner-empty p { margin: 0; }
+.partner-invitation-list { display: flex; margin: 0; padding: 0; flex-direction: column; gap: 8px; list-style: none; }
+.partner-invitation-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.partner-invitation-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.partner-invitation-copy strong { font-size: 11px; }
+.partner-invitation-copy small { color: var(--muted); font-size: 10px; }
+.partner-invitation-item .status-badge { align-self: flex-start; }
+
+/* Public partner invitation page */
+.invite-panel { display: flex; margin-top: 16px; flex-direction: column; gap: 14px; }
+.invite-details { display: flex; margin: 0; padding: 14px; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--theme-bg); }
+.invite-details div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.invite-details dt { color: var(--muted); font-size: 10px; font-weight: 600; }
+.invite-details dd { margin: 0; color: var(--ink); font-size: 11px; font-weight: 700; text-align: right; }
+.invite-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.invite-actions { display: flex; flex-direction: column; gap: 10px; }
+.invite-note { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.invite-note strong { color: var(--ink); font-size: 12px; }
+.invite-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.invite-note .auth-button { margin-top: 4px; }
+.invite-error { margin: 0; padding: 10px 12px; border: 1px solid #e4c1bd; border-radius: 10px; background: var(--rose-light); color: #9b4f48; font-size: 11px; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  .partner-link-row .button { flex: 1 1 auto; }
+  .partner-invitation-item { align-items: flex-start; flex-direction: column; }
+  .invite-details div { flex-direction: column; gap: 2px; }
+  .invite-details dd { text-align: left; }
+}

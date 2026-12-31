@@ -12,6 +12,7 @@ use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\BannerTrackingController;
 use App\Http\Controllers\LandingEventController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PartnerInvitationController;
 use App\Http\Controllers\PlannerController;
 use App\Http\Controllers\PlannerResourceController;
 use App\Http\Controllers\PlaylistSearchController;
@@ -183,6 +184,13 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/auth/google/callback', [AuthController::class, 'googleCallback'])->name('google.callback');
 });
 
+Route::get('/invite/{token}', [PartnerInvitationController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('invite.show');
+Route::post('/invite/{token}/accept', [PartnerInvitationController::class, 'accept'])
+    ->middleware(['auth', 'absolute.session', 'verified.contact', 'throttle:20,1'])
+    ->name('invite.accept');
+
 Route::get('/email/verify', fn () => Inertia::render('Auth/VerifyEmail', [
     'urls' => [
         'home' => route('home'),
@@ -244,6 +252,13 @@ Route::middleware(['auth', 'absolute.session', 'verified.contact'])->group(funct
     Route::put('/account/password', [PasswordController::class, 'update'])->name('account.password.update');
 
     Route::middleware(['password.change', 'wedding'])->group(function (): void {
+        Route::get('/account/partner', [PartnerInvitationController::class, 'index'])->name('partner.index');
+        Route::post('/account/partner/invitations', [PartnerInvitationController::class, 'store'])->name('partner.invitations.store');
+        Route::delete('/account/partner/invitations/{invitation}', [PartnerInvitationController::class, 'destroy'])
+            ->whereUuid('invitation')
+            ->name('partner.invitations.destroy');
+        Route::delete('/account/partner/member', [PartnerInvitationController::class, 'removePartner'])
+            ->name('partner.member.destroy');
         Route::post('/planner/agent/preview', [WeddingAgentController::class, 'preview'])->name('planner.agent.preview');
         Route::post('/planner/agent/execute', [WeddingAgentController::class, 'execute'])->name('planner.agent.execute');
         Route::get('/planner/agent/execute', fn (Request $request) => redirect()->back()->with('status', 'Konfirmasi AI harus dikirim melalui tombol konfirmasi.'));

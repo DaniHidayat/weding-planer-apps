@@ -18,7 +18,7 @@ type SharedProps = {
 };
 
 const props = withDefaults(defineProps<{
-    activePage?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist';
+    activePage?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'partner';
     wedding: {
         bride_name: string;
         groom_name: string;
@@ -49,7 +49,8 @@ const navigationGroups: Array<{
         name: string;
         href: string;
         icon: string;
-        page?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist';
+        badge?: string;
+        page?: 'dashboard' | 'timeline' | 'scenarios' | 'budget' | 'savings' | 'gifts' | 'documents' | 'vendors' | 'guests' | 'rundown' | 'playlist' | 'partner';
     }>;
 }> = [
     {
@@ -81,6 +82,12 @@ const navigationGroups: Array<{
             { name: 'Daftar tamu', href: '/guests', icon: '♙', page: 'guests' },
             { name: 'Rundown acara', href: '/rundown', icon: '☷', page: 'rundown' },
             { name: 'Playlist', href: '/playlist', icon: '♫', page: 'playlist' },
+        ],
+    },
+    {
+        name: 'KOLABORASI',
+        items: [
+            { name: 'Ajak Pasangan', href: '/account/partner', icon: '♡', badge: 'NEW', page: 'partner' },
         ],
     },
 ];
@@ -209,6 +216,7 @@ onBeforeUnmount(() => {
                             :aria-current="props.activePage === item.page ? 'page' : undefined"
                         >
                             <span class="nav-icon">{{ item.icon }}</span>{{ item.name }}
+                            <span v-if="item.badge" class="nav-badge">{{ item.badge }}</span>
                             <span v-if="item.page === 'timeline'" class="nav-count">{{ navigation.remaining_tasks }}</span>
                         </Link>
                         <a v-else class="nav-link" :href="item.href">
@@ -227,6 +235,7 @@ onBeforeUnmount(() => {
                     <span><strong>{{ navigation.user_name }}</strong><small>Pemilik rencana</small></span>
                 </div>
                 <div class="account-links">
+                    <a href="/account/partner">Ajak Pasangan</a>
                     <a href="/account/devices">Perangkat yang login</a>
                     <form method="POST" action="/logout" @submit="resetDonationPrompt">
                         <input type="hidden" name="_token" :value="csrfToken">
@@ -251,7 +260,7 @@ onBeforeUnmount(() => {
                         <path d="M4 7h16M4 12h16M4 17h16"></path>
                     </svg>
                 </button>
-                <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : 'Timeline' }}</strong></div>
+                <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ props.activePage === 'dashboard' ? 'Dashboard' : props.activePage === 'budget' ? 'Anggaran' : props.activePage === 'scenarios' ? 'Skenario budget' : props.activePage === 'savings' ? 'Target tabungan' : props.activePage === 'gifts' ? 'Seserahan' : props.activePage === 'documents' ? 'Administrasi' : props.activePage === 'vendors' ? 'Vendor' : props.activePage === 'guests' ? 'Daftar tamu' : props.activePage === 'rundown' ? 'Rundown acara' : props.activePage === 'playlist' ? 'Playlist' : props.activePage === 'partner' ? 'Ajak Pasangan' : 'Timeline' }}</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ navigation.today }}</span>
                     <NotificationBell />
@@ -311,6 +320,13 @@ onBeforeUnmount(() => {
                     >{{ item.name }}</Link>
                     <a v-else :href="item.href">{{ item.name }}</a>
                 </template>
+                <a
+                    href="/account/partner"
+                    :class="{ active: props.activePage === 'partner' }"
+                    :aria-current="props.activePage === 'partner' ? 'page' : undefined"
+                >
+                    Ajak Pasangan <span class="nav-badge">NEW</span>
+                </a>
                 <a :href="businessHelpHref">Bantuan Bisnis</a>
                 <form method="POST" action="/logout" @submit="resetDonationPrompt">
                     <input type="hidden" name="_token" :value="csrfToken">
